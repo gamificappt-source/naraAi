@@ -100,9 +100,16 @@ async function publish(p, creationId) {
 async function postReel(p, file, caption) {
   await check(p);
   let containerId;
+  // capa do Reels (pôster com a foto do caso e a chamada), se existir ao lado do vídeo
+  const coverFile = path.join(path.dirname(file), 'capa.jpg');
+  let coverUrl = '';
+  if (fs.existsSync(coverFile)) {
+    try { coverUrl = await publicUrl(coverFile); } catch (e) { logger.warn('Capa do Reels:', e.message.slice(0, 120)); }
+  }
+  const coverParam = coverUrl ? { cover_url: coverUrl } : {};
   // 1ª tentativa: upload direto (resumable) — o arquivo não precisa ficar público
   try {
-    const c = await api(p, 'POST', `/${p.instagram.userId}/media`, { media_type: 'REELS', upload_type: 'resumable', caption, share_to_feed: p.instagram.shareToFeed === false ? 'false' : 'true' });
+    const c = await api(p, 'POST', `/${p.instagram.userId}/media`, { media_type: 'REELS', upload_type: 'resumable', caption, share_to_feed: p.instagram.shareToFeed === false ? 'false' : 'true', ...coverParam });
     const size = fs.statSync(file).size;
     const up = await fetchRetry(`https://rupload.facebook.com/ig-api-upload/v22.0/${c.id}`, {
       method: 'POST',
@@ -114,7 +121,7 @@ async function postReel(p, file, caption) {
   } catch (e) {
     logger.warn('Upload direto do Reels falhou, usando link temporário:', e.message.slice(0, 200));
     const url = await publicUrl(file);
-    const c = await api(p, 'POST', `/${p.instagram.userId}/media`, { media_type: 'REELS', video_url: url, caption, share_to_feed: p.instagram.shareToFeed === false ? 'false' : 'true' });
+    const c = await api(p, 'POST', `/${p.instagram.userId}/media`, { media_type: 'REELS', video_url: url, caption, share_to_feed: p.instagram.shareToFeed === false ? 'false' : 'true', ...coverParam });
     containerId = c.id;
   }
   await waitReady(p, containerId);

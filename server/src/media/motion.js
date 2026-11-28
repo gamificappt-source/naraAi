@@ -150,29 +150,33 @@ async function scenesHtml({ profile, script, times, photos, refImages = [], dire
 }
 
 // ---------- 3) camada da Nara: controle do tempo, legenda e chamada final ----------
-function overlay({ groups, sub, endT, endDur, logo, endText }) {
+function overlay({ groups, sub, endT, endDur, logo, endText, cover = null, coverEnd = 0 }) {
   const capFont = fonts.resolve(sub.font || 'Anton', 'Anton Regular');
   const fam = (fonts.list().find((f) => f.name === capFont) || {}).family || 'Anton';
   const hl = sub.highlight || '#E53935';
   const logoTag = logo ? `<img id="nara-logo" src="${pathToFileURL(logo).href}">` : '';
+  const coverTag = cover ? `<div id="nara-cover"><img src="${pathToFileURL(cover).href}"></div>` : '';
   return `
 <style>
 #stage .scene{display:none}
 #nara-cap{position:absolute;left:40px;right:40px;bottom:120px;z-index:900;text-align:center;pointer-events:none}
 #nara-cap .box{display:inline-block;background:rgba(10,10,10,.82);padding:10px 18px 8px;border-bottom:3px solid ${hl};box-shadow:0 8px 24px rgba(0,0,0,.5)}
-#nara-cap span{font-family:"${fam}";font-size:44px;line-height:1.08;letter-spacing:.02em;text-transform:uppercase;color:#f2efe8;transition:none}
+#nara-cap span{display:inline-block;margin:0 .14em;font-family:"${fam}";font-size:46px;line-height:1.1;letter-spacing:.02em;text-transform:uppercase;color:#f2efe8;transition:none}
 #nara-cap span.on{color:${hl}}
 #nara-cap span.past{color:#f2efe8}
-#nara-cap span.future{color:rgba(242,239,232,.45)}
+#nara-cap span.future{color:rgba(242,239,232,.62)}
+#nara-cover{position:absolute;inset:0;z-index:980;overflow:hidden;background:#000}
+#nara-cover img{width:100%;height:100%;object-fit:cover;transform-origin:50% 45%}
 #nara-end{position:absolute;inset:0;z-index:950;display:none;align-items:center;justify-content:center;flex-direction:column;gap:28px;background:radial-gradient(circle at 50% 40%,rgba(30,30,30,.92),rgba(0,0,0,.97))}
 #nara-end img{max-width:330px;max-height:330px;object-fit:contain}
 #nara-end div{font-family:"${fam}";font-size:58px;color:#fff;text-transform:uppercase;text-align:center;padding:0 40px}
 </style>
 <div id="nara-cap"><div class="box"></div></div>
-<div id="nara-end">${logoTag}<div>${String(endText || '').replace(/</g, '&lt;')}</div></div>
+${coverTag}<div id="nara-end">${logoTag}<div>${String(endText || '').replace(/</g, '&lt;')}</div></div>
 <script>
 (function(){
-  var groups=${JSON.stringify(groups)}, endT=${endT}, endDur=${endDur};
+  var groups=${JSON.stringify(groups)}, endT=${endT}, endDur=${endDur}, coverEnd=${coverEnd};
+  var cov=document.getElementById('nara-cover'), covImg=cov?cov.querySelector('img'):null;
   var scenes=[].slice.call(document.querySelectorAll('#stage .scene'));
   scenes.forEach(function(sc){ sc.style.setProperty('--s', (parseFloat(sc.dataset.start)||0)+'s'); });
   var box=document.querySelector('#nara-cap .box'), cap=document.getElementById('nara-cap'), end=document.getElementById('nara-end');
@@ -190,7 +194,9 @@ function overlay({ groups, sub, endT, endDur, logo, endText }) {
     document.getAnimations().forEach(function(a){ try{ a.pause(); a.currentTime=t*1000; }catch(e){} });
     // legenda
     var g=-1; for(var i=0;i<groups.length;i++){ if(t>=groups[i].s-0.05 && t<=groups[i].e+0.35){ g=i; } }
-    if(t>=endT) g=-1;
+    if(t>=endT || t<coverEnd) g=-1;
+    // capa (1º quadro): leve zoom e some no fim
+    if(cov){ var on=t<coverEnd; cov.style.display=on?'block':'none'; if(on){ cov.style.opacity=Math.min(1,(coverEnd-t)/0.25); covImg.style.transform='scale('+(1+0.05*t/coverEnd)+')'; } }
     if(g!==lastG){ lastG=g; box.innerHTML = g<0 ? '' : groups[g].words.map(function(w){return '<span>'+w.w.replace(/</g,'&lt;')+'</span>';}).join(' '); }
     cap.style.display = g<0 ? 'none' : 'block';
     if(g>=0){ var sp=box.children; groups[g].words.forEach(function(w,k){ sp[k].className = t>=w.s-0.03 && t<w.e+0.08 ? 'on' : (t>=w.e ? 'past':'future'); }); }
@@ -203,32 +209,57 @@ function overlay({ groups, sub, endT, endDur, logo, endText }) {
 }
 
 // ---------- 4) renderização quadro a quadro ----------
-async function renderFrames(htmlFile, total, out, fps = 24, scale = 1.5) {
+// Para ficar mais rápido neste PC: desenha em 720x1280 (o tamanho do palco) e o ffmpeg amplia para 1080x1920 no final,
+// e usa 2 páginas do navegador ao mesmo tempo (cada uma faz metade dos quadros).
+async function renderPart(htmlFile, from, to, fps, out, outW, outH, report) {
   const b = await design.browser();
   const page = await b.newPage();
-  const w = Math.round(W * scale), h = Math.round(H * scale);
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
-    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '19', '-pix_fmt', 'yuv420p', '-vf', `scale=${w}:${h}`, out], { windowsHide: true });
+    '-vf', `scale=${outW}:${outH}:flags=lanczos`, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', out], { windowsHide: true });
   let ffErr = '';
   ff.stderr.on('data', (d) => (ffErr += d));
   const done = new Promise((res, rej) => ff.on('close', (c) => (c === 0 ? res() : rej(new Error('ffmpeg: ' + ffErr.slice(-300))))));
   try {
-    await page.setViewport({ width: W, height: H, deviceScaleFactor: scale });
+    await page.setViewport({ width: W, height: H, deviceScaleFactor: 1 });
     await page.goto(pathToFileURL(htmlFile).href, { waitUntil: 'load', timeout: 120000 });
     await page.evaluate(() => document.fonts.ready);
-    const frames = Math.ceil(total * fps);
-    const t0 = Date.now();
-    for (let f = 0; f < frames; f++) {
+    for (let f = from; f < to; f++) {
       await page.evaluate((t) => window.__naraSeek(t), f / fps);
-      const jpg = await page.screenshot({ type: 'jpeg', quality: 88, clip: { x: 0, y: 0, width: W, height: H } });
+      const jpg = await page.screenshot({ type: 'jpeg', quality: 92, clip: { x: 0, y: 0, width: W, height: H }, optimizeForSpeed: true });
       if (!ff.stdin.write(jpg)) await new Promise((r) => ff.stdin.once('drain', r));
-      if (f && f % (fps * 10) === 0) logger.info(`Vídeo animado: ${Math.round((f / frames) * 100)}% (${((Date.now() - t0) / f).toFixed(0)} ms/quadro)`);
+      report();
     }
     ff.stdin.end();
     await done;
   } finally {
     await page.close().catch(() => {});
   }
+}
+
+async function renderFrames(htmlFile, total, out, fps = 24, scale = 1.5, workers = 2) {
+  const frames = Math.ceil(total * fps);
+  const outW = Math.round(W * scale), outH = Math.round(H * scale);
+  let doneFrames = 0;
+  const t0 = Date.now();
+  let lastLog = 0;
+  const report = () => {
+    doneFrames++;
+    if (doneFrames - lastLog >= fps * 10) {
+      lastLog = doneFrames;
+      logger.info(`Vídeo animado: ${Math.round((doneFrames / frames) * 100)}% (${((Date.now() - t0) / doneFrames).toFixed(0)} ms/quadro)`);
+    }
+  };
+  const n = Math.max(1, Math.min(workers, Math.ceil(frames / (fps * 4))));
+  const size = Math.ceil(frames / n);
+  const parts = [];
+  for (let i = 0; i < n; i++) parts.push({ from: i * size, to: Math.min(frames, (i + 1) * size), file: out.replace(/\.mp4$/, `_p${i}.mp4`) });
+  await Promise.all(parts.map((pt) => renderPart(htmlFile, pt.from, pt.to, fps, pt.file, outW, outH, report)));
+  if (parts.length === 1) { fs.renameSync(parts[0].file, out); return; }
+  const list = out.replace(/\.mp4$/, '_partes.txt');
+  fs.writeFileSync(list, parts.map((pt) => `file '${pt.file.replace(/\\/g, '/')}'`).join('\n'));
+  await run('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', out]);
+  for (const pt of parts) fs.rmSync(pt.file, { force: true });
+  fs.rmSync(list, { force: true });
 }
 
 /** Vídeo completo. Devolve o caminho do final.mp4 */
@@ -240,24 +271,35 @@ async function makeVideo({ dir, profile, script, audio, logo = null, refImages =
   const words = alignScript(script.scenes, asr, total);
   const times = sceneTimes(words, script.scenes.length, total);
   onStep('Buscando fotos reais…');
-  const queries = [...(script.image_queries || []), ...script.scenes.map((s) => s.search)].filter(Boolean);
+  const queries = [script.cover && script.cover.photo_query, ...(script.image_queries || []), ...script.scenes.map((s) => s.search)].filter(Boolean);
   const photos = await design.gatherImages(queries, path.join(dir, 'fotos'), 2, Math.min(16, script.scenes.length + 4));
+  // CAPA (pôster): foto principal do caso + chamada curta → 1º quadro do vídeo e capa do Reels
+  let cover = null;
+  const coverEnd = 1.6;
+  if (script.cover && script.cover.title) {
+    onStep(`Criando a capa: "${script.cover.title}"…`);
+    try {
+      cover = await design.coverPoster({ profile, cover: script.cover, photos, refImages, dir });
+      await run('ffmpeg', ['-y', '-loglevel', 'error', '-i', cover, '-q:v', '2', path.join(dir, 'capa.jpg')]);
+    } catch (e) { logger.warn('Capa:', e.message); cover = null; }
+  }
+  if (cover) times[0].start = +Math.min(coverEnd, Math.max(0, times[0].end - 0.8)).toFixed(2);
   const direction = design.pickDirection(profile.id + ':video');
   onStep(`Criando as cenas animadas (${photos.length} fotos, ${direction.split(':')[0]})…`);
   let html = await scenesHtml({ profile, script, times, photos, refImages, direction });
   const endDur = logo && profile.endCard !== false ? 2.6 : 0;
   const sub = { ...(profile.subtitle || {}) };
-  const pal = (profile.palette || []).find((c) => /^#[0-9a-f]{6}$/i.test(c) && c.toLowerCase() !== '#ffffff');
-  if (!sub.highlight || sub.auto !== false) sub.highlight = '#E53935';
-  if (pal && sub.auto !== false) sub.highlight = pal;
-  const layer = overlay({ groups: captionGroups(words, 4), sub, endT: total + 0.1, endDur, logo, endText: profile.endCardText || 'Siga para mais' });
+  const vivid = (hex) => { const h = hex.replace('#', ''); const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255); const mx = Math.max(r, g, b), mn = Math.min(r, g, b); return mx ? ((mx - mn) / mx) * mx : 0; };
+  const pal = (profile.palette || []).filter((c) => /^#[0-9a-f]{6}$/i.test(c)).sort((a, b) => vivid(b) - vivid(a))[0];
+  if (sub.auto !== false) sub.highlight = pal && vivid(pal) > 0.45 ? pal : '#E53935';
+  const layer = overlay({ groups: captionGroups(words, 4), sub, endT: total + 0.1, endDur, logo, endText: profile.endCardText || 'Siga para mais', cover, coverEnd: cover ? coverEnd : 0 });
   html = html.replace('<head>', `<head><style>${design.fontFaceCss()}\nhtml,body{margin:0;padding:0;background:#000;overflow:hidden}</style>`).replace(/<\/body>/i, layer + '</body>');
   const htmlFile = path.join(dir, 'video.html');
   fs.writeFileSync(htmlFile, html);
   const vTotal = total + 0.1 + endDur;
   onStep(`Renderizando ${Math.ceil(vTotal * 24)} quadros (pode levar alguns minutos)…`);
   const visual = path.join(dir, 'animado.mp4');
-  await renderFrames(htmlFile, vTotal, visual, 24, profile.videoFormat === 'long' ? 1.5 : 1.5);
+  await renderFrames(htmlFile, vTotal, visual, 24, 1.5, 2);
   onStep('Juntando voz e música…');
   const final = path.join(dir, 'final.mp4');
   const args = ['-y', '-loglevel', 'error', '-i', visual, '-i', audio];
@@ -270,4 +312,4 @@ async function makeVideo({ dir, profile, script, audio, logo = null, refImages =
   return final;
 }
 
-module.exports = { makeVideo, wordTimes, alignScript, sceneTimes, captionGroups, renderFrames, W, H };
+module.exports = { overlayForTest: ({ groups, total }) => overlay({ groups, sub: { font: "Anton", highlight: "#E53935" }, endT: total + 0.1, endDur: 0, logo: null, endText: "" }), makeVideo, wordTimes, alignScript, sceneTimes, captionGroups, renderFrames, W, H };

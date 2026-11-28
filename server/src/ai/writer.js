@@ -130,7 +130,9 @@ async function videoScript(profile, topic) {
       '"mapa com rota de BH ao Rio", "carimbo CONDENADO batendo", "polaroid da casa caindo na mesa"). ' +
       'Em "image_queries" liste de 4 a 8 buscas de FOTOS REAIS (nomes próprios exatos de pessoas, lugares, construções, no idioma original e em inglês).\n' +
       'JSON: {"title": "título chamativo (máx 90 caracteres)", "description": "descrição do YouTube com 2-3 frases", "caption": "legenda do Instagram", ' +
-      '"hashtags": ["#..."], "image_queries": ["..."], "scenes": [{"text": "...", "search": "...", "visual": "..."}]}',
+      '"hashtags": ["#..."], "image_queries": ["..."], ' +
+      '"cover": {"title": "CHAMADA da capa: 2 a 5 palavras fortes, estilo pôster de documentário (ex.: \\"ED GEIN: O VERDADEIRO PSICOPATA\\")", "highlight": "a palavra da chamada que fica em vermelho", "photo_query": "busca da foto principal do caso (nome exato)"}, ' +
+      '"scenes": [{"text": "...", "search": "...", "visual": "..."}]}',
     { temperature: 1.0, maxTokens: Math.min(32000, Math.max(6000, words * 6)) }
   );
 }

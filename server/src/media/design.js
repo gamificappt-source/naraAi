@@ -26,7 +26,10 @@ async function browser() {
   browserP = puppeteer.launch({
     executablePath: EDGE,
     headless: true,
-    args: ['--disable-gpu', '--no-sandbox', '--allow-file-access-from-files', '--hide-scrollbars', '--force-color-profile=srgb', '--font-render-hinting=none'],
+    // sem "economia" de abas em segundo plano: duas páginas renderizam ao mesmo tempo sem uma travar a outra
+    args: ['--disable-gpu', '--no-sandbox', '--allow-file-access-from-files', '--hide-scrollbars', '--force-color-profile=srgb', '--font-render-hinting=none',
+      '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-features=CalculateNativeWinOcclusion'],
+    protocolTimeout: 600000,
   });
   return browserP;
 }
@@ -274,21 +277,21 @@ function creditLine(html, photos) {
   return names.length ? `Fotos: ${names.join(', ')}.` : '';
 }
 
-/** Renderiza cada <section class="slide"> em PNG 1080x1350 */
-async function renderSlides(html, dir) {
+/** Renderiza cada <section class="slide"> em PNG (1080x1350 no carrossel; 1080x1920 na capa) */
+async function renderSlides(html, dir, { width = 1080, height = 1350, name = 'carrossel', prefix = 'slide' } = {}) {
   ensureDir(dir);
-  const file = path.join(dir, 'carrossel.html');
+  const file = path.join(dir, `${name}.html`);
   fs.writeFileSync(file, html);
   const b = await browser();
   const page = await b.newPage();
   try {
-    await page.setViewport({ width: 1080, height: 1350, deviceScaleFactor: 1 });
+    await page.setViewport({ width, height, deviceScaleFactor: 1 });
     await page.goto(pathToFileURL(file).href, { waitUntil: 'load', timeout: 60000 });
     await page.evaluate(() => document.fonts.ready);
     const handles = await page.$$('section.slide');
     const outs = [];
     for (let i = 0; i < handles.length; i++) {
-      const out = path.join(dir, `slide_${String(i + 1).padStart(2, '0')}.png`);
+      const out = path.join(dir, `${prefix}_${String(i + 1).padStart(2, '0')}.png`);
       await handles[i].screenshot({ path: out });
       outs.push(out);
     }
@@ -298,4 +301,44 @@ async function renderSlides(html, dir) {
   }
 }
 
-module.exports = { creditLine, browser, gatherImages, commonsSearch, wikiImages, carouselHtml, renderSlides, pickDirection, fontFaceCss, fontNames, EDGE, DIRECTIONS };
+/**
+ * CAPA do vídeo (pôster de documentário): foto principal do caso em destaque + chamada curta e enorme.
+ * Pedido pequeno à Claude (só 1 peça). Devolve o caminho do PNG 1080x1920.
+ */
+async function coverPoster({ profile, cover, photos, refImages = [], dir }) {
+  const imgList = photos.slice(0, 8).map((im, i) => `${i + 1}. src="${pathToFileURL(im.file).href}" (${im.width}x${im.height}, "${im.title || im.query}")`).join('\n');
+  const blocks = [];
+  for (const r of refImages.slice(0, 2)) {
+    let f = r;
+    try {
+      const small = path.join(require('os').tmpdir(), `nara-ref-${require('crypto').createHash('md5').update(r).digest('hex').slice(0, 10)}.jpg`);
+      if (!fs.existsSync(small)) await require('../util').run('ffmpeg', ['-y', '-loglevel', 'error', '-i', r, '-vf', 'scale=900:900:force_original_aspect_ratio=decrease', '-q:v', '4', small]);
+      f = small;
+    } catch (_) {}
+    blocks.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: fs.readFileSync(f).toString('base64') } });
+  }
+  blocks.push({
+    type: 'text',
+    text:
+      `${profileBrief(profile)}\n` +
+      (refImages.length ? 'As imagens acima são REFERÊNCIAS do perfil (acabamento, clima, paleta).\n' : '') +
+      `Crie a CAPA de um vídeo vertical, no estilo PÔSTER DE DOCUMENTÁRIO (como o pôster "Ed Gein: The Real Psycho"): ` +
+      'a foto principal do caso grande e em destaque (moldura de foto antiga, levemente inclinada), outras 2–4 fotos/recortes de jornal presos na parede com fita, ' +
+      'luz de lâmpada pendurada em cima (spot), papel de parede envelhecido, fumaça/névoa embaixo, e a CHAMADA enorme na parte de baixo ' +
+      '(fonte condensada pesada, 150–230 px, branca com textura gasta, a palavra de destaque em vermelho).\n' +
+      `CHAMADA: "${cover.title}"\nPALAVRA EM VERMELHO: "${cover.highlight || ''}"\n` +
+      `\nFOTOS (use a mais forte do caso como principal; não amplie além do tamanho natural):\n${imgList || '(nenhuma — use silhuetas e documentos desenhados)'}\n` +
+      `Fontes disponíveis: ${fontNames()}.\n` +
+      'Deixe livre uma faixa de 200 px no rodapé (não coloque texto importante ali). Sem textos pequenos, sem @, sem emojis, sem JavaScript, sem imagens externas.\n' +
+      'Entregue UM documento HTML completo com <style> e, no <body>, UMA <section class="slide"> de 1080x1920 (position:relative; overflow:hidden). Responda SOMENTE com o HTML, começando em <!doctype html>.',
+  });
+  const html = await llm.claudeAsk('Você é designer de pôsteres de documentários de true crime (Netflix, HBO).', blocks, { maxTokens: 16000 });
+  const m = html.match(/<!doctype html>[\s\S]*<\/html>/i) || html.match(/<html[\s\S]*<\/html>/i);
+  if (!m) throw new Error('A Claude não devolveu o HTML da capa');
+  const full = m[0].replace('<head>', `<head><style>${fontFaceCss()}\nhtml,body{margin:0;padding:0;background:#000}</style>`);
+  const outs = await renderSlides(full, dir, { width: 1080, height: 1920, name: 'capa', prefix: 'capa' });
+  if (!outs.length) throw new Error('capa não renderizada');
+  return outs[0];
+}
+
+module.exports = { coverPoster, creditLine, browser, gatherImages, commonsSearch, wikiImages, carouselHtml, renderSlides, pickDirection, fontFaceCss, fontNames, EDGE, DIRECTIONS };
