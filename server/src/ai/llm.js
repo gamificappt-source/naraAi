@@ -78,18 +78,26 @@ async function claudeLocalAsk(system, content, { web = false } = {}) {
   try {
     let prompt = '';
     let hasImage = false;
+    let nImages = 0;
     if (typeof content === 'string') prompt = content;
     else {
-      let n = 0;
+      const names = [];
       for (const b of content) {
         if (b.type === 'text') prompt += b.text + '\n';
         else if (b.type === 'image' && b.source && b.source.data) {
           const ext = (b.source.media_type || 'image/jpeg').split('/')[1].replace('jpeg', 'jpg');
-          const name = `imagem${++n}.${ext}`;
+          const name = `imagem${names.length + 1}.${ext}`;
           fs.writeFileSync(path.join(work, name), Buffer.from(b.source.data, 'base64'));
-          prompt = `Abra e olhe a imagem ./${name} (use a ferramenta Read).\n` + prompt;
-          hasImage = true;
+          names.push('./' + name);
         }
+      }
+      nImages = names.length;
+      hasImage = nImages > 0;
+      if (hasImage) {
+        // abre só as imagens de referência, todas de uma vez (economiza passos e tokens)
+        prompt = `Primeiro abra, TODAS DE UMA VEZ (em paralelo, com a ferramenta Read), estas imagens de referência: ${names.join(', ')}. ` +
+          'Não abra nenhum outro arquivo (as fotos citadas no pedido já estão descritas; use os endereços delas direto no HTML). ' +
+          'Depois responda direto com o resultado.\n\n' + prompt;
       }
     }
     const sysFile = path.join(work, 'system.txt');
@@ -98,7 +106,7 @@ async function claudeLocalAsk(system, content, { web = false } = {}) {
     const tools = [hasImage && 'Read', web && 'WebSearch', web && 'WebFetch'].filter(Boolean);
     const args = ['-p', '--output-format', 'json', '--no-session-persistence', '--model', s.claudeModel || 'claude-opus-5-5',
       '--effort', s.claudeEffort || 'medium', '--system-prompt-file', sysFile,
-      '--tools', tools.join(','), '--max-turns', String(web ? 12 : hasImage ? 4 : 2)];
+      '--tools', tools.join(','), '--max-turns', String(web ? 14 : hasImage ? nImages + 8 : 3)];
     if (tools.length) args.push('--allowedTools', ...tools);
     // não herda o login de uma sessão do app (usa o login próprio do Claude Code)
     const env = {};

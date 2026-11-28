@@ -117,21 +117,28 @@ async function produceVideo(job, p) {
   const logo = p.logoImage && fs.existsSync(path.join(REFS_DIR, p.logoImage)) ? path.join(REFS_DIR, p.logoImage) : null;
   // motor ANIMADO (vertical): capa-pôster + cenas criadas pela Claude + legenda palavra a palavra
   if (p.videoFormat !== 'long') {
-    try {
-      const music = render.pickMusicFor ? render.pickMusicFor(p) : null;
-      const r = await motion.makeVideo({
-        dir, profile: p, script: { ...script, scenes }, audio, logo, music,
-        refImages: refs.listFiles(p, 'video').slice(0, 3),
-        onStep: (m) => step(job, m),
-      });
-      job.files = [path.relative(DATA_DIR, r.file)];
-      job.caption = captionFor(p, script) + (r.credit ? `\n\n${r.credit}` : '');
-      job.description = `${script.description || ''}\n\n${(script.hashtags || []).join(' ')}` + (r.credit ? `\n\n${r.credit}` : '');
-      return;
-    } catch (e) {
-      logger.warn('Motor animado falhou, usando o simples:', e.message);
-      step(job, 'Motor animado falhou (' + e.message.slice(0, 80) + '), usando o modo simples…');
+    // até 2 tentativas do motor animado antes de cair no modo simples
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const music = render.pickMusicFor ? render.pickMusicFor(p) : null;
+        const r = await motion.makeVideo({
+          dir, profile: p, script: { ...script, scenes }, audio, logo, music,
+          refImages: refs.listFiles(p, 'video').slice(0, attempt === 1 ? 3 : 1),
+          onStep: (m) => step(job, m),
+        });
+        job.files = [path.relative(DATA_DIR, r.file)];
+        job.caption = captionFor(p, script) + (r.credit ? `\n\n${r.credit}` : '');
+        job.description = `${script.description || ''}\n\n${(script.hashtags || []).join(' ')}` + (r.credit ? `\n\n${r.credit}` : '');
+        return;
+      } catch (e) {
+        if (e.message === 'NARA_PAUSADA') throw e;
+        logger.warn(`Motor animado falhou (tentativa ${attempt}):`, e.message);
+        step(job, `Motor animado falhou na tentativa ${attempt} (${e.message.slice(0, 80)})${attempt === 1 ? ', tentando de novo…' : ''}`);
+      }
     }
+    // modo simples: NUNCA posta sozinho — fica esperando a sua aprovação
+    job.usedFallback = true;
+    step(job, 'Usando o modo simples (qualidade menor) — este vídeo NÃO será postado sozinho; fica esperando sua aprovação.');
   }
 
   step(job, `Buscando ${scenes.length} imagens…`);
@@ -181,8 +188,10 @@ async function produceImages(job, p) {
     }
     throw new Error('nenhum slide renderizado');
   } catch (e) {
+    if (e.message === 'NARA_PAUSADA') throw e;
     logger.warn('Motor de design falhou, usando o simples:', e.message);
-    step(job, 'Motor de design falhou (' + e.message.slice(0, 80) + '), usando o modo simples…');
+    job.usedFallback = true;
+    step(job, 'Motor de design falhou (' + e.message.slice(0, 80) + '), usando o modo simples — NÃO será postado sozinho; fica esperando sua aprovação.');
   }
   const files = [];
   for (let i = 0; i < slides.length; i++) {
@@ -239,6 +248,7 @@ async function runJob(job) {
     return;
   }
   job.status = 'producing';
+  job.usedFallback = false;
   job.error = '';
   persist();
   await ensureStyle(p);
@@ -280,10 +290,11 @@ async function runJob(job) {
   else await produceImages(job, P);
   topics.recordTitle(p.id, bankTopic ? bankTopic.topic : job.topic, job.title);
 
-  if (p.autoPost) await publishJob(job);
+  // modo simples (reserva) nunca posta sozinho, mesmo com "Postar sozinha" ligado
+  if (p.autoPost && !job.usedFallback) await publishJob(job);
   else {
     job.status = 'awaiting_approval';
-    step(job, 'Pronto! Aguardando sua aprovação na página.');
+    step(job, job.usedFallback ? 'Pronto, mas feito no MODO SIMPLES: veja e aprove (ou apague) no Painel.' : 'Pronto! Aguardando sua aprovação na página.');
   }
 }
 
