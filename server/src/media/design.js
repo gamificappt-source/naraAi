@@ -228,7 +228,7 @@ function pickDirection(pid) {
 
 /** A Claude diagrama o carrossel. Devolve o HTML completo. */
 async function carouselHtml({ profile, content, images, refImages = [], handle = '', direction = '' }) {
-  const imgList = images.map((im, i) => `${i + 1}. src="${pathToFileURL(im.file).href}" (${im.width}x${im.height}, arquivo/título: "${im.title || im.query}"${im.news ? `, CRÉDITO DE NOTÍCIA: ${im.credit}` : ''})`).join('\n');
+  const imgList = images.map((im, i) => `${i + 1}. src="${pathToFileURL(im.file).href}" (${im.width}x${im.height}, arquivo/título: "${im.title || im.query}"${im.news ? `, foto de notícia` : ''})`).join('\n');
   const blocks = [];
   for (const r of refImages.slice(0, 3)) {
     // referências reduzidas para 900 px (gasta menos da assinatura e fica mais rápido)
@@ -266,6 +266,14 @@ async function carouselHtml({ profile, content, images, refImages = [], handle =
   return m[0].replace('<head>', `<head><style>${fontFaceCss()}\nhtml,body{margin:0;padding:0;background:#000}</style>`);
 }
 
+
+/** Créditos das fotos de notícia que realmente entraram no post → "Fotos: g1, UOL." (vai na legenda, não na foto) */
+function creditLine(html, photos) {
+  const used = photos.filter((p) => p.news && p.credit && html.includes(path.basename(p.file)));
+  const names = [...new Set(used.map((p) => p.credit))];
+  return names.length ? `Fotos: ${names.join(', ')}.` : '';
+}
+
 /** Renderiza cada <section class="slide"> em PNG 1080x1350 */
 async function renderSlides(html, dir) {
   ensureDir(dir);
@@ -290,4 +298,4 @@ async function renderSlides(html, dir) {
   }
 }
 
-module.exports = { browser, gatherImages, commonsSearch, wikiImages, carouselHtml, renderSlides, pickDirection, fontFaceCss, fontNames, EDGE, DIRECTIONS };
+module.exports = { creditLine, browser, gatherImages, commonsSearch, wikiImages, carouselHtml, renderSlides, pickDirection, fontFaceCss, fontNames, EDGE, DIRECTIONS };

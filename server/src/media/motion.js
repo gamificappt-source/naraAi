@@ -110,7 +110,7 @@ COMO FAZER AS CENAS (obrigatório):
 - Elementos desenhados com CSS/SVG: polaroid com fita, ficha/arquivo, pasta, calendário com data circulada, recorte de jornal, carimbo,
   mapa esquemático com rota, linha do tempo, luz de spot, papel envelhecido, fundo escuro com vinheta. Use fotos reais nos lugares certos.
 - Fotos: use as fornecidas (src exato), cada uma em no máximo 1 ou 2 cenas, nunca ampliada além do tamanho natural (use molduras).
-- Fotos marcadas com CRÉDITO DE NOTÍCIA: coloque sempre, pequeno (13–16 px), discreto, no canto inferior da própria foto, o texto 'Foto: NOME' (ex.: 'Foto: g1'). Fotos da Wikimedia não precisam de crédito.
+- NÃO escreva créditos nem nomes de sites em cima das fotos (os créditos vão na legenda do post).
 - Tipografia grande (títulos 54–90 px, apoio ≥ 26 px), poucas palavras na tela além da legenda.
 - Nenhuma cena vazia ou só com fundo: sempre um elemento principal visível.
 - Siga o clima/paleta das REFERÊNCIAS (imagens) e o prompt do perfil. Fontes disponíveis: FONTES_AQUI.
@@ -118,7 +118,7 @@ COMO FAZER AS CENAS (obrigatório):
 `;
 
 async function scenesHtml({ profile, script, times, photos, refImages = [], direction = '' }) {
-  const imgList = photos.map((im, i) => `${i + 1}. src="${pathToFileURL(im.file).href}" (${im.width}x${im.height}, arquivo/título: "${im.title || im.query}"${im.news ? `, CRÉDITO DE NOTÍCIA: ${im.credit}` : ''})`).join('\n');
+  const imgList = photos.map((im, i) => `${i + 1}. src="${pathToFileURL(im.file).href}" (${im.width}x${im.height}, arquivo/título: "${im.title || im.query}"${im.news ? `, foto de notícia` : ''})`).join('\n');
   const blocks = [];
   for (const r of refImages.slice(0, 3)) {
     let file = r;

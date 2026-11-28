@@ -154,7 +154,9 @@ async function produceImages(job, p) {
     const outs = (await design.renderSlides(html, dir)).slice(0, n);
     if (outs.length) {
       job.files = outs.map((f) => path.relative(DATA_DIR, f));
-      job.caption = captionFor(p, c);
+      // créditos das fotos de notícia só na legenda (discreto, no fim)
+      const credit = design.creditLine(html, photos);
+      job.caption = captionFor(p, c) + (credit ? `\n\n${credit}` : '');
       return;
     }
     throw new Error('nenhum slide renderizado');
