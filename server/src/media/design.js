@@ -97,8 +97,6 @@ async function newsImages(query, lang = 'pt', n = 4) {
         html.match(new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["']${prop}["']`, 'i')) || [])[1];
       const img = meta('og:image') || meta('twitter:image');
       if (!img || /logo|placeholder|default/i.test(img)) continue;
-      const ogt = meta('og:title') || '';
-      if (/\b(filme|filmes|s[ée]rie|novela|atriz|ator|elenco|trailer|prime video|netflix|globoplay|bastidores|interpreta|personagem)\b/i.test(ogt)) continue; // foto de ator ≠ pessoa real
       const title = (meta('og:title') || '').replace(/&quot;/g, '"').replace(/&#39;/g, "'").slice(0, 120);
       out.push({ url: new URL(img, page.url || link).href, title, credit: siteName(page.url || link, meta('og:site_name')), news: true });
     } catch (_) {}
@@ -207,7 +205,7 @@ REGRAS DE DESIGN (obrigatórias — nível de agência, nada amador):
 - SISTEMA TIPOGRÁFICO (obrigatório): TÍTULOS em fonte condensada forte (Anton, Bebas Neue ou Oswald). TEXTO DE APOIO em fonte EDITORIAL: 'Libre Franklin' (padrão, estilo jornal digital) ou 'Source Serif 4'/'Newsreader' (quando o clima pedir serifa). Misture peso NORMAL com NEGRITO (<b> em 2–5 palavras-chave por bloco) — nunca o bloco todo em negrito nem todo em normal. PROIBIDO em texto corrido: Courier Prime, Special Elite, Poppins, Montserrat e Inter (máquina de escrever só em etiquetas curtas de até 4 palavras, no máximo 1 por slide). Texto de apoio com 36–46 px, entrelinha 1,3–1,4, cor sólida bem contrastada.
 - VARIAÇÃO DE LAYOUT (obrigatório): cada slide com uma composição DIFERENTE dos vizinhos. Escolha entre: (A) foto grande sangrando com título em faixa sobreposta; (B) documento/recorte de jornal em destaque; (C) 2–3 fotos em grade ou colagem; (D) número ou data gigante + texto curto; (E) citação grande entre aspas; (F) linha do tempo ou lista numerada; (G) coluna editorial (foto pequena + texto ao lado); (H) mapa/esquema. Use pelo menos 5 layouts diferentes em 6 slides e NUNCA o mesmo layout em dois slides seguidos. Varie a posição do título (topo, meio, base).
 - HISTÓRIA FECHADA: toda pergunta ou mistério lançado precisa ser respondido dentro do carrossel. NUNCA termine com pergunta sem resposta (nada de 'e uma pergunta…' sem dizer qual e qual a resposta). O último slide de conteúdo fecha o caso (desfecho, situação atual); o slide final é só a chamada para seguir/salvar.
-- Fotos: NUNCA use foto de ator/atriz, cena de filme, série, novela ou trailer como se fosse a pessoa real (descarte pelo título). NUNCA escreva 'Foto:' nem nome de site em cima das fotos (o crédito vai na legenda do post).
+- Fotos: NUNCA escreva 'Foto:' nem nome de site em cima das fotos (o crédito vai na legenda do post).
 
 - Paleta e clima: siga as REFERÊNCIAS visuais (olhe as imagens de referência) e a paleta do perfil.
 - Fontes disponíveis (use font-family exatamente com estes nomes): FONTES_AQUI.
