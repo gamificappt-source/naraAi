@@ -126,8 +126,11 @@ async function videoScript(profile, topic) {
       `\nDivida em ${scenes} cenas. A 1ª frase precisa ser um gancho fortíssimo. Termine com chamada para seguir.\n` +
       'Para cada cena dê: "text" (o trecho EXATO da narração dessa cena), "search" (termos em INGLÊS para buscar uma FOTO REAL na internet, ex.: nome de lugar/pessoa/objeto), ' +
       '"visual" (prompt em INGLÊS descrevendo a imagem ideal para gerar por IA no estilo pedido, sem texto na imagem).\n' +
+      'Em "visual" descreva a CENA animada ideal em português (ex.: "ficha da vítima se preenchendo", "calendário com 10 de junho circulado", ' +
+      '"mapa com rota de BH ao Rio", "carimbo CONDENADO batendo", "polaroid da casa caindo na mesa"). ' +
+      'Em "image_queries" liste de 4 a 8 buscas de FOTOS REAIS (nomes próprios exatos de pessoas, lugares, construções, no idioma original e em inglês).\n' +
       'JSON: {"title": "título chamativo (máx 90 caracteres)", "description": "descrição do YouTube com 2-3 frases", "caption": "legenda do Instagram", ' +
-      '"hashtags": ["#..."], "scenes": [{"text": "...", "search": "...", "visual": "..."}]}',
+      '"hashtags": ["#..."], "image_queries": ["..."], "scenes": [{"text": "...", "search": "...", "visual": "..."}]}',
     { temperature: 1.0, maxTokens: Math.min(32000, Math.max(6000, words * 6)) }
   );
 }

@@ -1,0 +1,35 @@
+# NARA — notas do projeto (para o Claude Code)
+
+O dono é leigo em programação: explique em português simples, faça tudo sozinho e só peça o que depender dele (logins, cliques).
+Ele quer qualidade profissional (design de agência) e economia de tokens da assinatura Claude.
+
+## Onde roda
+- PC Windows 10 (i3-2328M, 8 GB, sem GPU dedicada), 24h. Pasta: `C:\NARA\naraAi` (branch `claude/nara-content-automation-vuhcas`, repo `gamificappt-source/naraAi`).
+- Liga sozinha: atalho `Nara.vbs` na pasta Inicializar → `install\run-nara-windows.cmd` (loop que reinicia o node). Log: `server\data\console.log` e `server\data\nara.log`.
+- Reiniciar: matar o `node.exe` com `src\index.js` na linha de comando — o loop religa em ~5 s.
+- Página: http://localhost:8080 (senha em `server\data\config.json` → `settings.adminToken`). IP fixo do PC no Wi‑Fi: 192.168.5.14.
+- Dados (NÃO versionar): `server\data\` (config.json com chaves, jobs, stats, topics, fontes, refs).
+- Referências visuais por perfil: `C:\NARA\Referencias\<Perfil>\Video` e `\Carrossel` (rodízio; análise em cache `data\refcache.json`).
+- Protótipos para o dono ver: `C:\NARA\Prototipo\`.
+
+## Arquitetura (server/src)
+- `index.js` rotas; `config.js` settings/perfis; `jobs.js` fila (tema→roteiro→voz→imagens→render→posta); `scheduler.js` agenda.
+- `ai/llm.js`: cérebro DeepSeek (o dono acha caro/pesado; Claude local de reserva) · motor Claude pela ASSINATURA via Claude Code CLI local
+  (`claude -p`, binário mais novo em `%LOCALAPPDATA%\Claude-Data\*\claude-code\*\*\claude.exe`, login `claude auth login`) · Google TTS com até 5 chaves em rodízio.
+- `ai/writer.js` temas/roteiros/carrosséis (data de hoje, engajamento); `topics.js` banco de temas em LOTE (12 por pesquisa) + histórico anti-repetição.
+- `media/design.js` **motor de design**: a Claude diagrama carrossel em HTML/CSS (vê as referências), Edge headless (puppeteer-core) renderiza 1080x1350; fotos reais da Wikipédia pt/en/de/es + Wikimedia sem repetição; 8 direções de arte em rodízio.
+- `media/motion.js` **motor de vídeo animado** (padrão do vídeo de referência do dono): tempos das palavras (Groq Whisper) → Claude cria cenas CSS @keyframes com `animation-delay: calc(var(--s)+Xs)` → camada da Nara (legenda palavra a palavra, chamada final) → render quadro a quadro (`window.__naraSeek(t)`) → ffmpeg. Lento no i3 (~1,4 s/quadro em 1080x1920) — a otimizar (720p, 2 páginas em paralelo, GPU). Ainda NÃO ligado na produção de vídeo (jobs.produceVideo usa render.js antigo).
+- `media/render.js` (antigo, ffmpeg), `media/fonts.js` (Google Fonts por código de incorporação), `media/refs.js`.
+- `publish/instagram.js` aceita token IGAA (graph.instagram.com) ou EAA do login unificado (graph.facebook.com; precisou do ID da conta 1784…). YouTube ainda não conectado (app do Google Cloud não publicado).
+- `xiaozhi.js` ponte MCP com xiaozhi.me: o Atom roda o xiaozhi original (rápido/grátis) e chama 11 ferramentas `nara_*` neste PC. Endpoint `wss://api.xiaozhi.me/mcp/?token=…` em Ajustes→Nara. Personalidade para colar no agente: `C:\NARA\xiaozhi-personalidade.txt`.
+- `hotspot.js` + `install\nara-hotspot.ps1`: rede Wi‑Fi própria "Nara-Atom" (o roteador da operadora isola os aparelhos). Só era preciso para o firmware próprio.
+- `ai/voice.js` + `ai/tts_worker.py`: voz da Nara (Edge TTS, worker sempre ligado), Groq para ouvir.
+
+## Atom S3R (AtomS3R-CAM + base de voz, sem tela, COM5)
+- Hoje: xiaozhi 2.2.2 (gravado pelo M5Burner), Wi‑Fi de casa. Código de ativação: POST `https://api.tenclass.net/xiaozhi/ota/` com `Device-Id: ac:27:6e:d3:2c:40` → `activation.code`.
+- Alternativa (firmware próprio em `firmware/nara-atom`, PlatformIO instalado): comandos pela serial SHOW/SET/TEST/MIC/BEEP/PLAY/RESTART.
+
+## Cuidados
+- Bash do Claude Code colapsa `\\` em heredoc: para editar arquivos com barras invertidas use Write/Edit ou script Python salvo em arquivo.
+- O navegador Edge autopreenche a senha da página nos campos de chave — o servidor recusa chave igual ao adminToken.
+- Commits terminam com `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
