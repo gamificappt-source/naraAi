@@ -114,7 +114,9 @@ COMO FAZER AS CENAS (obrigatório):
 - Fotos: use as fornecidas (src exato), cada uma em no máximo 1 ou 2 cenas, nunca ampliada além do tamanho natural (use molduras).
 - NÃO escreva créditos nem nomes de sites em cima das fotos (os créditos vão na legenda do post).
 - Tipografia grande (títulos 54–90 px, apoio ≥ 26 px), poucas palavras na tela além da legenda.
-- Nenhuma cena vazia ou só com fundo: sempre um elemento principal visível.
+- Nenhuma cena vazia ou só com fundo: sempre um elemento principal visível. O ELEMENTO PRINCIPAL de cada cena precisa estar na tela
+  já no começo da cena (animation-delay no máximo calc(var(--s) + 0.15s) e entrada de no máximo 0.4s); só os detalhes secundários entram depois.
+  Nunca deixe a cena começar com a tela vazia esperando um elemento aparecer.
 - Siga o clima/paleta das REFERÊNCIAS (imagens) e o prompt do perfil. Fontes disponíveis: FONTES_AQUI.
 - Sem imagens externas (http), sem emojis.
 `;
@@ -213,28 +215,56 @@ ${coverTag}<div id="nara-end">${logoTag}<div>${String(endText || '').replace(/</
 // ---------- 4) renderização quadro a quadro ----------
 // Para ficar mais rápido neste PC: desenha em 720x1280 (o tamanho do palco) e o ffmpeg amplia para 1080x1920 no final,
 // e usa 2 páginas do navegador ao mesmo tempo (cada uma faz metade dos quadros).
+// Cada parte usa o SEU PRÓPRIO navegador com uma única aba (duas abas no mesmo navegador = a de trás para de desenhar).
+async function openPage(htmlFile) {
+  const puppeteer = require('puppeteer-core');
+  const browser = await puppeteer.launch({
+    executablePath: design.EDGE,
+    headless: true,
+    protocolTimeout: 120000,
+    args: ['--disable-gpu', '--no-sandbox', '--allow-file-access-from-files', '--hide-scrollbars', '--force-color-profile=srgb',
+      '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'],
+  });
+  const page = (await browser.pages())[0] || (await browser.newPage());
+  await page.setViewport({ width: W, height: H, deviceScaleFactor: 1 });
+  await page.goto(pathToFileURL(htmlFile).href, { waitUntil: 'load', timeout: 120000 });
+  await page.evaluate(() => document.fonts.ready);
+  return { browser, page };
+}
+
 async function renderPart(htmlFile, from, to, fps, out, outW, outH, report) {
-  const b = await design.browser();
-  const page = await b.newPage();
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
     '-vf', `scale=${outW}:${outH}:flags=lanczos`, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', out], { windowsHide: true });
   let ffErr = '';
   ff.stderr.on('data', (d) => (ffErr += d));
   const done = new Promise((res, rej) => ff.on('close', (c) => (c === 0 ? res() : rej(new Error('ffmpeg: ' + ffErr.slice(-300))))));
+  let cur = await openPage(htmlFile);
   try {
-    await page.setViewport({ width: W, height: H, deviceScaleFactor: 1 });
-    await page.goto(pathToFileURL(htmlFile).href, { waitUntil: 'load', timeout: 120000 });
-    await page.evaluate(() => document.fonts.ready);
     for (let f = from; f < to; f++) {
-      await page.evaluate((t) => window.__naraSeek(t), f / fps);
-      const jpg = await page.screenshot({ type: 'jpeg', quality: 92, clip: { x: 0, y: 0, width: W, height: H }, optimizeForSpeed: true });
+      let jpg = null;
+      // seguro: se um quadro travar, reabre o navegador e tenta de novo (até 3 vezes)
+      for (let attempt = 0; attempt < 3 && !jpg; attempt++) {
+        try {
+          await cur.page.evaluate((t) => window.__naraSeek(t), f / fps);
+          jpg = await Promise.race([
+            cur.page.screenshot({ type: 'jpeg', quality: 92, clip: { x: 0, y: 0, width: W, height: H }, optimizeForSpeed: true }),
+            new Promise((_, rej) => setTimeout(() => rej(new Error('quadro travou')), 30000)),
+          ]);
+        } catch (e) {
+          logger.warn(`Quadro ${f}: ${e.message.slice(0, 80)} — reabrindo o navegador`);
+          await cur.browser.close().catch(() => {});
+          cur = await openPage(htmlFile);
+        }
+      }
+      if (!jpg) throw new Error(`não consegui desenhar o quadro ${f}`);
       if (!ff.stdin.write(jpg)) await new Promise((r) => ff.stdin.once('drain', r));
       report();
     }
     ff.stdin.end();
     await done;
   } finally {
-    await page.close().catch(() => {});
+    await cur.browser.close().catch(() => {});
+    if (!ff.killed && ff.exitCode == null) { try { ff.stdin.end(); } catch (_) {} }
   }
 }
 
