@@ -18,6 +18,7 @@ const fonts = require('./media/fonts');
 const refs = require('./media/refs');
 const topics = require('./topics');
 const hotspot = require('./hotspot');
+const xiaozhi = require('./xiaozhi');
 
 const PORT = Number(process.env.PORT) || 8080;
 let lastDevice = null; // última vez que o Atom S3R falou com a Nara
@@ -91,7 +92,7 @@ function state() {
     statsHistory: analytics.all(),
     conversation: nara.conversation().slice(-30),
     logs: logger.recent().slice(-120),
-    system: { addresses: lanAddresses(), port: PORT, uptime: Math.round(process.uptime()), node: process.version, freeMem: Math.round(os.freemem() / 1048576), device: lastDevice, hotspot: hotspot.status() },
+    system: { addresses: lanAddresses(), port: PORT, uptime: Math.round(process.uptime()), node: process.version, freeMem: Math.round(os.freemem() / 1048576), device: lastDevice, hotspot: hotspot.status(), xiaozhi: xiaozhi.status() },
   };
 }
 
@@ -140,6 +141,13 @@ async function route(req, res) {
       return send(res, 200, { heard: r.heard, reply: r.reply, audio: !!(r.reply && nara.lastAudio()) });
     }
     if (m === 'GET' && p === '/api/device/audio') {
+      // ?part=N → resposta falada em partes (o Atom começa a tocar a 1ª frase enquanto as outras ficam prontas)
+      if (url.searchParams.has('part')) {
+        const r = nara.audioPart(Number(url.searchParams.get('part')) || 0);
+        if (r.status === 'ready') return send(res, 200, r.pcm, { 'Content-Type': 'application/octet-stream', 'X-Sample-Rate': '24000' });
+        if (r.status === 'wait') { res.writeHead(202, { 'Content-Length': 0 }); return res.end(); }
+        res.writeHead(204); return res.end();
+      }
       const a = nara.lastAudio();
       return a ? send(res, 200, a, { 'Content-Type': 'application/octet-stream', 'X-Sample-Rate': '24000' }) : send(res, 404, { error: 'sem áudio' });
     }
@@ -186,6 +194,7 @@ async function route(req, res) {
       logger.info('Nara INICIADA pela página');
       setImmediate(jobs.work);
     }
+    if (body.xiaozhi) xiaozhi.restart();
     if (body.hotspot) {
       if (s.hotspot.enabled) await hotspot.keep();
       else await hotspot.stop();
@@ -415,6 +424,8 @@ server.listen(PORT, '0.0.0.0', () => {
   logger.info('==============================================');
   scheduler.start();
   hotspot.start();
+  xiaozhi.start();
+  voice.startWorker().then(() => logger.info("Motor de voz ligado")).catch((e) => logger.warn("Motor de voz:", e.message));
   jobs.work();
   fonts.ensureDefaults();
   setTimeout(() => {

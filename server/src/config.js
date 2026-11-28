@@ -23,6 +23,7 @@ const DEFAULT_SETTINGS = {
   youtubeClientSecret: '',
   publicUrl: '', // ex.: http://100.x.x.x:8080 (Tailscale) — só informativo
   hotspot: { enabled: false, ssid: 'Nara-Atom', pass: '' }, // rede Wi-Fi própria da Nara para o Atom S3R
+  xiaozhi: { enabled: false, endpoint: '' }, // ponte com o xiaozhi.me (MCP 接入点: wss://api.xiaozhi.me/mcp/?token=...)
   webTrends: true, // a Claude pesquisa na internet o que está em alta antes de escolher o tema
   paused: false, // pausa geral
   nara: {
@@ -31,6 +32,8 @@ const DEFAULT_SETTINGS = {
     speakOnPhone: true, // fala pelas caixas de som do PC (nome antigo mantido)
     speakOnDevice: false, // manda áudio para o Atom (se tiver alto-falante)
     briefingTime: '', // ex.: 07:30 → briefing automático (vazio = só quando pedir)
+    ownerName: '', // como a Nara chama você
+    persona: '', // personalidade dela (vazio = o jeito padrão: despojada e bem-humorada)
     listenOnPhoneAfterWake: false, // (não usado no PC)
   },
   render: {
@@ -149,6 +152,7 @@ function publicView() {
   const s = structuredClone(c.settings);
   for (const f of SECRET_FIELDS) s[f] = mask(s[f]);
   s.googleKeys = (s.googleKeys || []).map(mask);
+  if (s.xiaozhi && s.xiaozhi.endpoint) s.xiaozhi.endpoint = s.xiaozhi.endpoint.replace(/token=([^&]{4})[^&]*/, 'token=$1••••');
   delete s.adminToken;
   const profiles = c.profiles.map((p) => {
     const q = structuredClone(p);
@@ -169,6 +173,10 @@ function updateSettings(patch) {
       delete patch[f];
       require('./util').logger.warn(`Ignorado: o campo ${f} veio com a senha da página (preenchimento automático do navegador)`);
     }
+  }
+  if (patch.xiaozhi && typeof patch.xiaozhi.endpoint === 'string') {
+    if (patch.xiaozhi.endpoint.includes('••')) delete patch.xiaozhi.endpoint;
+    else patch.xiaozhi.endpoint = patch.xiaozhi.endpoint.trim();
   }
   if (Array.isArray(patch.googleKeys)) patch.googleKeys = patch.googleKeys.map((k) => (String(k || '').trim() === c.settings.adminToken ? '' : k));
   delete patch.adminToken;

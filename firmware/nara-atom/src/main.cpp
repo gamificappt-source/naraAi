@@ -207,45 +207,70 @@ void recordUtterance(size_t startOffset, float seconds) {
   }
 }
 
-void playReplyAudio() {
-  if (!cfg.voiceBase) return;
+// baixa uma parte da resposta falada (PCM 24 kHz). Devolve o código HTTP (200 = ok, 202 = ainda gerando, 204 = acabou)
+int fetchPart(int part, uint8_t **out, int *len) {
+  *out = nullptr; *len = 0;
   HTTPClient http;
-  http.begin(cfg.server + "/api/device/audio");
+  http.begin(cfg.server + "/api/device/audio?part=" + String(part));
   http.addHeader("x-nara-token", cfg.token);
   http.setTimeout(30000);
   int code = http.GET();
   if (code == 200) {
-    int size = http.getSize();  // -1 = tamanho desconhecido: lê até o fim
-    const int MAXB = 4 * 1024 * 1024;
+    int size = http.getSize();
+    const int MAXB = 3 * 1024 * 1024;
     int cap = size > 0 && size < MAXB ? size : MAXB;
     uint8_t *buf = (uint8_t *)ps_malloc(cap);
     if (buf) {
       WiFiClient *st = http.getStreamPtr();
       int got = 0;
       uint32_t t0 = millis(), lastData = millis();
-      while (got < cap && millis() - t0 < 60000) {
+      while (got < cap && millis() - t0 < 30000) {
         int av = st->available();
         if (av > 0) {
           int n = st->readBytes(buf + got, min(av, cap - got));
           if (n > 0) { got += n; lastData = millis(); }
         } else {
           if (size > 0 && got >= size) break;
-          if (!http.connected() || millis() - lastData > 3000) break;  // acabou
-          delay(5);
+          if (!http.connected() || millis() - lastData > 3000) break;
+          delay(2);
         }
       }
-      Serial.printf("Audio: %d bytes (%.1f s)\n", got, got / 48000.0f);
-      if (got > 0) {
-        M5.Mic.end();
-        M5.Speaker.begin();
-        M5.Speaker.setVolume(220);
-        M5.Speaker.playRaw((const int16_t *)buf, got / 2, 24000, false, 1, 0);
-        while (M5.Speaker.isPlaying()) { delay(20); M5.update(); }
-      }
-      free(buf);
-    } else Serial.println("Audio: sem memoria");
-  } else Serial.printf("Audio: HTTP %d\n", code);
+      *out = buf; *len = got;
+    }
+  }
   http.end();
+  return code;
+}
+
+// toca a resposta em partes: a 1ª frase começa logo; enquanto uma toca, a próxima é baixada
+void playReplyAudio() {
+  if (!cfg.voiceBase) return;
+  M5.Mic.end();
+  M5.Speaker.begin();
+  M5.Speaker.setVolume(220);
+  uint8_t *prev = nullptr;
+  int part = 0, total = 0;
+  uint32_t t0 = millis();
+  while (part < 40 && millis() - t0 < 90000) {
+    uint8_t *buf; int len;
+    int code = fetchPart(part, &buf, &len);
+    if (code == 200 && buf && len > 0) {
+      while (M5.Speaker.isPlaying(0) == 2) { delay(5); M5.update(); }  // fila cheia: espera
+      M5.Speaker.playRaw((const int16_t *)buf, len / 2, 24000, false, 1, 0, false);
+      // a parte anterior só é liberada quando terminar de tocar
+      if (prev) { while (M5.Speaker.isPlaying(0) == 2) { delay(5); M5.update(); } free(prev); }
+      prev = buf;
+      total += len;
+      part++;
+    } else {
+      if (buf) free(buf);
+      if (code == 202) { delay(200); continue; }  // a próxima frase ainda está sendo gerada
+      break;  // 204 = acabou (ou erro)
+    }
+  }
+  while (M5.Speaker.isPlaying()) { delay(10); M5.update(); }
+  if (prev) free(prev);
+  Serial.printf("Audio: %d parte(s), %.1f s\n", part, total / 48000.0f);
   micOn();
 }
 

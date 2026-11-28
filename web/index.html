@@ -1125,9 +1125,19 @@ async function viewNara() {
         <label class="switch"><span><b>Falar pelas caixas de som do PC</b></span><input type="checkbox" data-s="nara.speakOnPhone" ${n.speakOnPhone ? 'checked' : ''}></label>
         <label class="switch"><span><b>Falar pelo Atom S3R</b><small>Precisa da base com alto-falante.</small></span><input type="checkbox" data-s="nara.speakOnDevice" ${n.speakOnDevice ? 'checked' : ''}></label>
         <label class="field"><span>Briefing automático todo dia às</span><input type="time" data-s="nara.briefingTime" value="${esc(n.briefingTime || '')}"><small>Vazio = só quando você pedir.</small></label>
+        <label class="field"><span>Como ela te chama</span><input type="text" data-s="nara.ownerName" value="${esc(n.ownerName || '')}" placeholder="Seu nome ou apelido"></label>
+        <label class="field"><span>Personalidade da Nara</span><textarea data-s="nara.persona" placeholder="Vazio = jeito padrão: despojada, bem-humorada, fala como amiga, sem termos técnicos. Escreva aqui se quiser outro jeito (ex.: mais séria, mais engraçada, fala gíria de SP...)">${esc(n.persona || '')}</textarea><small>Ela segue isso em tudo que fala e lembra da conversa para não se repetir.</small></label>
         <button class="btn" id="bTestVoice">${ICON.play} Ouvir a voz da Nara</button>
       </div></div>
-      <div class="card"><div class="cardh"><h2 class="h2">Atom S3R</h2><span class="label">chamar: “${esc(n.wakeWord || 'nara')}”</span></div>
+      <div class="card"><div class="cardh"><div><h2 class="h2">Xiaozhi</h2><p class="muted" style="margin:4px 0 0">O Atom com o xiaozhi original (rápido e grátis) manda os pedidos para a Nara.</p></div>
+        ${(() => { const x = S.system.xiaozhi || {}; const on = x.status === 'conectado'; return `<span class="st ${on ? 'done' : (S.settings.xiaozhi || {}).enabled ? 'failed' : ''}">${on ? 'conectado' : esc(x.status || 'desligado')}</span>`; })()}</div>
+        <div class="fields">
+          <label class="switch"><span><b>Ligar a ponte com o xiaozhi</b><small>xiaozhi.me → seu agente → MCP 接入点 (ponto de acesso MCP).</small></span><input type="checkbox" data-s="xiaozhi.enabled" ${(S.settings.xiaozhi || {}).enabled ? 'checked' : ''}></label>
+          <label class="field"><span>Endereço MCP do xiaozhi ${(S.settings.xiaozhi || {}).endpoint ? '<span class="st done" style="margin-left:6px">salvo</span>' : ''}</span><input type="text" class="secret" data-s="xiaozhi.endpoint" placeholder="${esc((S.settings.xiaozhi || {}).endpoint || 'wss://api.xiaozhi.me/mcp/?token=...')}" autocomplete="off" spellcheck="false" readonly onfocus="this.removeAttribute('readonly')"></label>
+          ${S.system.xiaozhi && S.system.xiaozhi.lastCall ? `<small class="muted">Último pedido: ${esc(S.system.xiaozhi.lastTool)} às ${new Date(S.system.xiaozhi.lastCall).toLocaleTimeString('pt-BR')}</small>` : ''}
+          ${S.system.xiaozhi && S.system.xiaozhi.error ? `<small class="down">${esc(S.system.xiaozhi.error)}</small>` : ''}
+        </div></div>
+      <div class="card"><div class="cardh"><h2 class="h2">Atom S3R (programa da Nara)</h2><span class="label">chamar: “${esc(n.wakeWord || 'nara')}”</span></div>
         <div class="fields">
           <label class="switch"><span><b>Rede Wi-Fi própria da Nara</b><small>O PC cria a rede “${esc((S.settings.hotspot || {}).ssid || 'Nara-Atom')}” só para o Atom. Use se o roteador não deixa os aparelhos conversarem.</small></span><input type="checkbox" data-s="hotspot.enabled" ${(S.settings.hotspot || {}).enabled ? 'checked' : ''}></label>
           ${(S.settings.hotspot || {}).enabled ? `<div class="field"><span>Wi-Fi para o Atom</span><code>${esc(S.settings.hotspot.ssid)}</code><span>Senha</span><code>${esc(S.settings.hotspot.pass)}</code>

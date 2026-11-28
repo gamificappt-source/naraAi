@@ -99,7 +99,21 @@ O token dura 60 dias e a Nara renova sozinha toda semana.
 
 ---
 
-## 5. Atom S3R — "Nara, bom dia"
+## 5. Atom S3R — jeito recomendado: xiaozhi + ponte com a Nara
+
+O Atom roda o **xiaozhi original** (gravado pelo M5Burner, ligado ao seu agente em **xiaozhi.me**): conversa rápida, voz instantânea e grátis.
+A Nara se conecta ao agente pelo **MCP 接入点** e oferece ferramentas (`nara_resumo`, `nara_postar_agora`, `nara_pausar`,
+`nara_retomar`, `nara_anotar_tema`, `nara_quantidade_por_dia`, `nara_focar`, `nara_mudar_configuracao`, `nara_producao`,
+`nara_perfis`, `nara_atualizar_numeros`). Quando você pede algo da Nara pela voz, o xiaozhi chama a ferramenta neste PC.
+
+1. xiaozhi.me → seu agente → **Configurar**: cole a personalidade (arquivo `C:\NARA\xiaozhi-personalidade.txt`) na descrição do papel.
+2. No agente, abra **MCP 接入点** (ponto de acesso MCP) e copie o endereço `wss://api.xiaozhi.me/mcp/?token=...`.
+3. Página da Nara → aba **Nara** → cartão **Xiaozhi** → cole o endereço, ligue a ponte → **Salvar**. Deve aparecer **conectado**.
+4. No xiaozhi.me, atualize o ponto de acesso MCP: as ferramentas `nara_...` aparecem. Fale: "como estão meus perfis?".
+
+O PC conecta para fora (não precisa mexer no roteador) e o Atom usa o Wi‑Fi normal de casa.
+
+## 5b. Atom S3R com o programa próprio da Nara (alternativa)
 
 O programa pronto é **`firmware/dist/nara-atoms3r-completo.bin`** (1,2 MB — o Atom S3R tem 8 MB).
 Gravar a Nara **substitui** o xiaozhi (dá para voltar depois pelo M5Burner).

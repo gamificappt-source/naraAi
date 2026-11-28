@@ -25,7 +25,7 @@ function claude() {
 }
 
 // ---------------- DeepSeek ----------------
-async function deepseekChat(messages, { json = false, maxTokens = 4000 } = {}) {
+async function deepseekChat(messages, { json = false, maxTokens = 4000, temperature } = {}) {
   const s = config.load().settings;
   if (!s.deepseekKey) throw new Error('Chave do DeepSeek não configurada');
   const res = await fetchRetry('https://api.deepseek.com/chat/completions', {
@@ -35,6 +35,7 @@ async function deepseekChat(messages, { json = false, maxTokens = 4000 } = {}) {
       model: s.deepseekModel || 'deepseek-chat',
       messages,
       max_tokens: maxTokens,
+      ...(temperature != null ? { temperature } : {}),
       ...(json ? { response_format: { type: 'json_object' } } : {}),
     }),
   }, { timeoutMs: 180000 });
@@ -168,17 +169,20 @@ function claudeErrorMessage(e) {
 // ---------------- papéis ----------------
 
 /** CÉREBRO da Nara (conversa) — DeepSeek, com Claude de reserva */
-async function brain(system, user, { json = false, maxTokens = 1500 } = {}) {
+// history: conversa recente [{role:'user'|'assistant', content}] — a Nara lembra o que já disse e não se repete
+async function brain(system, user, { json = false, maxTokens = 1500, temperature = 0.7, history = [] } = {}) {
   const s = config.load().settings;
   if (s.deepseekKey) {
     try {
-      return await deepseekChat([{ role: 'system', content: system + (json ? '\nResponda SOMENTE com JSON válido.' : '') }, { role: 'user', content: user }], { json, maxTokens });
+      const msgs = [{ role: 'system', content: system + (json ? '\nResponda SOMENTE com JSON válido.' : '') }, ...history, { role: 'user', content: user }];
+      return await deepseekChat(msgs, { json, maxTokens, temperature });
     } catch (e) {
       logger.warn('DeepSeek falhou:', e.message);
       if (!claudeAvailable()) throw e;
     }
   }
-  return claudeAsk(system + (json ? '\nResponda SOMENTE com JSON válido, sem texto antes ou depois.' : ''), user, { maxTokens: Math.max(maxTokens, 4000) });
+  const past = history.length ? 'CONVERSA RECENTE:\n' + history.map((h) => `${h.role === 'user' ? 'Dono' : 'Nara'}: ${h.content}`).join('\n') + '\n\n' : '';
+  return claudeAsk(system + (json ? '\nResponda SOMENTE com JSON válido, sem texto antes ou depois.' : ''), past + user, { maxTokens: Math.max(maxTokens, 4000) });
 }
 
 /** MOTOR de conteúdo — Claude, com DeepSeek de reserva */

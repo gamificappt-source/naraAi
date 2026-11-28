@@ -15,7 +15,70 @@ const NARA_VOICES = [
   { name: 'pt-BR-AntonioNeural', label: 'Antônio', gender: 'Masculina', desc: 'Firme e amigável' },
 ];
 
+// ---------- motor de voz sempre ligado (Python + edge_tts aberto uma vez só) ----------
+const { spawn } = require('child_process');
+let worker = null;
+let workerReady = null;
+let reqId = 0;
+const pending = new Map();
+
+function startWorker() {
+  if (worker) return workerReady;
+  const py = process.platform === 'win32' ? 'python' : 'python3';
+  worker = spawn(py, ['-u', path.join(__dirname, 'tts_worker.py')], { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
+  let buf = '';
+  workerReady = new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('motor de voz não ligou')), 20000);
+    worker.stdout.on('data', (d) => {
+      buf += d;
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, i).trim();
+        buf = buf.slice(i + 1);
+        if (!line) continue;
+        let msg;
+        try { msg = JSON.parse(line); } catch (_) { continue; }
+        if (msg.ready) { clearTimeout(t); resolve(); continue; }
+        const p = pending.get(msg.id);
+        if (p) { pending.delete(msg.id); msg.ok ? p.resolve() : p.reject(new Error(msg.error || 'falhou')); }
+      }
+    });
+  });
+  worker.stderr.on('data', () => {});
+  const dead = (why) => {
+    for (const p of pending.values()) p.reject(new Error('motor de voz caiu: ' + why));
+    pending.clear();
+    worker = null;
+    workerReady = null;
+  };
+  worker.on('exit', (c) => dead('saiu ' + c));
+  worker.on('error', (e) => dead(e.message));
+  workerReady.catch(() => {});
+  return workerReady;
+}
+
+async function edgeTtsFast(text, voice, out) {
+  const n = config.load().settings.nara || {};
+  await startWorker();
+  const id = ++reqId;
+  const req = { id, text, voice, out };
+  if (/^[+-]\d+%$/.test(n.rate || '')) req.rate = n.rate;
+  if (/^[+-]\d+Hz$/.test(n.pitch || '')) req.pitch = n.pitch;
+  await new Promise((resolve, reject) => {
+    const t = setTimeout(() => { pending.delete(id); reject(new Error('motor de voz demorou')); }, 30000);
+    pending.set(id, { resolve: () => { clearTimeout(t); resolve(); }, reject: (e) => { clearTimeout(t); reject(e); } });
+    worker.stdin.write(JSON.stringify(req) + '\n');
+  });
+  if (!fs.existsSync(out) || fs.statSync(out).size < 1000) throw new Error('motor de voz não gerou áudio');
+}
+
 async function edgeTts(text, voice, out) {
+  // primeiro o motor sempre ligado (rápido); se der problema, o jeito antigo
+  try {
+    return await edgeTtsFast(text, voice, out);
+  } catch (e) {
+    logger.warn('Motor de voz rápido falhou, usando o normal:', e.message.slice(0, 120));
+  }
   const n = config.load().settings.nara || {};
   const args = ['--voice', voice, '--text', text, '--write-media', out];
   if (/^[+-]\d+%$/.test(n.rate || '')) args.push(`--rate=${n.rate}`);
@@ -141,4 +204,4 @@ async function transcribe(wav) {
   return (d.text || '').trim();
 }
 
-module.exports = { NARA_VOICES, synth, playOnPhone, toPcm, transcribe, audioSeconds };
+module.exports = { NARA_VOICES, startWorker, synth, playOnPhone, toPcm, transcribe, audioSeconds };

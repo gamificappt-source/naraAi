@@ -49,8 +49,22 @@ function readJSON(file, fallback) {
 function writeJSON(file, data) {
   ensureDir(path.dirname(file));
   const tmp = file + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
-  fs.renameSync(tmp, file);
+  const text = JSON.stringify(data, null, 2);
+  fs.writeFileSync(tmp, text);
+  // no Windows o antivírus/indexador às vezes segura o arquivo por um instante (EPERM/EBUSY): tenta de novo
+  for (let i = 0; i < 8; i++) {
+    try {
+      fs.renameSync(tmp, file);
+      return;
+    } catch (e) {
+      if (!['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e;
+      const until = Date.now() + 40 * (i + 1);
+      while (Date.now() < until) { /* espera curtinha */ }
+    }
+  }
+  // último recurso: escreve direto no arquivo
+  fs.writeFileSync(file, text);
+  fs.rmSync(tmp, { force: true });
 }
 
 /** Executa um comando e devolve stdout. Rejeita se o código de saída != 0. */
