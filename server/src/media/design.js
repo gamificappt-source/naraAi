@@ -68,15 +68,78 @@ async function wikiImages(query, lang, n = 6) {
     .map((i) => ({ url: i.thumburl || i.url, title: i.title.replace(/^[^:]+:/, ''), width: Math.min(i.width, 1400), height: Math.round(i.height * Math.min(1, 1400 / i.width)) }));
 }
 
-/** Baixa imagens DIFERENTES para as buscas pedidas (Wikipédia pt/en/de/es + Wikimedia). Devolve [{file, width, height, query}] */
+// ---------- fotos de NOTÍCIAS (foto principal da matéria + nome do site para o crédito) ----------
+const BROWSER_UA = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36', 'Accept-Language': 'pt-BR,pt;q=0.9,en;q=0.8' };
+const SITE_NAMES = { 'g1.globo.com': 'g1', 'globo.com': 'Globo', 'uol.com.br': 'UOL', 'folha.uol.com.br': 'Folha', 'estadao.com.br': 'Estadão', 'cnnbrasil.com.br': 'CNN Brasil', 'bbc.com': 'BBC', 'terra.com.br': 'Terra', 'r7.com': 'R7', 'metropoles.com': 'Metrópoles', 'band.uol.com.br': 'Band', 'veja.abril.com.br': 'Veja', 'oglobo.globo.com': 'O Globo', 'nytimes.com': 'NYT', 'cnn.com': 'CNN', 'theguardian.com': 'The Guardian', 'apnews.com': 'AP' };
+function siteName(url, og) {
+  if (og) return og.trim().slice(0, 30);
+  const host = new URL(url).hostname.replace(/^www\./, '');
+  return SITE_NAMES[host] || Object.entries(SITE_NAMES).find(([h]) => host.endsWith(h))?.[1] || host;
+}
+async function newsImages(query, lang = 'pt', n = 4) {
+  const mkt = lang === 'pt' ? 'pt-BR' : 'en-US';
+  const r = await fetchRetry(`https://www.bing.com/news/search?q=${encodeURIComponent(query)}&format=rss&setlang=${mkt}&mkt=${mkt}`, { headers: BROWSER_UA }, { tries: 2, timeoutMs: 20000 });
+  const xml = await r.text();
+  const links = [...xml.matchAll(/<link>([^<]+)<\/link>/g)].map((m) => m[1].replace(/&amp;/g, '&'))
+    .map((l) => { try { const u = new URL(l); return u.searchParams.get('url') || l; } catch (_) { return null; } })
+    .filter((l) => l && /^https?:/.test(l) && !/bing\.com/.test(l));
+  const out = [];
+  for (const link of links.slice(0, 8)) {
+    if (out.length >= n) break;
+    try {
+      const page = await fetchRetry(link, { headers: BROWSER_UA, redirect: 'follow' }, { tries: 1, timeoutMs: 12000 });
+      if (!page.ok) continue;
+      const html = (await page.text()).slice(0, 400000);
+      const meta = (prop) => (html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${prop}["'][^>]*content=["']([^"']+)["']`, 'i')) ||
+        html.match(new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["']${prop}["']`, 'i')) || [])[1];
+      const img = meta('og:image') || meta('twitter:image');
+      if (!img || /logo|placeholder|default/i.test(img)) continue;
+      const title = (meta('og:title') || '').replace(/&quot;/g, '"').replace(/&#39;/g, "'").slice(0, 120);
+      out.push({ url: new URL(img, page.url || link).href, title, credit: siteName(page.url || link, meta('og:site_name')), news: true });
+    } catch (_) {}
+  }
+  return out;
+}
+
+// ---------- Openverse (fotos com licença livre) e Biblioteca do Congresso dos EUA (domínio público) ----------
+async function openverseImages(query, n = 3) {
+  const r = await fetchRetry(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(query)}&page_size=12&mature=false`, { headers: { 'User-Agent': 'NaraBot/1.0' } }, { tries: 2, timeoutMs: 20000 });
+  const d = await r.json().catch(() => ({}));
+  return (d.results || []).filter((x) => (x.width || 0) >= 700 && (x.height || 0) >= 500).slice(0, n)
+    .map((x) => ({ url: x.url, title: x.title || query, width: Math.min(x.width, 1400), height: Math.round(x.height * Math.min(1, 1400 / x.width)), credit: x.source ? `${x.creator || ''} / ${x.source}`.replace(/^ \/ /, '').slice(0, 40) : '' }));
+}
+async function locImages(query, n = 3) {
+  const r = await fetchRetry(`https://www.loc.gov/photos/?q=${encodeURIComponent(query)}&fo=json&c=10`, { headers: { 'User-Agent': 'NaraBot/1.0' } }, { tries: 2, timeoutMs: 20000 });
+  const d = await r.json().catch(() => ({}));
+  return (d.results || []).map((x) => {
+    const urls = (x.image_url || []).filter((u) => /\.jpg/i.test(u));
+    return urls.length ? { url: urls[urls.length - 1].split('#')[0], title: x.title || query, credit: 'Library of Congress' } : null;
+  }).filter(Boolean).slice(0, n);
+}
+
+/** Baixa imagens DIFERENTES (Wikipédia pt/en/de/es, notícias, Wikimedia, Openverse, Biblioteca do Congresso). Devolve [{file, width, height, query, title, credit}] */
 async function gatherImages(queries, dir, perQuery = 2, want = 10) {
   ensureDir(dir);
   const out = [];
   const seen = new Set();
   const qs = [...new Set(queries.map((q) => String(q || '').trim()).filter(Boolean))].slice(0, 8);
+  // ordem intercalada: Wikipédia e notícias primeiro (fotos do caso), depois as outras fontes livres
   const sources = [];
-  for (const q of qs.slice(0, 3)) for (const lang of ['pt', 'en', 'de', 'es']) sources.push({ q, fn: () => wikiImages(q, lang, 5) });
-  for (const q of qs) sources.push({ q, fn: () => commonsSearch(q, perQuery + 1) });
+  for (const q of qs.slice(0, 3)) {
+    sources.push({ q, kind: 'wiki', fn: () => wikiImages(q, 'pt', 4) });
+    sources.push({ q, kind: 'news', fn: () => newsImages(q, 'pt', 3) });
+    sources.push({ q, kind: 'wiki', fn: () => wikiImages(q, 'en', 4) });
+  }
+  for (const q of qs.slice(0, 2)) {
+    sources.push({ q, kind: 'news', fn: () => newsImages(q, 'en', 2) });
+    sources.push({ q, kind: 'wiki', fn: () => wikiImages(q, 'de', 3) });
+    sources.push({ q, kind: 'wiki', fn: () => wikiImages(q, 'es', 3) });
+  }
+  for (const q of qs) sources.push({ q, kind: 'wiki', fn: () => commonsSearch(q, perQuery + 1) });
+  for (const q of qs.slice(0, 3)) {
+    sources.push({ q, kind: 'free', fn: () => openverseImages(q, 2) });
+    sources.push({ q, kind: 'free', fn: () => locImages(q, 2) });
+  }
   for (const src of sources) {
     if (out.length >= want) break;
     let found = [];
@@ -94,14 +157,23 @@ async function gatherImages(queries, dir, perQuery = 2, want = 10) {
         const buf = Buffer.from(await r.arrayBuffer());
         // a mesma foto às vezes aparece com outro nome em outra Wikipédia: compara o conteúdo (e o tamanho)
         const hash = require('crypto').createHash('md5').update(buf).digest('hex');
-        const dims = `${img.width}x${img.height}`;
-        if (seen.has(hash) || seen.has(dims)) continue;
-        seen.add(hash);
-        seen.add(dims);
-        const ext = /\.png/i.test(img.url) ? 'png' : 'jpg';
+        if (seen.has(hash) || buf.length < 15000) continue;
+        const ext = /\.png(\?|$)/i.test(img.url) ? 'png' : /\.webp(\?|$)/i.test(img.url) ? 'webp' : 'jpg';
         const file = path.join(dir, `foto_${out.length + 1}.${ext}`);
         fs.writeFileSync(file, buf);
-        out.push({ file, width: img.width, height: img.height, query: q, title: img.title || '' });
+        // tamanho real (fotos de notícia não informam antes)
+        let width = img.width, height = img.height;
+        if (!width || !height) {
+          try {
+            const o = await require('../util').run('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', file]);
+            [width, height] = o.trim().split(',').map(Number);
+          } catch (_) {}
+        }
+        const dims = `${width}x${height}`;
+        if (!width || width < 600 || height < 400 || seen.has(dims)) { fs.rmSync(file, { force: true }); continue; }
+        seen.add(hash);
+        seen.add(dims);
+        out.push({ file, width, height, query: q, title: img.title || '', credit: img.credit || (src.kind === 'wiki' ? 'Wikimedia Commons' : ''), news: !!img.news });
       } catch (_) {}
     }
   }
@@ -156,7 +228,7 @@ function pickDirection(pid) {
 
 /** A Claude diagrama o carrossel. Devolve o HTML completo. */
 async function carouselHtml({ profile, content, images, refImages = [], handle = '', direction = '' }) {
-  const imgList = images.map((im, i) => `${i + 1}. src="${pathToFileURL(im.file).href}" (${im.width}x${im.height}, arquivo original: "${im.title || im.query}")`).join('\n');
+  const imgList = images.map((im, i) => `${i + 1}. src="${pathToFileURL(im.file).href}" (${im.width}x${im.height}, arquivo/título: "${im.title || im.query}"${im.news ? `, CRÉDITO DE NOTÍCIA: ${im.credit}` : ''})`).join('\n');
   const blocks = [];
   for (const r of refImages.slice(0, 3)) {
     // referências reduzidas para 900 px (gasta menos da assinatura e fica mais rápido)
@@ -179,6 +251,7 @@ async function carouselHtml({ profile, content, images, refImages = [], handle =
       `\nCONTEÚDO DO CARROSSEL (${content.slides.length} slides):\n` +
       content.slides.map((s, i) => `Slide ${i + 1}: TÍTULO "${s.headline}" — TEXTO "${s.body || ''}"`).join('\n') +
       `\n\nFOTOS DISPONÍVEIS:\n${imgList || '(nenhuma — use só elementos gráficos)'}\n@ do perfil: ${handle ? '@' + handle.replace(/^@/, '') : '(sem @)'}\n` +
+      'Fotos marcadas com CRÉDITO DE NOTÍCIA: coloque sempre, pequeno (13–16 px), discreto, no canto inferior da própria foto, o texto \'Foto: NOME\' (ex.: \'Foto: g1\'). Fotos da Wikimedia não precisam de crédito.\n' +
       'Use só as fotos que combinam com o assunto (veja o nome do arquivo); ignore as que não têm relação. CADA FOTO PODE SER USADA NO MÁXIMO UMA VEZ no carrossel inteiro. Se faltarem fotos, crie elementos gráficos (mapa, ficha, jornal, documento, ilustração em CSS/SVG) em vez de repetir.\n' +
       (direction ? `DIREÇÃO DE ARTE DESTE POST (varie, não faça igual aos anteriores, mas mantenha o clima das referências): ${direction}\n` : '') +
       'Varie também a composição de um slide para outro (posição da foto, tamanho do título, alinhamento) — nada de todos os slides iguais.\n' +
