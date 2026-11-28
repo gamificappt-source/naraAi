@@ -4,8 +4,7 @@ const path = require('path');
 const config = require('./config');
 const llm = require('./ai/llm');
 const writer = require('./ai/writer');
-const images = require('./media/images');
-const render = require('./media/render');
+const music = require('./media/music');
 const youtube = require('./publish/youtube');
 const instagram = require('./publish/instagram');
 const topics = require('./topics');
@@ -100,6 +99,7 @@ function captionFor(p, script) {
 }
 
 async function produceVideo(job, p) {
+  if (p.videoFormat === 'long') throw new Error('Vídeo horizontal (16:9) ainda não tem o motor novo: use o formato vertical no perfil.');
   const dir = ensureDir(path.join(JOBS_DIR, job.id));
   step(job, 'Escrevendo roteiro…');
   const script = await writer.videoScript(p, job.topic);
@@ -115,46 +115,27 @@ async function produceVideo(job, p) {
   fs.writeFileSync(audio, llm.pcmToWav(pcm));
 
   const logo = p.logoImage && fs.existsSync(path.join(REFS_DIR, p.logoImage)) ? path.join(REFS_DIR, p.logoImage) : null;
-  // motor ANIMADO (vertical): capa-pôster + cenas criadas pela Claude + legenda palavra a palavra
-  if (p.videoFormat !== 'long') {
-    // até 2 tentativas do motor animado antes de cair no modo simples
-    for (let attempt = 1; attempt <= 2; attempt++) {
-      try {
-        const music = render.pickMusicFor ? render.pickMusicFor(p) : null;
-        const r = await motion.makeVideo({
-          dir, profile: p, script: { ...script, scenes }, audio, logo, music,
-          refImages: refs.listFiles(p, 'video').slice(0, attempt === 1 ? 3 : 1),
-          onStep: (m) => step(job, m),
-        });
-        job.files = [path.relative(DATA_DIR, r.file)];
-        job.caption = captionFor(p, script) + (r.credit ? `\n\n${r.credit}` : '');
-        job.description = `${script.description || ''}\n\n${(script.hashtags || []).join(' ')}` + (r.credit ? `\n\n${r.credit}` : '');
-        return;
-      } catch (e) {
-        if (e.message === 'NARA_PAUSADA') throw e;
-        logger.warn(`Motor animado falhou (tentativa ${attempt}):`, e.message);
-        step(job, `Motor animado falhou na tentativa ${attempt} (${e.message.slice(0, 80)})${attempt === 1 ? ', tentando de novo…' : ''}`);
-      }
+  // motor ANIMADO: capa-pôster + cenas criadas pela Claude + legenda palavra a palavra (até 2 tentativas; se falhar, NÃO posta)
+  let lastErr = null;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const r = await motion.makeVideo({
+        dir, profile: p, script: { ...script, scenes }, audio, logo, music: music.pick(p),
+        refImages: refs.listFiles(p, 'video').slice(0, attempt === 1 ? 3 : 1),
+        onStep: (m) => step(job, m),
+      });
+      job.files = [path.relative(DATA_DIR, r.file)];
+      job.caption = captionFor(p, script) + (r.credit ? `\n\n${r.credit}` : '');
+      job.description = `${script.description || ''}\n\n${(script.hashtags || []).join(' ')}` + (r.credit ? `\n\n${r.credit}` : '');
+      return;
+    } catch (e) {
+      if (e.message === 'NARA_PAUSADA') throw e;
+      lastErr = e;
+      logger.warn(`Motor animado falhou (tentativa ${attempt}):`, e.message);
+      step(job, `Motor animado falhou na tentativa ${attempt} (${e.message.slice(0, 80)})${attempt === 1 ? ', tentando de novo…' : ''}`);
     }
-    // modo simples: NUNCA posta sozinho — fica esperando a sua aprovação
-    job.usedFallback = true;
-    step(job, 'Usando o modo simples (qualidade menor) — este vídeo NÃO será postado sozinho; fica esperando sua aprovação.');
   }
-
-  step(job, `Buscando ${scenes.length} imagens…`);
-  const orientation = p.videoFormat === 'long' ? 'landscape' : 'portrait';
-  for (let i = 0; i < scenes.length; i++) {
-    scenes[i].image = await images.getImage({
-      search: scenes[i].search, visual: scenes[i].visual, styleHint: p.styleAnalysis || (writer.STYLE_LABEL[p.videoStyle] || p.videoStyle),
-      source: p.imageSource, orientation, dest: path.join(dir, `img_${String(i).padStart(2, '0')}.jpg`), index: i,
-    });
-  }
-
-  step(job, 'Montando o vídeo (ffmpeg)…');
-  const file = await render.renderVideo({ dir, scenes, audio, narration, profile: p, logo });
-  job.files = [path.relative(DATA_DIR, file)];
-  job.caption = captionFor(p, script);
-  job.description = `${script.description || ''}\n\n${(script.hashtags || []).join(' ')}`;
+  throw new Error('O vídeo não foi feito (nada foi postado): ' + (lastErr ? lastErr.message : 'erro desconhecido'));
 }
 
 async function produceImages(job, p) {
@@ -168,42 +149,33 @@ async function produceImages(job, p) {
   if (!slides.length) throw new Error('Conteúdo veio sem slides');
   c.slides = slides;
   // motor de DESIGN: a Claude diagrama (HTML/CSS) seguindo as referências do perfil e o Edge renderiza
-  try {
-    step(job, 'Buscando fotos reais do assunto…');
-    const queries = [...(c.image_queries || []), ...slides.map((s) => s.search)].filter(Boolean);
-    const photos = await design.gatherImages(queries, path.join(dir, 'fotos'), 2, Math.min(14, n + 6));
-    step(job, `${photos.length} fotos diferentes encontradas`);
-    const refFiles = refs.listFiles(p, 'carousel').concat(refs.listFiles(p, 'video')).slice(0, 3);
-    const direction = design.pickDirection(p.id);
-    step(job, `Diagramando (${direction.split(':')[0]})…`);
-    const html = await design.carouselHtml({ profile: p, content: c, images: photos, refImages: refFiles, handle: p.instagram.username, direction });
-    step(job, 'Renderizando os slides…');
-    const outs = (await design.renderSlides(html, dir)).slice(0, n);
-    if (outs.length) {
+  step(job, 'Buscando fotos reais do assunto…');
+  const queries = [...(c.image_queries || []), ...slides.map((s) => s.search)].filter(Boolean);
+  const photos = await design.gatherImages(queries, path.join(dir, 'fotos'), 2, Math.min(14, n + 6));
+  step(job, `${photos.length} fotos diferentes encontradas`);
+  let lastErr = null;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const refFiles = refs.listFiles(p, 'carousel').concat(refs.listFiles(p, 'video')).slice(0, attempt === 1 ? 3 : 1);
+      const direction = design.pickDirection(p.id);
+      step(job, `Diagramando (${direction.split(':')[0]})…`);
+      const html = await design.carouselHtml({ profile: p, content: c, images: photos, refImages: refFiles, handle: p.instagram.username, direction });
+      step(job, 'Renderizando os slides…');
+      const outs = (await design.renderSlides(html, dir)).slice(0, n);
+      if (!outs.length) throw new Error('nenhum slide renderizado');
       job.files = outs.map((f) => path.relative(DATA_DIR, f));
       // créditos das fotos de notícia só na legenda (discreto, no fim)
       const credit = design.creditLine(html, photos);
       job.caption = captionFor(p, c) + (credit ? `\n\n${credit}` : '');
       return;
+    } catch (e) {
+      if (e.message === 'NARA_PAUSADA') throw e;
+      lastErr = e;
+      logger.warn(`Motor de design falhou (tentativa ${attempt}):`, e.message);
+      step(job, `Motor de design falhou na tentativa ${attempt} (${e.message.slice(0, 80)})${attempt === 1 ? ', tentando de novo…' : ''}`);
     }
-    throw new Error('nenhum slide renderizado');
-  } catch (e) {
-    if (e.message === 'NARA_PAUSADA') throw e;
-    logger.warn('Motor de design falhou, usando o simples:', e.message);
-    job.usedFallback = true;
-    step(job, 'Motor de design falhou (' + e.message.slice(0, 80) + '), usando o modo simples — NÃO será postado sozinho; fica esperando sua aprovação.');
   }
-  const files = [];
-  for (let i = 0; i < slides.length; i++) {
-    step(job, `Criando imagem ${i + 1}/${slides.length}…`);
-    const img = await images.getImage({
-      search: slides[i].search, visual: slides[i].visual, styleHint: p.carouselStyleAnalysis || p.styleAnalysis || (writer.STYLE_LABEL[p.videoStyle] || p.videoStyle),
-      source: p.imageSource, orientation: 'portrait', dest: path.join(dir, `bg_${i}.jpg`), index: i,
-    });
-    files.push(await render.renderSlide({ dir, index: i, total: slides.length, slide: slides[i], image: img, profile: p, handle: p.instagram.username }));
-  }
-  job.files = files.map((f) => path.relative(DATA_DIR, f));
-  job.caption = captionFor(p, c);
+  throw new Error('O carrossel não foi feito (nada foi postado): ' + (lastErr ? lastErr.message : 'erro desconhecido'));
 }
 
 async function publishJob(job) {
@@ -248,7 +220,6 @@ async function runJob(job) {
     return;
   }
   job.status = 'producing';
-  job.usedFallback = false;
   job.error = '';
   persist();
   await ensureStyle(p);
@@ -290,11 +261,10 @@ async function runJob(job) {
   else await produceImages(job, P);
   topics.recordTitle(p.id, bankTopic ? bankTopic.topic : job.topic, job.title);
 
-  // modo simples (reserva) nunca posta sozinho, mesmo com "Postar sozinha" ligado
-  if (p.autoPost && !job.usedFallback) await publishJob(job);
+  if (p.autoPost) await publishJob(job);
   else {
     job.status = 'awaiting_approval';
-    step(job, job.usedFallback ? 'Pronto, mas feito no MODO SIMPLES: veja e aprove (ou apague) no Painel.' : 'Pronto! Aguardando sua aprovação na página.');
+    step(job, 'Pronto! Aguardando sua aprovação na página.');
   }
 }
 

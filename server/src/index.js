@@ -1,4 +1,4 @@
-// Nara — servidor principal (roda 24h neste PC; a página pode ficar fechada)
+// Nara â€” servidor principal (roda 24h neste PC; a pÃ¡gina pode ficar fechada)
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -13,7 +13,7 @@ const voice = require('./ai/voice');
 const youtube = require('./publish/youtube');
 const instagram = require('./publish/instagram');
 const { DATA_DIR, WEB_DIR, logger, nowInTz, uid } = require('./util');
-const { FONTS_DIR } = require('./media/render');
+const { FONTS_DIR } = require('./media/fonts');
 const fonts = require('./media/fonts');
 const refs = require('./media/refs');
 const topics = require('./topics');
@@ -21,13 +21,13 @@ const hotspot = require('./hotspot');
 const xiaozhi = require('./xiaozhi');
 
 const PORT = Number(process.env.PORT) || 8080;
-let lastDevice = null; // última vez que o Atom S3R falou com a Nara
+let lastDevice = null; // Ãºltima vez que o Atom S3R falou com a Nara
 const MIME = { '.ttf': 'font/ttf', '.otf': 'font/otf', '.woff2': 'font/woff2', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.mp4': 'video/mp4', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
 
 function send(res, code, body, headers = {}) {
   const isBuf = Buffer.isBuffer(body);
   const data = isBuf || typeof body === 'string' ? body : JSON.stringify(body);
-  // informa o tamanho (o Atom S3R precisa dele para tocar o áudio da resposta)
+  // informa o tamanho (o Atom S3R precisa dele para tocar o Ã¡udio da resposta)
   res.writeHead(code, { 'Content-Type': isBuf ? 'application/octet-stream' : typeof body === 'string' ? 'text/html; charset=utf-8' : 'application/json', 'Content-Length': Buffer.byteLength(data), ...headers });
   res.end(data);
 }
@@ -53,7 +53,7 @@ async function json(req) {
 }
 
 function serveFile(res, file, req) {
-  if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return send(res, 404, { error: 'não encontrado' });
+  if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return send(res, 404, { error: 'nÃ£o encontrado' });
   const type = MIME[path.extname(file).toLowerCase()] || 'application/octet-stream';
   const size = fs.statSync(file).size;
   const range = req.headers.range;
@@ -108,10 +108,10 @@ async function route(req, res) {
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
   if (m === 'OPTIONS') return send(res, 204, '');
 
-  // ---------- páginas ----------
+  // ---------- pÃ¡ginas ----------
   if (m === 'GET' && (p === '/' || p === '/index.html')) return serveFile(res, path.join(WEB_DIR, 'index.html'), req);
   if (m === 'GET' && p === '/api/ping') return send(res, 200, { ok: true, name: 'Nara' });
-  // fontes da página (Anton, Bebas, Poppins...) — mesmas das legendas
+  // fontes da pÃ¡gina (Anton, Bebas, Poppins...) â€” mesmas das legendas
   if (m === 'GET' && p.startsWith('/assets/fonts/')) {
     const file = path.join(FONTS_DIR, path.basename(decodeURIComponent(p)));
     return serveFile(res, file, req);
@@ -121,9 +121,9 @@ async function route(req, res) {
     try {
       if (url.searchParams.get('error')) throw new Error(url.searchParams.get('error'));
       const prof = await youtube.exchangeCode(url.searchParams.get('state'), url.searchParams.get('code'));
-      return send(res, 200, okPage(`✅ YouTube conectado ao perfil “${prof.name}” (${prof.youtube.channelTitle || 'canal'})`));
+      return send(res, 200, okPage(`âœ… YouTube conectado ao perfil â€œ${prof.name}â€ (${prof.youtube.channelTitle || 'canal'})`));
     } catch (e) {
-      return send(res, 400, okPage('❌ ' + e.message));
+      return send(res, 400, okPage('âŒ ' + e.message));
     }
   }
 
@@ -132,8 +132,8 @@ async function route(req, res) {
     const ip = String(req.socket.remoteAddress || '').replace('::ffff:', '');
     const okToken = authed(req, url, true);
     lastDevice = { at: new Date().toISOString(), ip, path: p, ok: okToken };
-    if (p !== '/api/device/status') logger.info(`Atom S3R (${ip}) chamou ${p}${okToken ? '' : ' — TOKEN ERRADO'}`);
-    if (!okToken) return send(res, 401, { error: 'token inválido' });
+    if (p !== '/api/device/status') logger.info(`Atom S3R (${ip}) chamou ${p}${okToken ? '' : ' â€” TOKEN ERRADO'}`);
+    if (!okToken) return send(res, 401, { error: 'token invÃ¡lido' });
     if (m === 'POST' && p === '/api/device/wake') return send(res, 200, { ...(await nara.wake()), audio: !!nara.lastAudio() });
     if (m === 'POST' && p === '/api/device/voice') {
       const wav = await readBody(req, 4 * 1024 * 1024);
@@ -141,7 +141,7 @@ async function route(req, res) {
       return send(res, 200, { heard: r.heard, reply: r.reply, audio: !!(r.reply && nara.lastAudio()) });
     }
     if (m === 'GET' && p === '/api/device/audio') {
-      // ?part=N → resposta falada em partes (o Atom começa a tocar a 1ª frase enquanto as outras ficam prontas)
+      // ?part=N â†’ resposta falada em partes (o Atom comeÃ§a a tocar a 1Âª frase enquanto as outras ficam prontas)
       if (url.searchParams.has('part')) {
         const r = nara.audioPart(Number(url.searchParams.get('part')) || 0);
         if (r.status === 'ready') return send(res, 200, r.pcm, { 'Content-Type': 'application/octet-stream', 'X-Sample-Rate': '24000' });
@@ -149,7 +149,7 @@ async function route(req, res) {
         res.writeHead(204); return res.end();
       }
       const a = nara.lastAudio();
-      return a ? send(res, 200, a, { 'Content-Type': 'application/octet-stream', 'X-Sample-Rate': '24000' }) : send(res, 404, { error: 'sem áudio' });
+      return a ? send(res, 200, a, { 'Content-Type': 'application/octet-stream', 'X-Sample-Rate': '24000' }) : send(res, 404, { error: 'sem Ã¡udio' });
     }
     if (m === 'GET' && p === '/api/device/status') {
       const t = scheduler.today();
@@ -157,9 +157,9 @@ async function route(req, res) {
     }
   }
 
-  // ---------- arquivos gerados (vídeos/imagens) ----------
+  // ---------- arquivos gerados (vÃ­deos/imagens) ----------
   if (m === 'GET' && p.startsWith('/files/')) {
-    if (!authed(req, url)) return send(res, 401, { error: 'token inválido' });
+    if (!authed(req, url)) return send(res, 401, { error: 'token invÃ¡lido' });
     const rel = decodeURIComponent(p.slice(7));
     const file = path.resolve(DATA_DIR, rel);
     if (!file.startsWith(path.resolve(DATA_DIR) + path.sep) || /config\.json|\.log/.test(file)) return send(res, 403, { error: 'proibido' });
@@ -169,15 +169,15 @@ async function route(req, res) {
   if (!p.startsWith('/api/')) {
     const file = path.resolve(WEB_DIR, '.' + p);
     if (file.startsWith(WEB_DIR)) return serveFile(res, file, req);
-    return send(res, 404, { error: 'não encontrado' });
+    return send(res, 404, { error: 'nÃ£o encontrado' });
   }
 
-  // ---------- API da página (precisa da senha) ----------
+  // ---------- API da pÃ¡gina (precisa da senha) ----------
   if (p === '/api/login' && m === 'POST') {
     const b = await json(req);
     return b.token === config.load().settings.adminToken ? send(res, 200, { ok: true }) : send(res, 401, { error: 'Senha errada' });
   }
-  if (!authed(req, url)) return send(res, 401, { error: 'Senha necessária' });
+  if (!authed(req, url)) return send(res, 401, { error: 'Senha necessÃ¡ria' });
 
   if (m === 'GET' && p === '/api/state') return send(res, 200, state());
 
@@ -187,11 +187,11 @@ async function route(req, res) {
     config.updateSettings(body);
     const s = config.load().settings;
     if (body.paused === true && !wasPaused) {
-      jobs.pauseCurrent(); // a produção em andamento para na próxima etapa e volta para a fila
-      logger.info('Nara PARADA pela página (agenda, produção e tarefas automáticas)');
+      jobs.pauseCurrent(); // a produÃ§Ã£o em andamento para na prÃ³xima etapa e volta para a fila
+      logger.info('Nara PARADA pela pÃ¡gina (agenda, produÃ§Ã£o e tarefas automÃ¡ticas)');
     }
     if (body.paused === false && wasPaused) {
-      logger.info('Nara INICIADA pela página');
+      logger.info('Nara INICIADA pela pÃ¡gina');
       setImmediate(jobs.work);
     }
     if (body.xiaozhi) xiaozhi.restart();
@@ -203,7 +203,7 @@ async function route(req, res) {
   }
   if (m === 'POST' && p === '/api/profiles') {
     const prof = config.upsertProfile(await json(req));
-    try { refs.folders(prof); } catch (_) {} // cria as pastas de referências do perfil
+    try { refs.folders(prof); } catch (_) {} // cria as pastas de referÃªncias do perfil
     return send(res, 200, { profile: config.publicView().profiles.find((x) => x.id === prof.id) });
   }
   let mm;
@@ -211,13 +211,13 @@ async function route(req, res) {
     config.deleteProfile(mm[1]);
     return send(res, 200, { ok: true });
   }
-  // capa, logo, referência do vídeo e referência do carrossel
+  // capa, logo, referÃªncia do vÃ­deo e referÃªncia do carrossel
   if ((mm = p.match(/^\/api\/profiles\/([\w-]+)\/image$/)) && m === 'POST') {
     const b = await json(req);
     const prof = config.getProfile(mm[1]);
-    if (!prof) return send(res, 404, { error: 'perfil não encontrado' });
+    if (!prof) return send(res, 404, { error: 'perfil nÃ£o encontrado' });
     const field = { cover: 'coverImage', logo: 'logoImage', reference: 'referenceImage', carousel: 'carouselReference' }[b.kind];
-    if (!field) return send(res, 400, { error: 'tipo de imagem inválido' });
+    if (!field) return send(res, 400, { error: 'tipo de imagem invÃ¡lido' });
     const analysisField = { reference: 'styleAnalysis', carousel: 'carouselStyleAnalysis' }[b.kind];
     if (!b.dataUrl) {
       prof[field] = '';
@@ -241,13 +241,13 @@ async function route(req, res) {
       config.save();
       return send(res, 200, { ok: true, file: name, analysis: prof[analysisField], palette: st.palette || [] });
     } catch (e) {
-      return send(res, 200, { ok: true, file: name, analysis: '', warning: 'Imagem salva. A análise do estilo será feita na próxima produção: ' + e.message });
+      return send(res, 200, { ok: true, file: name, analysis: '', warning: 'Imagem salva. A anÃ¡lise do estilo serÃ¡ feita na prÃ³xima produÃ§Ã£o: ' + e.message });
     }
   }
-  // ---------- pastas de referências do perfil ----------
+  // ---------- pastas de referÃªncias do perfil ----------
   if ((mm = p.match(/^\/api\/profiles\/([\w-]+)\/refs(?:\/(open|clear))?$/))) {
     const prof = config.getProfile(mm[1]);
-    if (!prof) return send(res, 404, { error: 'perfil não encontrado' });
+    if (!prof) return send(res, 404, { error: 'perfil nÃ£o encontrado' });
     if (m === 'GET' && !mm[2]) return send(res, 200, refs.list(prof));
     const b = await json(req);
     if (m === 'POST' && mm[2] === 'open') return send(res, 200, { dir: refs.open(prof, b.kind) });
@@ -259,13 +259,13 @@ async function route(req, res) {
   }
   if ((mm = p.match(/^\/api\/profiles\/([\w-]+)\/refs\/(video|carousel)\/([^/]+)$/)) && m === 'DELETE') {
     const prof = config.getProfile(mm[1]);
-    if (!prof) return send(res, 404, { error: 'perfil não encontrado' });
+    if (!prof) return send(res, 404, { error: 'perfil nÃ£o encontrado' });
     refs.remove(prof, mm[2], decodeURIComponent(mm[3]));
     return send(res, 200, refs.list(prof));
   }
   if ((mm = p.match(/^\/api\/profiles\/([\w-]+)\/refimg\/(video|carousel)\/([^/]+)$/)) && m === 'GET') {
     const prof = config.getProfile(mm[1]);
-    if (!prof) return send(res, 404, { error: 'perfil não encontrado' });
+    if (!prof) return send(res, 404, { error: 'perfil nÃ£o encontrado' });
     return serveFile(res, refs.fileOf(prof, mm[2], decodeURIComponent(mm[3])), req);
   }
   // ---------- banco de temas ----------
@@ -287,17 +287,17 @@ async function route(req, res) {
     return send(res, 200, { fonts: fonts.list() });
   }
   if (m === 'GET' && p === '/api/google/status') return send(res, 200, { keys: llm.keyStatus() });
-  // amostra da voz de narração (gasta um pouquinho da cota do Google)
+  // amostra da voz de narraÃ§Ã£o (gasta um pouquinho da cota do Google)
   if (m === 'POST' && p === '/api/voice/preview') {
     const b = await json(req);
-    const text = String(b.text || 'Olá! Esta é a voz que vai narrar os vídeos deste perfil.').slice(0, 300);
+    const text = String(b.text || 'OlÃ¡! Esta Ã© a voz que vai narrar os vÃ­deos deste perfil.').slice(0, 300);
     const pcm = await llm.tts(text, b.voice || 'Kore', String(b.style || '').slice(0, 500));
     return send(res, 200, llm.pcmToWav(pcm), { 'Content-Type': 'audio/wav' });
   }
   if ((mm = p.match(/^\/api\/profiles\/([\w-]+)\/reference$/)) && m === 'POST') {
     const b = await json(req);
     const prof = config.getProfile(mm[1]);
-    if (!prof) return send(res, 404, { error: 'perfil não encontrado' });
+    if (!prof) return send(res, 404, { error: 'perfil nÃ£o encontrado' });
     if (!b.dataUrl) {
       prof.referenceImage = '';
       prof.styleAnalysis = '';
@@ -317,12 +317,12 @@ async function route(req, res) {
       config.save();
       return send(res, 200, { ok: true, analysis: prof.styleAnalysis, palette: st.palette || [] });
     } catch (e) {
-      return send(res, 200, { ok: true, analysis: '', warning: 'Imagem salva. A análise do estilo será feita depois: ' + e.message });
+      return send(res, 200, { ok: true, analysis: '', warning: 'Imagem salva. A anÃ¡lise do estilo serÃ¡ feita depois: ' + e.message });
     }
   }
   if (m === 'POST' && p === '/api/jobs') {
     const b = await json(req);
-    return send(res, 200, { job: jobs.enqueue({ profileId: b.profileId, type: b.type || 'video', topic: b.topic || '', reason: 'manual (página)' }) });
+    return send(res, 200, { job: jobs.enqueue({ profileId: b.profileId, type: b.type || 'video', topic: b.topic || '', reason: 'manual (pÃ¡gina)' }) });
   }
   if ((mm = p.match(/^\/api\/jobs\/([\w-]+)\/(approve|retry)$/)) && m === 'POST') {
     return send(res, 200, { job: mm[2] === 'approve' ? jobs.approve(mm[1]) : jobs.retry(mm[1]) });
@@ -348,10 +348,10 @@ async function route(req, res) {
     const b = await json(req);
     const prof = config.getProfile(b.profileId);
     const r = await instagram.accountStats(prof);
-    analytics.refreshProfile(prof.id).catch(() => {}); // já guarda os números para o painel
+    analytics.refreshProfile(prof.id).catch(() => {}); // jÃ¡ guarda os nÃºmeros para o painel
     return send(res, 200, r);
   }
-  // números de um perfil na hora (seguidores, posts, média de views)
+  // nÃºmeros de um perfil na hora (seguidores, posts, mÃ©dia de views)
   if ((mm = p.match(/^\/api\/profiles\/([\w-]+)\/stats$/)) && m === 'POST') {
     return send(res, 200, { stats: await analytics.refreshProfile(mm[1]) });
   }
@@ -365,20 +365,20 @@ async function route(req, res) {
     const out = {};
     const s = config.load().settings;
     const t = async (name, ok, fn) => {
-      if (!ok) return (out[name] = 'não configurada');
-      try { await fn(); out[name] = 'ok ✅'; } catch (e) { out[name] = '❌ ' + (llm.claudeErrorMessage(e) || e.message).slice(0, 160); }
+      if (!ok) return (out[name] = 'nÃ£o configurada');
+      try { await fn(); out[name] = 'ok âœ…'; } catch (e) { out[name] = 'âŒ ' + (llm.claudeErrorMessage(e) || e.message).slice(0, 160); }
     };
-    await t('DeepSeek (cérebro)', s.deepseekKey, () => llm.deepseekChat([{ role: 'user', content: 'Responda só: ok' }], { maxTokens: 5 }));
-    await t(s.anthropicKey ? 'Claude (motor, chave API)' : 'Claude (motor, assinatura neste PC)', llm.claudeAvailable(), () => llm.claudeAsk('Responda curto.', 'Responda só: ok', { maxTokens: 2000 }));
+    await t('DeepSeek (cÃ©rebro)', s.deepseekKey, () => llm.deepseekChat([{ role: 'user', content: 'Responda sÃ³: ok' }], { maxTokens: 5 }));
+    await t(s.anthropicKey ? 'Claude (motor, chave API)' : 'Claude (motor, assinatura neste PC)', llm.claudeAvailable(), () => llm.claudeAsk('Responda curto.', 'Responda sÃ³: ok', { maxTokens: 2000 }));
     const gk = llm.googleKeys();
-    if (!gk.length) out['Google (narração)'] = 'não configurada';
+    if (!gk.length) out['Google (narraÃ§Ã£o)'] = 'nÃ£o configurada';
     for (let i = 0; i < gk.length; i++) {
-      await t(`Google chave ${i + 1} (narração)`, true, async () => {
+      await t(`Google chave ${i + 1} (narraÃ§Ã£o)`, true, async () => {
         const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', { headers: { 'x-goog-api-key': gk[i] } });
-        if (!r.ok) throw new Error('chave inválida (' + r.status + ')');
+        if (!r.ok) throw new Error('chave invÃ¡lida (' + r.status + ')');
       });
     }
-    await t('Voz da Nara (grátis)', true, async () => { if (!(await voice.synth('Olá, eu sou a Nara.'))) throw new Error('sem voz — rode de novo o instalador'); });
+    await t('Voz da Nara (grÃ¡tis)', true, async () => { if (!(await voice.synth('OlÃ¡, eu sou a Nara.'))) throw new Error('sem voz â€” rode de novo o instalador'); });
     await t('Groq (ouvir o Atom)', s.groqKey, async () => { const r = await voice.transcribe(llm.pcmToWav(Buffer.alloc(32000))); if (r == null) throw new Error('sem chave'); });
     return send(res, 200, out);
   }
@@ -390,7 +390,7 @@ async function route(req, res) {
     const prof = config.getProfile(url.searchParams.get('profileId'));
     return send(res, 200, { slots: prof ? scheduler.slotsFor(prof, nowInTz(config.load().settings.timezone).date) : [] });
   }
-  return send(res, 404, { error: 'rota não encontrada' });
+  return send(res, 404, { error: 'rota nÃ£o encontrada' });
 }
 
 const server = http.createServer((req, res) => {
@@ -400,7 +400,7 @@ const server = http.createServer((req, res) => {
   });
 });
 
-// ---------- tarefas diárias ----------
+// ---------- tarefas diÃ¡rias ----------
 scheduler.daily('estatisticas-manha', '06:30', () => analytics.snapshot());
 scheduler.daily('estatisticas-tarde', '14:30', () => analytics.snapshot(), 120);
 scheduler.daily('estatisticas-noite', '23:45', () => analytics.snapshot(), 14);
@@ -419,7 +419,7 @@ server.listen(PORT, '0.0.0.0', () => {
   logger.info(` NARA rodando na porta ${PORT}`);
   logger.info(` Neste PC:     http://localhost:${PORT}`);
   for (const a of lanAddresses()) logger.info(` Na rede:      http://${a}:${PORT}`);
-  logger.info(` Senha da página: ${s.adminToken}`);
+  logger.info(` Senha da pÃ¡gina: ${s.adminToken}`);
   logger.info(` Token do Atom S3R: ${s.deviceToken}`);
   logger.info('==============================================');
   scheduler.start();

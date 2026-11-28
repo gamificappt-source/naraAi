@@ -792,10 +792,9 @@ async function viewPerfil(id) {
           ${fld('', 'videoPrompt', 'textarea', { big: true, ph: 'Ex.: Vídeo estilo investigação 2D, narrador em suspense, começa com uma pergunta, revela o caso aos poucos...' })}</div>
         <div class="card"><div class="cardh"><h2 class="h2">Formato e duração</h2></div><div class="fields">
           <div class="field"><span>Duração de cada vídeo</span><div class="row" style="flex-wrap:nowrap"><input type="number" id="durMin" min="0" max="60" value="${Math.floor((p.videoSeconds || 0) / 60)}" style="max-width:110px"><span class="muted">min</span><input type="number" id="durSec" min="0" max="59" value="${(p.videoSeconds || 0) % 60}" style="max-width:110px"><span class="muted">seg</span></div><small>Shorts e Reels: até 1 min (máx. 3 min). Vídeo longo: o tempo que quiser.</small></div>
-          ${fld('Formato', 'videoFormat', 'select', { opts: [['short', 'Vertical 9:16 — Shorts / Reels'], ['long', 'Horizontal 16:9 — YouTube longo']] })}
+          ${fld('Formato', 'videoFormat', 'select', { opts: [['short', 'Vertical 9:16 — Shorts / Reels / TikTok'], ['long', 'Horizontal 16:9 — YouTube longo (em breve)']] })}
           ${fld('Estilo visual', 'videoStyle', 'list', { list: 'styles', ph: 'Escreva do seu jeito: 2D investigação, traço grosso, tons escuros…', help: 'Texto livre. As sugestões são só atalhos.' })}
           <datalist id="styles"><option value="2D ilustrado (flat / cartoon)"><option value="3D estilo Pixar"><option value="Fotos realistas"><option value="Documentário / investigação (fotos reais, arquivos, mapas, recortes de jornal)"><option value="Anime"><option value="Minimalista com tipografia forte"></datalist>
-          ${fld('De onde vêm as imagens', 'imageSource', 'select', { opts: [['mix', 'Misto (internet + IA)'], ['web', 'Só fotos reais da internet'], ['ai', 'Só geradas por IA']] })}
           ${fld('Música de fundo', 'music', 'switch', { help: 'Coloque MP3 sem direitos autorais em server\\data\\music' })}
         </div></div>
         <div class="card"><div class="cardh"><div><h2 class="h2">Referências do vídeo</h2><p class="muted" style="margin:4px 0 0">Uma imagem diferente a cada vídeo (rodízio).</p></div></div>
