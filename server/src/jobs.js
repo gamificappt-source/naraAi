@@ -11,6 +11,7 @@ const instagram = require('./publish/instagram');
 const topics = require('./topics');
 const refs = require('./media/refs');
 const design = require('./media/design');
+const motion = require('./media/motion');
 const { DATA_DIR, ensureDir, readJSON, writeJSON, uid, logger } = require('./util');
 
 const JOBS_FILE = path.join(DATA_DIR, 'jobs.json');
@@ -113,6 +114,26 @@ async function produceVideo(job, p) {
   const audio = path.join(dir, 'narracao.wav');
   fs.writeFileSync(audio, llm.pcmToWav(pcm));
 
+  const logo = p.logoImage && fs.existsSync(path.join(REFS_DIR, p.logoImage)) ? path.join(REFS_DIR, p.logoImage) : null;
+  // motor ANIMADO (vertical): capa-pôster + cenas criadas pela Claude + legenda palavra a palavra
+  if (p.videoFormat !== 'long') {
+    try {
+      const music = render.pickMusicFor ? render.pickMusicFor(p) : null;
+      const r = await motion.makeVideo({
+        dir, profile: p, script: { ...script, scenes }, audio, logo, music,
+        refImages: refs.listFiles(p, 'video').slice(0, 3),
+        onStep: (m) => step(job, m),
+      });
+      job.files = [path.relative(DATA_DIR, r.file)];
+      job.caption = captionFor(p, script) + (r.credit ? `\n\n${r.credit}` : '');
+      job.description = `${script.description || ''}\n\n${(script.hashtags || []).join(' ')}` + (r.credit ? `\n\n${r.credit}` : '');
+      return;
+    } catch (e) {
+      logger.warn('Motor animado falhou, usando o simples:', e.message);
+      step(job, 'Motor animado falhou (' + e.message.slice(0, 80) + '), usando o modo simples…');
+    }
+  }
+
   step(job, `Buscando ${scenes.length} imagens…`);
   const orientation = p.videoFormat === 'long' ? 'landscape' : 'portrait';
   for (let i = 0; i < scenes.length; i++) {
@@ -123,7 +144,6 @@ async function produceVideo(job, p) {
   }
 
   step(job, 'Montando o vídeo (ffmpeg)…');
-  const logo = p.logoImage && fs.existsSync(path.join(REFS_DIR, p.logoImage)) ? path.join(REFS_DIR, p.logoImage) : null;
   const file = await render.renderVideo({ dir, scenes, audio, narration, profile: p, logo });
   job.files = [path.relative(DATA_DIR, file)];
   job.caption = captionFor(p, script);

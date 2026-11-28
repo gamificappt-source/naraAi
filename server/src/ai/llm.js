@@ -106,7 +106,7 @@ async function claudeLocalAsk(system, content, { web = false } = {}) {
     const out = await new Promise((resolve, reject) => {
       const p = spawn(exe, args, { cwd: work, env, windowsHide: true });
       let so = '', se = '';
-      const timer = setTimeout(() => { p.kill(); reject(new Error('Claude local demorou demais (15 min)')); }, 15 * 60 * 1000);
+      const timer = setTimeout(() => { p.kill(); reject(new Error('Claude local demorou demais (30 min)')); }, 30 * 60 * 1000);
       p.stdout.on('data', (d) => (so += d));
       p.stderr.on('data', (d) => { se += d; if (se.length > 5000) se = se.slice(-5000); });
       p.on('error', (e) => { clearTimeout(timer); reject(e); });

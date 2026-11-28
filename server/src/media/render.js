@@ -273,4 +273,4 @@ Dialogue: 0,0:00:00.00,0:00:05.00,Small,,0,0,0,,${assEscape(handle ? '@' + handl
   return path.join(dir, out);
 }
 
-module.exports = { renderVideo, renderSlide, duration, buildSubtitles, FONTS_DIR, MUSIC_DIR };
+module.exports = { pickMusicFor: (p) => (p.music ? pickMusic(p.id) : null), renderVideo, renderSlide, duration, buildSubtitles, FONTS_DIR, MUSIC_DIR };

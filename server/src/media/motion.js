@@ -341,7 +341,7 @@ async function makeVideo({ dir, profile, script, audio, logo = null, refImages =
   args.push('-filter_complex', filter, '-map', '0:v', '-map', a, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-ar', '44100', '-shortest', '-movflags', '+faststart', final);
   await run('ffmpeg', args);
   fs.rmSync(visual, { force: true });
-  return final;
+  return { file: final, credit: design.creditLine(html, photos) };
 }
 
 module.exports = { overlayForTest: ({ groups, total }) => overlay({ groups, sub: { font: "Anton", highlight: "#E53935" }, endT: total + 0.1, endDur: 0, logo: null, endText: "" }), makeVideo, wordTimes, alignScript, sceneTimes, captionGroups, renderFrames, W, H };
