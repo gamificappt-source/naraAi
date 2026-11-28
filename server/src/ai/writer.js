@@ -145,7 +145,7 @@ async function carouselContent(profile, topic, slides) {
     `${profileBrief(profile)}\n${dateLine()}\n\nTEMA: ${topic}\nQuantidade de slides: ${slides}. Estilo visual: ${style}.\n` +
       (ref ? `Referência visual (siga este estilo): ${ref}\n` : '') +
       (profile.carouselPrompt ? `\nPROMPT PADRÃO DO CARROSSEL (siga à risca; só o assunto muda):\n${profile.carouselPrompt}\n` : '') +
-      `\nSlide 1 = capa com gancho. Último slide = chamada para seguir/salvar. Título de cada slide até 8 palavras, corpo até 30 palavras.\n` +
+      `\nSlide 1 = capa com gancho. Penúltimo slide = DESFECHO (responde toda pergunta lançada; nunca termine com pergunta sem resposta). Último slide = só chamada para seguir/salvar. Título de cada slide até 8 palavras, corpo até 28 palavras, marque em **negrito** 2–4 palavras-chave por corpo.\n` +
       `Legenda: ${profile.captionPrompt}\n` +
       'Em "image_queries" liste de 4 a 8 buscas para achar FOTOS REAIS do assunto na Wikipédia/Wikimedia: nomes próprios exatos (pessoas, lugares, ' +
       'construções, objetos, jornais da época), no idioma original do caso e em inglês. Ex.: ["Hinterkaifeck", "Hinterkaifeck murders", "Gröbern", "Andreas Gruber"].\n' +

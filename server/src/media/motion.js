@@ -114,6 +114,9 @@ COMO FAZER AS CENAS (obrigatório):
 - Fotos: use as fornecidas (src exato), cada uma em no máximo 1 ou 2 cenas, nunca ampliada além do tamanho natural (use molduras).
 - NÃO escreva créditos nem nomes de sites em cima das fotos (os créditos vão na legenda do post).
 - Tipografia grande (títulos 54–90 px, apoio ≥ 26 px), poucas palavras na tela além da legenda.
+- SISTEMA TIPOGRÁFICO (obrigatório): TÍTULOS em fonte condensada forte (Anton, Bebas Neue ou Oswald). TEXTO DE APOIO em fonte EDITORIAL: 'Libre Franklin' (padrão, estilo jornal digital) ou 'Source Serif 4'/'Newsreader' (quando o clima pedir serifa). Misture peso NORMAL com NEGRITO (<b> em 2–5 palavras-chave por bloco) — nunca o bloco todo em negrito nem todo em normal. PROIBIDO em texto corrido: Courier Prime, Special Elite, Poppins, Montserrat e Inter (máquina de escrever só em etiquetas curtas de até 4 palavras, no máximo 1 por slide). Texto de apoio com ≥ 26 px, entrelinha 1,3–1,4, cor sólida bem contrastada.
+- Fotos: NUNCA use foto de ator/atriz, cena de filme, série, novela ou trailer como se fosse a pessoa real (descarte pelo título). NUNCA escreva 'Foto:' nem nome de site em cima das fotos.
+
 - Nenhuma cena vazia ou só com fundo: sempre um elemento principal visível. O ELEMENTO PRINCIPAL de cada cena precisa estar na tela
   já no começo da cena (animation-delay no máximo calc(var(--s) + 0.15s) e entrada de no máximo 0.4s); só os detalhes secundários entram depois.
   Nunca deixe a cena começar com a tela vazia esperando um elemento aparecer.

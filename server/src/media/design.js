@@ -97,6 +97,8 @@ async function newsImages(query, lang = 'pt', n = 4) {
         html.match(new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["']${prop}["']`, 'i')) || [])[1];
       const img = meta('og:image') || meta('twitter:image');
       if (!img || /logo|placeholder|default/i.test(img)) continue;
+      const ogt = meta('og:title') || '';
+      if (/\b(filme|filmes|s[ée]rie|novela|atriz|ator|elenco|trailer|prime video|netflix|globoplay|bastidores|interpreta|personagem)\b/i.test(ogt)) continue; // foto de ator ≠ pessoa real
       const title = (meta('og:title') || '').replace(/&quot;/g, '"').replace(/&#39;/g, "'").slice(0, 120);
       out.push({ url: new URL(img, page.url || link).href, title, credit: siteName(page.url || link, meta('og:site_name')), news: true });
     } catch (_) {}
@@ -202,6 +204,11 @@ REGRAS DE DESIGN (obrigatórias — nível de agência, nada amador):
 - LETRAS LIMPAS: textos em cor sólida, sem textura, sem ruído e sem efeito gasto (textura só no fundo/papel).
 - Composição com profundidade: camadas sobrepostas, leve rotação (-6° a 6°), sombras, luz/vinheta no fundo.
 - Sequência narrativa: slide 1 = capa com gancho fortíssimo; meio = revelação passo a passo; último = chamada para seguir/salvar com o @.
+- SISTEMA TIPOGRÁFICO (obrigatório): TÍTULOS em fonte condensada forte (Anton, Bebas Neue ou Oswald). TEXTO DE APOIO em fonte EDITORIAL: 'Libre Franklin' (padrão, estilo jornal digital) ou 'Source Serif 4'/'Newsreader' (quando o clima pedir serifa). Misture peso NORMAL com NEGRITO (<b> em 2–5 palavras-chave por bloco) — nunca o bloco todo em negrito nem todo em normal. PROIBIDO em texto corrido: Courier Prime, Special Elite, Poppins, Montserrat e Inter (máquina de escrever só em etiquetas curtas de até 4 palavras, no máximo 1 por slide). Texto de apoio com 36–46 px, entrelinha 1,3–1,4, cor sólida bem contrastada.
+- VARIAÇÃO DE LAYOUT (obrigatório): cada slide com uma composição DIFERENTE dos vizinhos. Escolha entre: (A) foto grande sangrando com título em faixa sobreposta; (B) documento/recorte de jornal em destaque; (C) 2–3 fotos em grade ou colagem; (D) número ou data gigante + texto curto; (E) citação grande entre aspas; (F) linha do tempo ou lista numerada; (G) coluna editorial (foto pequena + texto ao lado); (H) mapa/esquema. Use pelo menos 5 layouts diferentes em 6 slides e NUNCA o mesmo layout em dois slides seguidos. Varie a posição do título (topo, meio, base).
+- HISTÓRIA FECHADA: toda pergunta ou mistério lançado precisa ser respondido dentro do carrossel. NUNCA termine com pergunta sem resposta (nada de 'e uma pergunta…' sem dizer qual e qual a resposta). O último slide de conteúdo fecha o caso (desfecho, situação atual); o slide final é só a chamada para seguir/salvar.
+- Fotos: NUNCA use foto de ator/atriz, cena de filme, série, novela ou trailer como se fosse a pessoa real (descarte pelo título). NUNCA escreva 'Foto:' nem nome de site em cima das fotos (o crédito vai na legenda do post).
+
 - Paleta e clima: siga as REFERÊNCIAS visuais (olhe as imagens de referência) e a paleta do perfil.
 - Fontes disponíveis (use font-family exatamente com estes nomes): FONTES_AQUI.
 - Sem JavaScript, sem imagens externas (http), sem emojis. Apenas HTML + CSS inline em <style>.
@@ -252,13 +259,13 @@ async function carouselHtml({ profile, content, images, refImages = [], handle =
       `${profileBrief(profile)}\n${dateLine()}\n\n` +
       (refImages.length ? 'As imagens acima são as REFERÊNCIAS visuais do perfil: copie o nível de acabamento, o clima, a paleta e o tipo de composição (não copie o conteúdo).\n' : '') +
       (profile.carouselPrompt ? `PROMPT PADRÃO DO CARROSSEL (siga): ${profile.carouselPrompt}\n` : '') +
-      `\nCONTEÚDO DO CARROSSEL (${content.slides.length} slides):\n` +
+      `\nCONTEÚDO DO CARROSSEL (${content.slides.length} slides; trechos entre **asteriscos** = <b>negrito</b> no texto de apoio):\n` +
       content.slides.map((s, i) => `Slide ${i + 1}: TÍTULO "${s.headline}" — TEXTO "${s.body || ''}"`).join('\n') +
       `\n\nFOTOS DISPONÍVEIS:\n${imgList || '(nenhuma — use só elementos gráficos)'}\n@ do perfil: ${handle ? '@' + handle.replace(/^@/, '') : '(sem @)'}\n` +
       'Fotos marcadas com CRÉDITO DE NOTÍCIA: coloque sempre, pequeno (13–16 px), discreto, no canto inferior da própria foto, o texto \'Foto: NOME\' (ex.: \'Foto: g1\'). Fotos da Wikimedia não precisam de crédito.\n' +
       'Use só as fotos que combinam com o assunto (veja o nome do arquivo); ignore as que não têm relação. CADA FOTO PODE SER USADA NO MÁXIMO UMA VEZ no carrossel inteiro. Se faltarem fotos, crie elementos gráficos (mapa, ficha, jornal, documento, ilustração em CSS/SVG) em vez de repetir.\n' +
       (direction ? `DIREÇÃO DE ARTE DESTE POST (varie, não faça igual aos anteriores, mas mantenha o clima das referências; se o exemplo for de outro universo, traduza a ideia para o nicho deste perfil): ${direction}\n` : '') +
-      'Varie também a composição de um slide para outro (posição da foto, tamanho do título, alinhamento) — nada de todos os slides iguais.\n' +
+      'Siga à risca o SISTEMA TIPOGRÁFICO, a VARIAÇÃO DE LAYOUT e a HISTÓRIA FECHADA das regras.\n' +
       'Texto nunca por cima de foto sem uma caixa/faixa de fundo; títulos não podem encostar ou sobrepor fotos e elementos.\n' +
       DESIGN_RULES.replace('FONTES_AQUI', fontNames()) +
       '\nEntregue UM documento HTML completo com <style> e, no <body>, uma <section class="slide"> por slide (width:1080px;height:1350px;position:relative;overflow:hidden). ' +
