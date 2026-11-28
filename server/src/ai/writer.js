@@ -142,7 +142,9 @@ async function carouselContent(profile, topic, slides) {
       (profile.carouselPrompt ? `\nPROMPT PADRÃO DO CARROSSEL (siga à risca; só o assunto muda):\n${profile.carouselPrompt}\n` : '') +
       `\nSlide 1 = capa com gancho. Último slide = chamada para seguir/salvar. Título de cada slide até 8 palavras, corpo até 30 palavras.\n` +
       `Legenda: ${profile.captionPrompt}\n` +
-      'JSON: {"title": "título interno", "caption": "legenda completa", "hashtags": ["#..."], ' +
+      'Em "image_queries" liste de 4 a 8 buscas para achar FOTOS REAIS do assunto na Wikipédia/Wikimedia: nomes próprios exatos (pessoas, lugares, ' +
+      'construções, objetos, jornais da época), no idioma original do caso e em inglês. Ex.: ["Hinterkaifeck", "Hinterkaifeck murders", "Gröbern", "Andreas Gruber"].\n' +
+      'JSON: {"title": "título interno", "caption": "legenda completa", "hashtags": ["#..."], "image_queries": ["..."], ' +
       '"slides": [{"headline": "...", "body": "...", "search": "termos em inglês para foto real", "visual": "prompt em inglês para imagem por IA, sem texto"}]}',
     { temperature: 1.0, maxTokens: 4000 }
   );

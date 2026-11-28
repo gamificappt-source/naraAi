@@ -134,4 +134,10 @@ function open(p, kind) {
   return dir;
 }
 
-module.exports = { pick, list, add, remove, open, fileOf, folders, KINDS };
+/** Caminhos das imagens de referência (em ordem aleatória, para variar a cada post) */
+function listFiles(p, kind) {
+  const dir = folders(p)[kind];
+  return files(dir).map((f) => path.join(dir, f)).sort(() => Math.random() - 0.5);
+}
+
+module.exports = { pick, list, listFiles, add, remove, open, fileOf, folders, KINDS };

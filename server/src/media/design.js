@@ -1,0 +1,220 @@
+// Motor de DESIGN da Nara: a Claude diagrama (HTML/CSS) e o Edge sem janela renderiza.
+// Carrossel: cada slide é uma <section class="slide"> de 1080x1350 → PNG nítido.
+// (Vídeo: a mesma ideia com animação no tempo — ver renderAnimation.)
+const fs = require('fs');
+const path = require('path');
+const { pathToFileURL } = require('url');
+const config = require('../config');
+const llm = require('../ai/llm');
+const fonts = require('./fonts');
+const { fetchRetry, ensureDir, logger, extractJSON } = require('../util');
+const { dateLine, profileBrief } = require('../ai/writer');
+
+const EDGE = [
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+].find((p) => fs.existsSync(p));
+
+let browserP = null;
+async function browser() {
+  if (browserP) {
+    const b = await browserP.catch(() => null);
+    if (b && b.connected) return b;
+  }
+  const puppeteer = require('puppeteer-core');
+  browserP = puppeteer.launch({
+    executablePath: EDGE,
+    headless: true,
+    args: ['--disable-gpu', '--no-sandbox', '--allow-file-access-from-files', '--hide-scrollbars', '--force-color-profile=srgb', '--font-render-hinting=none'],
+  });
+  return browserP;
+}
+
+// ---------- imagens reais em boa resolução (Wikimedia Commons, grátis) ----------
+async function commonsSearch(query, n = 4) {
+  const u = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=' + n * 3 +
+    '&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=1400&gsrsearch=' + encodeURIComponent(query);
+  const res = await fetchRetry(u, { headers: { 'User-Agent': 'NaraBot/1.0 (conteudo pessoal)' } }, { tries: 2, timeoutMs: 20000 });
+  const d = await res.json().catch(() => ({}));
+  const pages = Object.values((d.query && d.query.pages) || {});
+  return pages
+    .map((p) => p.imageinfo && p.imageinfo[0] && { ...p.imageinfo[0], title: p.title })
+    .filter((i) => i && /image\/(jpeg|png)/.test(i.mime) && i.width >= 500 && i.height >= 400 && !JUNK.test(i.title))
+    .slice(0, n)
+    .map((i) => ({ url: i.thumburl || i.url, title: i.title.replace(/^[^:]+:/, ''), width: Math.min(i.width, 1400), height: Math.round(i.height * Math.min(1, 1400 / i.width)) }));
+}
+
+// fotos do artigo da Wikipédia sobre o assunto (as mais certeiras para casos reais)
+const JUNK = /(logo|icon|flag|bandeira|commons|wiki|edit|question|symbol|stub|portal|padlock|crystal|nuvola|disambig|ambox|button|arrow|signature|assinatura|wappen|coat[_ ]of[_ ]arms|brasao|brasão|escudo|relief|location[_ ]map|locator|blank[_ ]map|karte[_ ])/i;
+async function wikiApi(lang, params) {
+  const u = `https://${lang}.wikipedia.org/w/api.php?format=json&origin=*&` + new URLSearchParams(params);
+  const r = await fetchRetry(u, { headers: { 'User-Agent': 'NaraBot/1.0 (conteudo pessoal)' } }, { tries: 2, timeoutMs: 20000 });
+  return r.json().catch(() => ({}));
+}
+async function wikiImages(query, lang, n = 6) {
+  const s = await wikiApi(lang, { action: 'query', list: 'search', srsearch: query, srlimit: '1' });
+  const title = s.query && s.query.search && s.query.search[0] && s.query.search[0].title;
+  if (!title) return [];
+  const im = await wikiApi(lang, { action: 'query', titles: title, prop: 'images', imlimit: '50' });
+  const files = Object.values((im.query && im.query.pages) || {}).flatMap((p) => p.images || []).map((x) => x.title)
+    .filter((t) => /\.(jpe?g|png)$/i.test(t) && !JUNK.test(t));
+  if (!files.length) return [];
+  const info = await wikiApi(lang, { action: 'query', titles: files.slice(0, 20).join('|'), prop: 'imageinfo', iiprop: 'url|size|mime', iiurlwidth: '1400' });
+  return Object.values((info.query && info.query.pages) || {})
+    .map((p) => p.imageinfo && p.imageinfo[0] && { ...p.imageinfo[0], title: p.title })
+    .filter((i) => i && i.width >= 450 && i.height >= 350 && !JUNK.test(i.title))
+    .slice(0, n)
+    .map((i) => ({ url: i.thumburl || i.url, title: i.title.replace(/^[^:]+:/, ''), width: Math.min(i.width, 1400), height: Math.round(i.height * Math.min(1, 1400 / i.width)) }));
+}
+
+/** Baixa imagens DIFERENTES para as buscas pedidas (Wikipédia pt/en/de/es + Wikimedia). Devolve [{file, width, height, query}] */
+async function gatherImages(queries, dir, perQuery = 2, want = 10) {
+  ensureDir(dir);
+  const out = [];
+  const seen = new Set();
+  const qs = [...new Set(queries.map((q) => String(q || '').trim()).filter(Boolean))].slice(0, 8);
+  const sources = [];
+  for (const q of qs.slice(0, 3)) for (const lang of ['pt', 'en', 'de', 'es']) sources.push({ q, fn: () => wikiImages(q, lang, 5) });
+  for (const q of qs) sources.push({ q, fn: () => commonsSearch(q, perQuery + 1) });
+  for (const src of sources) {
+    if (out.length >= want) break;
+    let found = [];
+    try { found = await src.fn(); } catch (e) { logger.warn('Busca de imagem:', e.message.slice(0, 100)); }
+    const q = src.q;
+    for (const img of found) {
+      if (out.length >= want) break;
+      const key = decodeURIComponent(img.url.split('/').pop()).replace(/^\d+px-/, '').toLowerCase();
+      if (seen.has(img.url) || seen.has(key)) continue;
+      seen.add(img.url);
+      seen.add(key);
+      try {
+        const r = await fetchRetry(img.url, { headers: { 'User-Agent': 'NaraBot/1.0' } }, { tries: 2, timeoutMs: 30000 });
+        if (!r.ok) continue;
+        const buf = Buffer.from(await r.arrayBuffer());
+        // a mesma foto às vezes aparece com outro nome em outra Wikipédia: compara o conteúdo (e o tamanho)
+        const hash = require('crypto').createHash('md5').update(buf).digest('hex');
+        const dims = `${img.width}x${img.height}`;
+        if (seen.has(hash) || seen.has(dims)) continue;
+        seen.add(hash);
+        seen.add(dims);
+        const ext = /\.png/i.test(img.url) ? 'png' : 'jpg';
+        const file = path.join(dir, `foto_${out.length + 1}.${ext}`);
+        fs.writeFileSync(file, buf);
+        out.push({ file, width: img.width, height: img.height, query: q, title: img.title || '' });
+      } catch (_) {}
+    }
+  }
+  return out;
+}
+
+// ---------- fontes disponíveis para a página ----------
+function fontFaceCss() {
+  return fonts.list().map((f) =>
+    `@font-face{font-family:"${f.family}";src:url("${pathToFileURL(path.join(fonts.FONTS_DIR, f.file)).href}");font-weight:${f.weight};font-style:${f.italic ? 'italic' : 'normal'}}`).join('\n');
+}
+function fontNames() {
+  return [...new Set(fonts.list().map((f) => `${f.family} (${f.weight})`))].join(', ');
+}
+
+const DESIGN_RULES = `
+REGRAS DE DESIGN (obrigatórias — nível de agência, nada amador):
+- Canvas de cada slide: EXATAMENTE 1080x1350 px. Nada pode vazar ou ficar cortado sem querer.
+- Tipografia GRANDE e legível no celular: título 70–130 px, texto de apoio 34–46 px (nunca menor que 30 px). Máx. ~30 palavras por slide.
+- Hierarquia clara: 1 ideia por slide, um elemento principal, respiro (margens ≥ 70 px).
+- Use as FOTOS fornecidas (src exatamente como passado). NUNCA amplie uma foto além do tamanho natural informado — prefira molduras (polaroid, recorte com fita, foto de arquivo) do tamanho certo. Não repita a mesma foto em slides seguidos.
+- Crie elementos gráficos com CSS/SVG: fita adesiva, papel envelhecido (gradientes + ruído SVG), recortes de jornal, carimbos inclinados, círculos de marcador, setas desenhadas, fichas/arquivos, calendários, linhas do tempo, mapas esquemáticos, etiquetas, sombras realistas.
+- Composição com profundidade: camadas sobrepostas, leve rotação (-6° a 6°), sombras, luz/vinheta no fundo.
+- Sequência narrativa: slide 1 = capa com gancho fortíssimo; meio = revelação passo a passo; último = chamada para seguir/salvar com o @.
+- Paleta e clima: siga as REFERÊNCIAS visuais (olhe as imagens de referência) e a paleta do perfil.
+- Fontes disponíveis (use font-family exatamente com estes nomes): FONTES_AQUI.
+- Sem JavaScript, sem imagens externas (http), sem emojis. Apenas HTML + CSS inline em <style>.
+`;
+
+// ---------- direção de arte variada (cada post com uma cara, sem repetir as últimas) ----------
+const DIRECTIONS = [
+  'Dossiê policial: pastas de arquivo, fichas datilografadas, clipes, carimbos de confidencial, fotos 3x4 presas com clipe.',
+  'Jornal antigo: manchetes em colunas, recortes amarelados, fotos com retícula, datas e títulos da época.',
+  'Quadro de investigação: cortiça/parede escura, fotos presas com tachinhas, barbante vermelho ligando pistas, post-its.',
+  'Documentário minimalista: muito respiro, fotos grandes em preto e branco, tipografia condensada enorme, um detalhe em vermelho.',
+  'Colagem editorial: camadas de papel rasgado, fotos recortadas, tipografia misturada, setas e rabiscos à mão.',
+  'Arquivo de evidências: sacos de evidência numerados, etiquetas, régua de escala, fotos de cena com marcações.',
+  'Linha do tempo cinematográfica: cada slide é um momento com data enorme, luz de spot e foto em destaque.',
+  'Mapa e território: mapas esquemáticos, rotas pontilhadas, pinos, coordenadas, fotos do lugar em polaroid.',
+];
+const HIST = path.join(require('../util').DATA_DIR, 'design-history.json');
+function pickDirection(pid) {
+  const { readJSON, writeJSON } = require('../util');
+  const h = readJSON(HIST, {});
+  const last = (h[pid] || []).slice(-3);
+  const options = DIRECTIONS.filter((d) => !last.includes(d));
+  const d = options[Math.floor(Math.random() * options.length)];
+  h[pid] = [...(h[pid] || []), d].slice(-10);
+  writeJSON(HIST, h);
+  return d;
+}
+
+/** A Claude diagrama o carrossel. Devolve o HTML completo. */
+async function carouselHtml({ profile, content, images, refImages = [], handle = '', direction = '' }) {
+  const imgList = images.map((im, i) => `${i + 1}. src="${pathToFileURL(im.file).href}" (${im.width}x${im.height}, arquivo original: "${im.title || im.query}")`).join('\n');
+  const blocks = [];
+  for (const r of refImages.slice(0, 3)) {
+    // referências reduzidas para 900 px (gasta menos da assinatura e fica mais rápido)
+    let file = r;
+    try {
+      const small = path.join(require('os').tmpdir(), `nara-ref-${require('crypto').createHash('md5').update(r).digest('hex').slice(0, 10)}.jpg`);
+      if (!fs.existsSync(small)) await require('../util').run('ffmpeg', ['-y', '-loglevel', 'error', '-i', r, '-vf', 'scale=900:900:force_original_aspect_ratio=decrease', '-q:v', '4', small]);
+      file = small;
+    } catch (_) {}
+    const b64 = fs.readFileSync(file).toString('base64');
+    const media = /\.png$/i.test(file) ? 'image/png' : /\.webp$/i.test(file) ? 'image/webp' : 'image/jpeg';
+    blocks.push({ type: 'image', source: { type: 'base64', media_type: media, data: b64 } });
+  }
+  blocks.push({
+    type: 'text',
+    text:
+      `${profileBrief(profile)}\n${dateLine()}\n\n` +
+      (refImages.length ? 'As imagens acima são as REFERÊNCIAS visuais do perfil: copie o nível de acabamento, o clima, a paleta e o tipo de composição (não copie o conteúdo).\n' : '') +
+      (profile.carouselPrompt ? `PROMPT PADRÃO DO CARROSSEL (siga): ${profile.carouselPrompt}\n` : '') +
+      `\nCONTEÚDO DO CARROSSEL (${content.slides.length} slides):\n` +
+      content.slides.map((s, i) => `Slide ${i + 1}: TÍTULO "${s.headline}" — TEXTO "${s.body || ''}"`).join('\n') +
+      `\n\nFOTOS DISPONÍVEIS:\n${imgList || '(nenhuma — use só elementos gráficos)'}\n@ do perfil: ${handle ? '@' + handle.replace(/^@/, '') : '(sem @)'}\n` +
+      'Use só as fotos que combinam com o assunto (veja o nome do arquivo); ignore as que não têm relação. CADA FOTO PODE SER USADA NO MÁXIMO UMA VEZ no carrossel inteiro. Se faltarem fotos, crie elementos gráficos (mapa, ficha, jornal, documento, ilustração em CSS/SVG) em vez de repetir.\n' +
+      (direction ? `DIREÇÃO DE ARTE DESTE POST (varie, não faça igual aos anteriores, mas mantenha o clima das referências): ${direction}\n` : '') +
+      'Varie também a composição de um slide para outro (posição da foto, tamanho do título, alinhamento) — nada de todos os slides iguais.\n' +
+      'Texto nunca por cima de foto sem uma caixa/faixa de fundo; títulos não podem encostar ou sobrepor fotos e elementos.\n' +
+      DESIGN_RULES.replace('FONTES_AQUI', fontNames()) +
+      '\nEntregue UM documento HTML completo com <style> e, no <body>, uma <section class="slide"> por slide (width:1080px;height:1350px;position:relative;overflow:hidden). ' +
+      'Responda SOMENTE com o HTML, começando em <!doctype html>.',
+  });
+  const html = await llm.claudeAsk('Você é diretor de arte e designer editorial sênior. Cria carrosséis de Instagram com acabamento de agência, em HTML/CSS.', blocks, { maxTokens: 32000 });
+  const m = html.match(/<!doctype html>[\s\S]*<\/html>/i) || html.match(/<html[\s\S]*<\/html>/i);
+  if (!m) throw new Error('A Claude não devolveu o HTML do carrossel');
+  return m[0].replace('<head>', `<head><style>${fontFaceCss()}\nhtml,body{margin:0;padding:0;background:#000}</style>`);
+}
+
+/** Renderiza cada <section class="slide"> em PNG 1080x1350 */
+async function renderSlides(html, dir) {
+  ensureDir(dir);
+  const file = path.join(dir, 'carrossel.html');
+  fs.writeFileSync(file, html);
+  const b = await browser();
+  const page = await b.newPage();
+  try {
+    await page.setViewport({ width: 1080, height: 1350, deviceScaleFactor: 1 });
+    await page.goto(pathToFileURL(file).href, { waitUntil: 'load', timeout: 60000 });
+    await page.evaluate(() => document.fonts.ready);
+    const handles = await page.$$('section.slide');
+    const outs = [];
+    for (let i = 0; i < handles.length; i++) {
+      const out = path.join(dir, `slide_${String(i + 1).padStart(2, '0')}.png`);
+      await handles[i].screenshot({ path: out });
+      outs.push(out);
+    }
+    return outs;
+  } finally {
+    await page.close();
+  }
+}
+
+module.exports = { browser, gatherImages, commonsSearch, wikiImages, carouselHtml, renderSlides, pickDirection, fontFaceCss, fontNames, EDGE, DIRECTIONS };

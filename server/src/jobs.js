@@ -10,6 +10,7 @@ const youtube = require('./publish/youtube');
 const instagram = require('./publish/instagram');
 const topics = require('./topics');
 const refs = require('./media/refs');
+const design = require('./media/design');
 const { DATA_DIR, ensureDir, readJSON, writeJSON, uid, logger } = require('./util');
 
 const JOBS_FILE = path.join(DATA_DIR, 'jobs.json');
@@ -138,6 +139,29 @@ async function produceImages(job, p) {
   job.script = c;
   const slides = (c.slides || []).slice(0, n);
   if (!slides.length) throw new Error('Conteúdo veio sem slides');
+  c.slides = slides;
+  // motor de DESIGN: a Claude diagrama (HTML/CSS) seguindo as referências do perfil e o Edge renderiza
+  try {
+    step(job, 'Buscando fotos reais do assunto…');
+    const queries = [...(c.image_queries || []), ...slides.map((s) => s.search)].filter(Boolean);
+    const photos = await design.gatherImages(queries, path.join(dir, 'fotos'), 2, Math.min(14, n + 6));
+    step(job, `${photos.length} fotos diferentes encontradas`);
+    const refFiles = refs.listFiles(p, 'carousel').concat(refs.listFiles(p, 'video')).slice(0, 3);
+    const direction = design.pickDirection(p.id);
+    step(job, `Diagramando (${direction.split(':')[0]})…`);
+    const html = await design.carouselHtml({ profile: p, content: c, images: photos, refImages: refFiles, handle: p.instagram.username, direction });
+    step(job, 'Renderizando os slides…');
+    const outs = (await design.renderSlides(html, dir)).slice(0, n);
+    if (outs.length) {
+      job.files = outs.map((f) => path.relative(DATA_DIR, f));
+      job.caption = captionFor(p, c);
+      return;
+    }
+    throw new Error('nenhum slide renderizado');
+  } catch (e) {
+    logger.warn('Motor de design falhou, usando o simples:', e.message);
+    step(job, 'Motor de design falhou (' + e.message.slice(0, 80) + '), usando o modo simples…');
+  }
   const files = [];
   for (let i = 0; i < slides.length; i++) {
     step(job, `Criando imagem ${i + 1}/${slides.length}…`);
