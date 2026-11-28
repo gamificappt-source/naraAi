@@ -324,12 +324,15 @@ async function coverPoster({ profile, cover, photos, refImages = [], dir }) {
       (refImages.length ? 'As imagens acima são REFERÊNCIAS do perfil (acabamento, clima, paleta).\n' : '') +
       `Crie a CAPA de um vídeo vertical, no estilo PÔSTER DE DOCUMENTÁRIO (como o pôster "Ed Gein: The Real Psycho"): ` +
       'a foto principal do caso grande e em destaque (moldura de foto antiga, levemente inclinada), outras 2–4 fotos/recortes de jornal presos na parede com fita, ' +
-      'luz de lâmpada pendurada em cima (spot), papel de parede envelhecido, fumaça/névoa embaixo, e a CHAMADA enorme na parte de baixo ' +
-      '(fonte condensada pesada, 150–230 px, branca com textura gasta, a palavra de destaque em vermelho).\n' +
+      'luz de lâmpada pendurada em cima (spot), papel de parede envelhecido, fumaça/névoa embaixo, e a CHAMADA enorme ' +
+      '(fonte condensada pesada, 140–210 px, LETRAS LIMPAS: branco sólido, SEM textura, SEM ruído, SEM efeito gasto; a palavra de destaque em vermelho sólido; pode ter uma sombra suave para destacar).\n' +
+      'ÁREA SEGURA (muito importante): no perfil do Instagram a capa aparece cortada em 1080x1350 (o meio da imagem). ' +
+      'A foto principal e a CHAMADA inteira precisam ficar DENTRO da faixa central de y=300 px até y=1600 px. ' +
+      'A chamada deve terminar no máximo em y=1580 px (bem acima do rodapé). Acima de y=300 e abaixo de y=1600 coloque só fundo/decoração (lâmpada, névoa, papel), nada essencial.\n' +
       `CHAMADA: "${cover.title}"\nPALAVRA EM VERMELHO: "${cover.highlight || ''}"\n` +
       `\nFOTOS (use a mais forte do caso como principal; não amplie além do tamanho natural):\n${imgList || '(nenhuma — use silhuetas e documentos desenhados)'}\n` +
       `Fontes disponíveis: ${fontNames()}.\n` +
-      'Deixe livre uma faixa de 200 px no rodapé (não coloque texto importante ali). Sem textos pequenos, sem @, sem emojis, sem JavaScript, sem imagens externas.\n' +
+      'Sem textos pequenos, sem @, sem emojis, sem JavaScript, sem imagens externas.\n' +
       'Entregue UM documento HTML completo com <style> e, no <body>, UMA <section class="slide"> de 1080x1920 (position:relative; overflow:hidden). Responda SOMENTE com o HTML, começando em <!doctype html>.',
   });
   const html = await llm.claudeAsk('Você é designer de pôsteres de documentários de true crime (Netflix, HBO).', blocks, { maxTokens: 16000 });
