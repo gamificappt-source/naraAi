@@ -198,7 +198,8 @@ REGRAS DE DESIGN (obrigatórias — nível de agência, nada amador):
 - Tipografia GRANDE e legível no celular: título 70–130 px, texto de apoio 34–46 px (nunca menor que 30 px). Máx. ~30 palavras por slide.
 - Hierarquia clara: 1 ideia por slide, um elemento principal, respiro (margens ≥ 70 px).
 - Use as FOTOS fornecidas (src exatamente como passado). NUNCA amplie uma foto além do tamanho natural informado — prefira molduras (polaroid, recorte com fita, foto de arquivo) do tamanho certo. Não repita a mesma foto em slides seguidos.
-- Crie elementos gráficos com CSS/SVG: fita adesiva, papel envelhecido (gradientes + ruído SVG), recortes de jornal, carimbos inclinados, círculos de marcador, setas desenhadas, fichas/arquivos, calendários, linhas do tempo, mapas esquemáticos, etiquetas, sombras realistas.
+- Crie elementos gráficos com CSS/SVG ADEQUADOS AO NICHO do perfil (ex.: crimes: fita adesiva, recortes de jornal, carimbos, fichas; culinária: etiquetas, utensílios, cartões de receita; finanças: gráficos, cards de números; história: mapas, documentos antigos), círculos de marcador, setas, linhas do tempo, sombras realistas.
+- LETRAS LIMPAS: textos em cor sólida, sem textura, sem ruído e sem efeito gasto (textura só no fundo/papel).
 - Composição com profundidade: camadas sobrepostas, leve rotação (-6° a 6°), sombras, luz/vinheta no fundo.
 - Sequência narrativa: slide 1 = capa com gancho fortíssimo; meio = revelação passo a passo; último = chamada para seguir/salvar com o @.
 - Paleta e clima: siga as REFERÊNCIAS visuais (olhe as imagens de referência) e a paleta do perfil.
@@ -256,14 +257,14 @@ async function carouselHtml({ profile, content, images, refImages = [], handle =
       `\n\nFOTOS DISPONÍVEIS:\n${imgList || '(nenhuma — use só elementos gráficos)'}\n@ do perfil: ${handle ? '@' + handle.replace(/^@/, '') : '(sem @)'}\n` +
       'Fotos marcadas com CRÉDITO DE NOTÍCIA: coloque sempre, pequeno (13–16 px), discreto, no canto inferior da própria foto, o texto \'Foto: NOME\' (ex.: \'Foto: g1\'). Fotos da Wikimedia não precisam de crédito.\n' +
       'Use só as fotos que combinam com o assunto (veja o nome do arquivo); ignore as que não têm relação. CADA FOTO PODE SER USADA NO MÁXIMO UMA VEZ no carrossel inteiro. Se faltarem fotos, crie elementos gráficos (mapa, ficha, jornal, documento, ilustração em CSS/SVG) em vez de repetir.\n' +
-      (direction ? `DIREÇÃO DE ARTE DESTE POST (varie, não faça igual aos anteriores, mas mantenha o clima das referências): ${direction}\n` : '') +
+      (direction ? `DIREÇÃO DE ARTE DESTE POST (varie, não faça igual aos anteriores, mas mantenha o clima das referências; se o exemplo for de outro universo, traduza a ideia para o nicho deste perfil): ${direction}\n` : '') +
       'Varie também a composição de um slide para outro (posição da foto, tamanho do título, alinhamento) — nada de todos os slides iguais.\n' +
       'Texto nunca por cima de foto sem uma caixa/faixa de fundo; títulos não podem encostar ou sobrepor fotos e elementos.\n' +
       DESIGN_RULES.replace('FONTES_AQUI', fontNames()) +
       '\nEntregue UM documento HTML completo com <style> e, no <body>, uma <section class="slide"> por slide (width:1080px;height:1350px;position:relative;overflow:hidden). ' +
       'Responda SOMENTE com o HTML, começando em <!doctype html>.',
   });
-  const html = await llm.claudeAsk('Você é diretor de arte e designer editorial sênior. Cria carrosséis de Instagram com acabamento de agência, em HTML/CSS.', blocks, { maxTokens: 32000 });
+  const html = await llm.claudeAsk('Você é diretor de arte e designer editorial sênior. Cria carrosséis de Instagram com acabamento de agência, em HTML/CSS, adaptando o visual ao nicho e às referências de cada perfil.', blocks, { maxTokens: 32000 });
   const m = html.match(/<!doctype html>[\s\S]*<\/html>/i) || html.match(/<html[\s\S]*<\/html>/i);
   if (!m) throw new Error('A Claude não devolveu o HTML do carrossel');
   return m[0].replace('<head>', `<head><style>${fontFaceCss()}\nhtml,body{margin:0;padding:0;background:#000}</style>`);
@@ -322,20 +323,21 @@ async function coverPoster({ profile, cover, photos, refImages = [], dir }) {
     text:
       `${profileBrief(profile)}\n` +
       (refImages.length ? 'As imagens acima são REFERÊNCIAS do perfil (acabamento, clima, paleta).\n' : '') +
-      `Crie a CAPA de um vídeo vertical, no estilo PÔSTER DE DOCUMENTÁRIO (como o pôster "Ed Gein: The Real Psycho"): ` +
-      'a foto principal do caso grande e em destaque (moldura de foto antiga, levemente inclinada), outras 2–4 fotos/recortes de jornal presos na parede com fita, ' +
-      'luz de lâmpada pendurada em cima (spot), papel de parede envelhecido, fumaça/névoa embaixo, e a CHAMADA enorme ' +
-      '(fonte condensada pesada, 140–210 px, LETRAS LIMPAS: branco sólido, SEM textura, SEM ruído, SEM efeito gasto; a palavra de destaque em vermelho sólido; pode ter uma sombra suave para destacar).\n' +
+      `Crie a CAPA de um vídeo vertical no estilo PÔSTER (nível de pôster de documentário/filme de streaming), ADAPTADA AO NICHO e às REFERÊNCIAS deste perfil. ` +
+      'Estrutura que vale para qualquer assunto: a FOTO PRINCIPAL do assunto grande e em destaque, 2–4 elementos de apoio do universo do nicho ' +
+      '(ex.: num perfil de crimes: fotos presas com fita, recortes de jornal, lâmpada; num de culinária: ingredientes e utensílios; num de história: mapas e documentos), ' +
+      'fundo com clima e profundidade (luz, textura de fundo, névoa ou gradiente) e a CHAMADA enorme ' +
+      '(fonte condensada pesada, 140–210 px, LETRAS LIMPAS: cor sólida, SEM textura, SEM ruído, SEM efeito gasto; a palavra de destaque na COR DE DESTAQUE do perfil — vermelho se não houver; pode ter uma sombra suave).\n' +
       'ÁREA SEGURA (muito importante): no perfil do Instagram a capa aparece cortada em 1080x1350 (o meio da imagem). ' +
       'A foto principal e a CHAMADA inteira precisam ficar DENTRO da faixa central de y=300 px até y=1600 px. ' +
-      'A chamada deve terminar no máximo em y=1580 px (bem acima do rodapé). Acima de y=300 e abaixo de y=1600 coloque só fundo/decoração (lâmpada, névoa, papel), nada essencial.\n' +
-      `CHAMADA: "${cover.title}"\nPALAVRA EM VERMELHO: "${cover.highlight || ''}"\n` +
-      `\nFOTOS (use a mais forte do caso como principal; não amplie além do tamanho natural):\n${imgList || '(nenhuma — use silhuetas e documentos desenhados)'}\n` +
+      'A chamada deve terminar no máximo em y=1580 px (bem acima do rodapé). Acima de y=300 e abaixo de y=1600 coloque só fundo/decoração, nada essencial.\n' +
+      `CHAMADA: "${cover.title}"\nPALAVRA EM DESTAQUE: "${cover.highlight || ''}"\nPALETA DO PERFIL: ${(profile.palette || []).join(', ') || 'livre'}\n` +
+      `\nFOTOS (use a mais forte do assunto como principal; não amplie além do tamanho natural):\n${imgList || '(nenhuma — crie a composição com elementos desenhados do nicho)'}\n` +
       `Fontes disponíveis: ${fontNames()}.\n` +
       'Sem textos pequenos, sem @, sem emojis, sem JavaScript, sem imagens externas.\n' +
       'Entregue UM documento HTML completo com <style> e, no <body>, UMA <section class="slide"> de 1080x1920 (position:relative; overflow:hidden). Responda SOMENTE com o HTML, começando em <!doctype html>.',
   });
-  const html = await llm.claudeAsk('Você é designer de pôsteres de documentários de true crime (Netflix, HBO).', blocks, { maxTokens: 16000 });
+  const html = await llm.claudeAsk('Você é designer sênior de pôsteres e capas (nível streaming/agência). Adapta o visual ao nicho e às referências de cada perfil.', blocks, { maxTokens: 16000 });
   const m = html.match(/<!doctype html>[\s\S]*<\/html>/i) || html.match(/<html[\s\S]*<\/html>/i);
   if (!m) throw new Error('A Claude não devolveu o HTML da capa');
   const full = m[0].replace('<head>', `<head><style>${fontFaceCss()}\nhtml,body{margin:0;padding:0;background:#000}</style>`);

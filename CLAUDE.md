@@ -29,6 +29,16 @@ Ele quer qualidade profissional (design de agência) e economia de tokens da ass
 - Hoje: xiaozhi 2.2.2 (gravado pelo M5Burner), Wi‑Fi de casa. Código de ativação: POST `https://api.tenclass.net/xiaozhi/ota/` com `Device-Id: ac:27:6e:d3:2c:40` → `activation.code`.
 - Alternativa (firmware próprio em `firmware/nara-atom`, PlatformIO instalado): comandos pela serial SHOW/SET/TEST/MIC/BEEP/PLAY/RESTART.
 
+## Regras de design (pedidas pelo dono — valem para TODOS os perfis e estilos)
+- Qualidade de agência/streaming, nada amador. O visual vem do NICHO e das REFERÊNCIAS de cada perfil (true crime é só um exemplo).
+- Todo vídeo começa com CAPA-PÔSTER: foto principal do assunto em destaque + chamada curta (2–5 palavras) enorme, palavra-chave na cor de destaque.
+  É o 1º quadro do vídeo e a capa do Reels.
+- Letras LIMPAS: cor sólida, sem textura/ruído/efeito gasto (textura só no fundo).
+- Área segura: na capa 1080x1920, foto principal e chamada dentro de y=300..1600 (o perfil do Instagram mostra 1080x1350 do meio).
+- Tipografia grande; nunca ampliar foto além do tamanho natural; cada foto no máximo 1 vez por post; layout/direção de arte diferente a cada post.
+- Fotos de notícias liberadas; crédito SÓ na legenda do post ("Fotos: g1, UOL."), nunca escrito na foto.
+- Legenda do vídeo sincronizada palavra a palavra, palavra atual na cor de destaque; nenhuma tela preta.
+
 ## Cuidados
 - Bash do Claude Code colapsa `\\` em heredoc: para editar arquivos com barras invertidas use Write/Edit ou script Python salvo em arquivo.
 - O navegador Edge autopreenche a senha da página nos campos de chave — o servidor recusa chave igual ao adminToken.

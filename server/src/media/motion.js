@@ -107,8 +107,10 @@ COMO FAZER AS CENAS (obrigatório):
 - Cada cena precisa de MOVIMENTO o tempo todo: um "zoom de câmera" lento no conteúdo (ex.: scale 1→1.07 durante a cena inteira) + entradas
   animadas dos elementos (cair/deslizar com leve rotação, aparecer polaroid, carimbo batendo com escala 1.4→1, texto datilografado com steps(),
   círculo de marcador se desenhando com stroke-dashoffset, linha do tempo crescendo, rota pontilhada no mapa, ficha sendo preenchida).
-- Elementos desenhados com CSS/SVG: polaroid com fita, ficha/arquivo, pasta, calendário com data circulada, recorte de jornal, carimbo,
-  mapa esquemático com rota, linha do tempo, luz de spot, papel envelhecido, fundo escuro com vinheta. Use fotos reais nos lugares certos.
+- Elementos desenhados com CSS/SVG ADEQUADOS AO NICHO do perfil (ex.: crimes: polaroid com fita, ficha, pasta, calendário com data circulada,
+  recorte de jornal, carimbo, mapa com rota; culinária: ingredientes, utensílios, cartão de receita; finanças: gráficos e números animados;
+  história: mapas, documentos, linha do tempo). Fundo com clima e profundidade. Use fotos reais nos lugares certos.
+- LETRAS LIMPAS: textos em cor sólida, sem textura, sem ruído e sem efeito gasto (textura só no fundo).
 - Fotos: use as fornecidas (src exato), cada uma em no máximo 1 ou 2 cenas, nunca ampliada além do tamanho natural (use molduras).
 - NÃO escreva créditos nem nomes de sites em cima das fotos (os créditos vão na legenda do post).
 - Tipografia grande (títulos 54–90 px, apoio ≥ 26 px), poucas palavras na tela além da legenda.
@@ -135,7 +137,7 @@ async function scenesHtml({ profile, script, times, photos, refImages = [], dire
       `${profileBrief(profile)}\n${dateLine()}\n\n` +
       (refImages.length ? 'As imagens acima são REFERÊNCIAS visuais do perfil: copie o nível de acabamento, o clima e a paleta.\n' : '') +
       (profile.videoPrompt ? `PROMPT PADRÃO DO VÍDEO (siga): ${profile.videoPrompt}\n` : '') +
-      (direction ? `DIREÇÃO DE ARTE: ${direction}\n` : '') +
+      (direction ? `DIREÇÃO DE ARTE (se o exemplo for de outro universo, traduza a ideia para o nicho deste perfil): ${direction}\n` : '') +
       `\nTÍTULO: ${script.title}\nCENAS (narração e tempo em segundos):\n` +
       script.scenes.map((s, i) => `Cena ${i + 1} [${times[i].start}s → ${times[i].end}s]: "${s.text}"${s.visual ? ` (ideia: ${s.visual})` : ''}`).join('\n') +
       `\n\nFOTOS DISPONÍVEIS:\n${imgList || '(nenhuma — use só elementos desenhados)'}\n` +
@@ -143,7 +145,7 @@ async function scenesHtml({ profile, script, times, photos, refImages = [], dire
       '\nEntregue UM documento HTML completo: <style> no <head> e, no <body>, <div id="stage"> (720x1280, position:relative, overflow:hidden, fundo escuro) com todas as <section class="scene">. ' +
       'Responda SOMENTE com o HTML, começando em <!doctype html>.',
   });
-  const html = await llm.claudeAsk('Você é motion designer sênior de vídeos documentais virais (estilo true crime). Cria cenas animadas em HTML/CSS com acabamento profissional.', blocks, { maxTokens: 32000 });
+  const html = await llm.claudeAsk('Você é motion designer sênior de vídeos virais com acabamento de documentário de streaming. Cria cenas animadas em HTML/CSS e adapta o visual ao nicho e às referências de cada perfil.', blocks, { maxTokens: 32000 });
   const m = html.match(/<!doctype html>[\s\S]*<\/html>/i) || html.match(/<html[\s\S]*<\/html>/i);
   if (!m) throw new Error('A Claude não devolveu o HTML das cenas');
   return m[0];
