@@ -216,7 +216,7 @@ ${coverTag}<div id="nara-end">${logoTag}<div>${String(endText || '').replace(/</
 }
 
 // ---------- 4) renderização quadro a quadro ----------
-// Para ficar mais rápido neste PC: desenha em 720x1280 (o tamanho do palco) e o ffmpeg amplia para 1080x1920 no final,
+// Desenha em 720x1280 e entrega em 720p (o dono preferiu vídeo mais leve; escala 1.5 = 1080x1920),
 // e usa 2 páginas do navegador ao mesmo tempo (cada uma faz metade dos quadros).
 // Cada parte usa o SEU PRÓPRIO navegador com uma única aba (duas abas no mesmo navegador = a de trás para de desenhar).
 async function openPage(htmlFile) {
@@ -237,7 +237,7 @@ async function openPage(htmlFile) {
 
 async function renderPart(htmlFile, from, to, fps, out, outW, outH, report) {
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
-    '-vf', `scale=${outW}:${outH}:flags=lanczos`, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-maxrate', '6M', '-bufsize', '12M', '-pix_fmt', 'yuv420p', '-profile:v', 'high', out], { windowsHide: true });
+    '-vf', `scale=${outW}:${outH}:flags=lanczos`, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22', '-maxrate', '3500k', '-bufsize', '7M', '-pix_fmt', 'yuv420p', '-profile:v', 'high', out], { windowsHide: true });
   let ffErr = '';
   ff.stderr.on('data', (d) => (ffErr += d));
   const done = new Promise((res, rej) => ff.on('close', (c) => (c === 0 ? res() : rej(new Error('ffmpeg: ' + ffErr.slice(-300))))));
@@ -334,7 +334,7 @@ async function makeVideo({ dir, profile, script, audio, logo = null, refImages =
   const vTotal = total + 0.1 + endDur;
   onStep(`Renderizando ${Math.ceil(vTotal * 24)} quadros (pode levar alguns minutos)…`);
   const visual = path.join(dir, 'animado.mp4');
-  await renderFrames(htmlFile, vTotal, visual, 24, 1.5, 2);
+  await renderFrames(htmlFile, vTotal, visual, 24, 1, 2); // 720x1280 (pedido do dono: mais leve para o Instagram)
   onStep('Juntando voz e música…');
   const final = path.join(dir, 'final.mp4');
   const args = ['-y', '-loglevel', 'error', '-i', visual, '-i', audio];

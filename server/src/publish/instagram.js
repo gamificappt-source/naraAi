@@ -114,7 +114,21 @@ async function shrinkIfBig(file) {
   return out;
 }
 
+/** Reels com nova tentativa: o Instagram às vezes devolve "erro interno" (Fatal / 2207085) e na 2ª vez passa */
 async function postReel(p, file, caption) {
+  for (let i = 1; ; i++) {
+    try {
+      return await postReelOnce(p, file, caption);
+    } catch (e) {
+      const passageiro = /Fatal|2207085|interno|is_transient":true|fetch failed|demorou|ProcessingFailed|timeout|aborted/i.test(e.message);
+      if (i >= 3 || !passageiro) throw e;
+      logger.warn(`Instagram falhou (${e.message.slice(0, 120)}) — tentando de novo em ${i * 2} min (tentativa ${i + 1} de 3)`);
+      await sleep(i * 120000);
+    }
+  }
+}
+
+async function postReelOnce(p, file, caption) {
   await check(p);
   file = await shrinkIfBig(file);
   let containerId;
