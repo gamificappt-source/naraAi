@@ -132,6 +132,15 @@ async function claudeLocalAsk(system, content, { web = false } = {}) {
       throw new Error('Claude local: ' + why.slice(0, 200));
     }
     if (!data.result) throw new Error('Claude local não devolveu texto');
+    // registra o gasto de cada chamada (para saber o que consome a assinatura)
+    try {
+      const u = data.usage || {};
+      const rec = { at: new Date().toISOString(), model: s.claudeModel, task: String(system).slice(0, 60).replace(/\s+/g, ' '), images: nImages, web,
+        turns: data.num_turns, secs: Math.round((data.duration_ms || 0) / 1000), in: u.input_tokens, cacheRead: u.cache_read_input_tokens,
+        cacheWrite: u.cache_creation_input_tokens, out: u.output_tokens, usd: data.total_cost_usd };
+      fs.appendFileSync(path.join(require('../util').DATA_DIR, 'claude-uso.jsonl'), JSON.stringify(rec) + '\n');
+      logger.info(`Claude: ${rec.secs}s, ${rec.turns} passos, ~US$ ${Number(rec.usd || 0).toFixed(2)} equivalente (${rec.task.slice(0, 40)})`);
+    } catch (_) {}
     return data.result;
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
