@@ -15,7 +15,7 @@ Ele quer qualidade profissional (design de agência) e economia de tokens da ass
 ## Arquitetura (server/src)
 - `index.js` rotas; `config.js` settings/perfis; `jobs.js` fila (tema→roteiro→voz→imagens→render→posta); `scheduler.js` agenda.
 - `ai/llm.js`: cérebro DeepSeek (o dono acha caro/pesado; Claude local de reserva) · motor Claude pela ASSINATURA via Claude Code CLI local
-  (`claude -p`, binário mais novo em `%LOCALAPPDATA%\Claude-Data\*\claude-code\*\*\claude.exe`, login `claude auth login`) · Google TTS com até 5 chaves em rodízio.
+  (`claude -p`, binário mais novo em `%LOCALAPPDATA%\Claude-Data\*\claude-code\*\*\claude.exe`, login `claude auth login`) · narração dos vídeos pelo Grok (xAI TTS, `settings.xaiKey`, 28 vozes multilíngues, WAV 24 kHz; Google REMOVIDO a pedido do dono).
 - `ai/writer.js` temas/roteiros/carrosséis (data de hoje, engajamento); `topics.js` banco de temas em LOTE (12 por pesquisa) + histórico anti-repetição.
 - `media/design.js` **motor de design**: a Claude diagrama carrossel em HTML/CSS (vê as referências), Edge headless (puppeteer-core) renderiza 1080x1350; fotos reais da Wikipédia pt/en/de/es + Wikimedia sem repetição; 8 direções de arte em rodízio.
 - `media/motion.js` **motor de vídeo animado** (LIGADO na produção; vídeo longo 16:9 ainda não suportado) (padrão do vídeo de referência do dono): tempos das palavras (Groq Whisper) → Claude cria cenas CSS @keyframes com `animation-delay: calc(var(--s)+Xs)` → camada da Nara (legenda palavra a palavra, chamada final) → render quadro a quadro (`window.__naraSeek(t)`) → ffmpeg. Render: 720x1280 ampliado para 1080x1920, 2 navegadores separados (~250–320 ms/quadro), seguro anti-trava. Capa-pôster (design.coverPoster) no 1º quadro e como capa do Reels.

@@ -14,9 +14,7 @@ const DEFAULT_SETTINGS = {
   anthropicKey: '', // MOTOR: roteiros, carrosséis, temas, análise de estilo
   claudeModel: 'claude-opus-5-5',
   claudeEffort: 'medium', // low | medium | high (mais alto = melhor e mais caro)
-  googleKey: '', // (antiga) chave única do Google — continua valendo
-  googleKeys: ['', '', '', '', ''], // até 5 chaves do Google AI Studio: se uma esgotar, usa a próxima
-  geminiTtsModel: 'gemini-2.5-flash-preview-tts',
+  xaiKey: '', // Grok (xAI): narração dos vídeos
   groqKey: '', // opcional: entender a fala do Atom S3R (grátis)
   pexelsKey: '', // opcional: mais imagens/fotos grátis
   youtubeClientId: '',
@@ -64,8 +62,8 @@ const DEFAULT_PROFILE = () => ({
   videoStyle: '2d', // texto livre (ex.: "2D estilo investigação, traço grosso")
   imageSource: 'mix', // web | ai | mix
   videoPrompt: '', // o "prompt do vídeo" que você já usa hoje
-  voice: 'Kore',
-  voiceStyle: 'Fale em português do Brasil, com ritmo dinâmico e tom de narrador de documentário.',
+  voice: 'eve', // voz do Grok (xAI) que narra os vídeos
+  voiceStyle: '', // (não usado: o Grok não aceita instrução de estilo)
   music: true,
   subtitle: {
     auto: true, // cores, tamanho e posição automáticos (só a fonte é escolhida)
@@ -85,7 +83,7 @@ const DEFAULT_PROFILE = () => ({
   watermark: false, // logo pequena no canto durante o vídeo
   endCardText: 'Siga para mais!',
   referenceImage: '', // arquivo salvo em data/refs
-  styleAnalysis: '', // descrição do estilo gerada pelo Gemini a partir da referência
+  styleAnalysis: '', // descrição do estilo gerada a partir da referência
   // Carrossel / imagem
   carouselSlides: 6,
   carouselPrompt: '',
@@ -120,7 +118,15 @@ function load() {
     settings.deviceToken = crypto.randomBytes(6).toString('hex');
     changed = true;
   }
-  const profiles = (raw.profiles || []).map((p) => deepMerge(DEFAULT_PROFILE(), p));
+  // Google retirado (narração agora é pelo Grok): apaga as chaves antigas
+  for (const k of ['googleKey', 'googleKeys', 'geminiTtsModel']) if (k in settings) { delete settings[k]; changed = true; }
+  const GROK = ['altair', 'ara', 'atlas', 'aurora', 'carina', 'castor', 'celeste', 'cosmo', 'eve', 'helios', 'helix', 'iris', 'kepler', 'leo', 'liora', 'lumen', 'luna', 'lux', 'naksh', 'orion', 'perseus', 'rex', 'rigel', 'sal', 'sirius', 'ursa', 'zagan', 'zenith'];
+  const profiles = (raw.profiles || []).map((p) => {
+    const q = deepMerge(DEFAULT_PROFILE(), p);
+    if (!GROK.includes(String(q.voice || '').toLowerCase())) { q.voice = 'eve'; changed = true; } // voz antiga do Google
+    else q.voice = q.voice.toLowerCase();
+    return q;
+  });
   cache = { settings, profiles };
   if (changed) save();
   return cache;
@@ -141,7 +147,7 @@ function deepMerge(base, extra) {
   return base;
 }
 
-const SECRET_FIELDS = ['deepseekKey', 'anthropicKey', 'groqKey', 'googleKey', 'pexelsKey', 'youtubeClientSecret'];
+const SECRET_FIELDS = ['deepseekKey', 'anthropicKey', 'groqKey', 'xaiKey', 'pexelsKey', 'youtubeClientSecret'];
 function mask(v) {
   if (!v) return '';
   return v.length <= 8 ? '••••' : v.slice(0, 4) + '••••' + v.slice(-4);
@@ -152,7 +158,6 @@ function publicView() {
   const c = load();
   const s = structuredClone(c.settings);
   for (const f of SECRET_FIELDS) s[f] = mask(s[f]);
-  s.googleKeys = (s.googleKeys || []).map(mask);
   if (s.xiaozhi && s.xiaozhi.endpoint) s.xiaozhi.endpoint = s.xiaozhi.endpoint.replace(/token=([^&]{4})[^&]*/, 'token=$1••••');
   delete s.adminToken;
   const profiles = c.profiles.map((p) => {
@@ -179,15 +184,8 @@ function updateSettings(patch) {
     if (patch.xiaozhi.endpoint.includes('••')) delete patch.xiaozhi.endpoint;
     else patch.xiaozhi.endpoint = patch.xiaozhi.endpoint.trim();
   }
-  if (Array.isArray(patch.googleKeys)) patch.googleKeys = patch.googleKeys.map((k) => (String(k || '').trim() === c.settings.adminToken ? '' : k));
   delete patch.adminToken;
-  if (Array.isArray(patch.googleKeys)) {
-    const old = c.settings.googleKeys || [];
-    patch.googleKeys = patch.googleKeys.slice(0, 5).map((k, i) => (String(k || '').includes('••') ? old[i] || '' : String(k || '').trim()));
-    while (patch.googleKeys.length < 5) patch.googleKeys.push('');
-    c.settings.googleKeys = patch.googleKeys;
-    delete patch.googleKeys;
-  }
+  delete patch.googleKeys;
   if (patch.newAdminToken) {
     c.settings.adminToken = String(patch.newAdminToken).trim();
     delete patch.newAdminToken;

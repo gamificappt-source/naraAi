@@ -735,7 +735,7 @@ function dropzone(kind, file, title, hint, contain = true) {
 async function viewPerfil(id) {
   const p = profById(id);
   if (!p) { $('#view').innerHTML = '<div class="empty">Perfil não encontrado. <a href="#/perfis">Voltar</a></div>'; return; }
-  if (!VOICES) VOICES = await api('/api/voices').catch(() => ({ google: [], nara: [] }));
+  if (!VOICES) VOICES = await api('/api/voices').catch(() => ({ narration: [], nara: [] }));
   await loadFonts();
   DRAFT = structuredClone(p);
   const tab = sessionStorage.getItem('ptab') || 'id';
@@ -808,13 +808,10 @@ async function viewPerfil(id) {
     </section>
     <section class="pane" data-p="voz">
       <div class="grid g2">
-        <div class="card" style="grid-column:1/-1"><div class="cardh"><div><h2 class="h2">Voz da narração</h2><p class="muted" style="margin:6px 0 0">Vozes do Google AI Studio (grátis). Clique para escolher e ouça uma amostra.</p></div><span class="chip">Escolhida: <b id="vName" style="color:var(--lime)">${esc(p.voice)}</b></span></div>
-          <div class="voices" id="voices">${(VOICES.google || []).map((v) => `<div class="voice ${v.name === p.voice ? 'on' : ''}" data-v="${esc(v.name)}"><span class="g">${esc(v.gender)}</span><b>${esc(v.name)}</b><small>${esc(v.desc)}</small></div>`).join('')}</div></div>
-        <div class="card" style="grid-column:1/-1"><div class="cardh"><h2 class="h2">Tom da voz</h2></div>
-          <div class="pills" id="tones" style="margin-bottom:14px">${TONES.map(([n, t]) => `<button class="pill ${p.voiceStyle === t ? 'on' : ''}" data-tone="${esc(t)}">${n}</button>`).join('')}</div>
-          ${fld('Como ela deve falar (você pode escrever do seu jeito)', 'voiceStyle', 'textarea')}
+        <div class="card" style="grid-column:1/-1"><div class="cardh"><div><h2 class="h2">Voz da narração</h2><p class="muted" style="margin:6px 0 0">Vozes do Grok (xAI). Todas falam português. Clique para escolher e ouça uma amostra.</p></div><span class="chip">Escolhida: <b id="vName" style="color:var(--lime)">${esc(p.voice)}</b></span></div>
+          <div class="voices" id="voices">${(VOICES.narration || []).map((v) => `<div class="voice ${v.name === p.voice ? 'on' : ''}" data-v="${esc(v.name)}"><span class="g">${esc(v.gender)}</span><b>${esc(v.label || v.name)}</b></div>`).join('')}</div>
           <div class="row" style="margin-top:14px"><input type="text" id="vText" placeholder="Frase para testar (opcional)" style="flex:1;min-width:200px"><button class="btn pri" id="bPrev">${ICON.play} Ouvir amostra</button></div>
-          <small class="muted" style="display:block;margin-top:8px">A amostra usa um pouquinho da cota grátis do Google.</small></div>
+          <small class="muted" style="display:block;margin-top:8px">A amostra custa centavos de crédito do Grok.</small></div>
       </div>
     </section>
     <section class="pane" data-p="car">
@@ -1007,11 +1004,8 @@ function bindProfile(p) {
     $$('#voices .voice').forEach((x) => x.classList.remove('on')); v.classList.add('on');
     DRAFT.voice = v.dataset.v; $('#vName').textContent = v.dataset.v; mark();
   }));
-  $$('#tones .pill').forEach((b) => (b.onclick = () => {
-    const ta = $('[data-f="voiceStyle"]'); ta.value = b.dataset.tone; ta.dispatchEvent(new Event('input', { bubbles: true }));
-  }));
   $('#bPrev').onclick = (e) => busy(e.currentTarget, async () => {
-    const r = await api('/api/voice/preview', { body: { voice: DRAFT.voice, style: DRAFT.voiceStyle, text: $('#vText').value }, raw: true });
+    const r = await api('/api/voice/preview', { body: { voice: DRAFT.voice, text: $('#vText').value }, raw: true });
     const a = new Audio(URL.createObjectURL(await r.blob())); await a.play();
   });
   $$('[data-make]').forEach((b) => (b.onclick = () => {
@@ -1125,7 +1119,7 @@ function viewAgenda() {
 
 /* =================== NARA =================== */
 async function viewNara() {
-  if (!VOICES) VOICES = await api('/api/voices').catch(() => ({ google: [], nara: [] }));
+  if (!VOICES) VOICES = await api('/api/voices').catch(() => ({ narration: [], nara: [] }));
   const n = S.settings.nara;
   SDRAFT = {};
   const addr = (S.system.addresses || [])[0];
@@ -1183,8 +1177,6 @@ function key(label, f, ph, help) {
 async function viewAjustes() {
   SDRAFT = {};
   const s = S.settings;
-  const gstat = await api('/api/google/status').catch(() => ({ keys: [] }));
-  const gk = s.googleKeys || ['', '', '', '', ''];
   await loadFonts();
   $('#view').innerHTML = `
   <div class="head"><div><div class="label">Sistema</div><h1 class="h1">Ajustes<span style="color:var(--lime)">.</span></h1><p>Configure uma vez. A Nara roda sozinha neste PC 24h, mesmo com esta página fechada.</p></div>
@@ -1198,10 +1190,8 @@ async function viewAjustes() {
       <label class="switch"><span><b>Pesquisar atualidades na internet</b><small>Antes de escolher cada tema, a Claude vê o que está em alta.</small></span><input type="checkbox" data-s="webTrends" ${s.webTrends !== false ? 'checked' : ''}></label>
       <label class="field"><span>Capricho da Claude</span><select data-s="claudeEffort">${[['low', 'Rápido'], ['medium', 'Equilibrado'], ['high', 'Caprichado']].map(([k, t]) => `<option value="${k}" ${s.claudeEffort === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     </div></div>
-    <div class="card"><div class="cardh"><div><h2 class="h2">Google AI Studio</h2><p class="muted" style="margin:6px 0 0">Narração dos vídeos. Até 5 chaves: quando uma esgota, passa para a próxima.</p></div></div><div class="fields">
-      ${gk.map((v, i) => { const st = (gstat.keys || []).find((k) => k.key === v); return `<div class="keyrow"><span class="n">${i + 1}</span><input type="text" class="secret" data-gk="${i}" placeholder="${esc(v || 'AIza…')}" autocomplete="off" spellcheck="false" readonly onfocus="this.removeAttribute('readonly')">${v ? `<span class="st ${st && st.exhausted ? 'failed' : 'done'}">${st && st.exhausted ? 'esgotada hoje' : 'ativa'}</span>` : '<span class="st">vazia</span>'}</div>`; }).join('')}
-      ${s.googleKey ? `<small class="muted">Chave antiga também em uso: <code>${esc(s.googleKey)}</code></small>` : ''}
-      <small class="muted">Crie em aistudio.google.com → Get API key. Use contas Google diferentes para ter mais cota grátis.</small>
+    <div class="card"><div class="cardh"><div><h2 class="h2">Grok (xAI)</h2><p class="muted" style="margin:6px 0 0">Narração dos vídeos (as vozes de cada perfil).</p></div></div><div class="fields">
+      ${key('🎙️ Chave do Grok', 'xaiKey', 'xai-…', 'console.x.ai → API Keys. Cobra por uso (centavos por vídeo).')}
     </div></div>
     <div class="card"><div class="cardh"><h2 class="h2">Atom S3R</h2></div><div class="fields">
       ${key('👂 Groq — entender sua voz no Atom (grátis)', 'groqKey', 'gsk_…', 'console.groq.com → API Keys.')}
@@ -1225,11 +1215,6 @@ async function viewAjustes() {
   const lg = $('#logs'); lg.scrollTop = lg.scrollHeight;
   bindSettingsInputs();
   bindFonts();
-  $$('[data-gk]').forEach((el) => el.addEventListener('input', () => {
-    const arr = SDRAFT.googleKeys || [...gk];
-    arr[Number(el.dataset.gk)] = el.value.trim() || gk[Number(el.dataset.gk)];
-    SDRAFT.googleKeys = arr; setDirty(true, saveSettings);
-  }));
   $('#bTest').onclick = (e) => busy(e.currentTarget, async () => {
     if (dirty) await saveSettings();
     $('#testOut').innerHTML = '<div class="card" style="margin-bottom:16px"><div class="muted">Testando… (pode levar uns 20 segundos)</div></div>';

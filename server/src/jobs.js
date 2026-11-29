@@ -109,7 +109,7 @@ async function produceVideo(job, p) {
   if (!scenes.length) throw new Error('Roteiro veio sem cenas');
   const narration = scenes.map((s) => s.text.trim()).join(' ');
 
-  step(job, 'Gerando narração (Google)…');
+  step(job, 'Gerando narração (Grok)…');
   const pcm = await llm.tts(narration, p.voice, p.voiceStyle);
   const audio = path.join(dir, 'narracao.wav');
   fs.writeFileSync(audio, llm.pcmToWav(pcm));

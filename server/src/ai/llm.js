@@ -1,7 +1,7 @@
 // Divisão de papéis:
 //   CÉREBRO  (conversa da Nara: briefing, pedidos)  → DeepSeek   (reserva: Claude)
 //   MOTOR    (temas, roteiros, carrosséis, estilo)  → Claude     (reserva: DeepSeek, só texto)
-//   NARRAÇÃO dos vídeos                             → Google AI Studio (Gemini TTS)
+//   NARRAÇÃO dos vídeos                             → Grok (xAI TTS)
 //   Voz da própria Nara                             → ai/voice.js (grátis)
 const fs = require('fs');
 const os = require('os');
@@ -230,85 +230,80 @@ async function analyzeStyle(imagePath) {
   return extractJSON(txt);
 }
 
-// ---------------- Google: só narração dos vídeos ----------------
-const GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models';
+// ---------------- Grok (xAI): narração dos vídeos ----------------
+const XAI = 'https://api.x.ai/v1';
 
-// As 30 vozes do Gemini TTS (iguais às do AI Studio). Todas falam português.
-const GOOGLE_VOICES = [
-  ['Zephyr', 'Feminina', 'Clara e animada'], ['Puck', 'Masculina', 'Animada'], ['Charon', 'Masculina', 'Informativa, de narrador'],
-  ['Kore', 'Feminina', 'Firme'], ['Fenrir', 'Masculina', 'Empolgada'], ['Leda', 'Feminina', 'Jovem'], ['Orus', 'Masculina', 'Firme'],
-  ['Aoede', 'Feminina', 'Leve'], ['Callirrhoe', 'Feminina', 'Tranquila'], ['Autonoe', 'Feminina', 'Clara'], ['Enceladus', 'Masculina', 'Sussurrada'],
-  ['Iapetus', 'Masculina', 'Clara'], ['Umbriel', 'Masculina', 'Tranquila'], ['Algieba', 'Masculina', 'Suave'], ['Despina', 'Feminina', 'Suave'],
-  ['Erinome', 'Feminina', 'Clara'], ['Algenib', 'Masculina', 'Rouca, grave'], ['Rasalgethi', 'Masculina', 'Informativa'], ['Laomedeia', 'Feminina', 'Animada'],
-  ['Achernar', 'Feminina', 'Macia'], ['Alnilam', 'Masculina', 'Firme'], ['Schedar', 'Masculina', 'Equilibrada'], ['Gacrux', 'Feminina', 'Madura'],
-  ['Pulcherrima', 'Feminina', 'Direta'], ['Achird', 'Masculina', 'Amigável'], ['Zubenelgenubi', 'Masculina', 'Descontraída'], ['Vindemiatrix', 'Feminina', 'Gentil'],
-  ['Sadachbia', 'Masculina', 'Vibrante'], ['Sadaltager', 'Masculina', 'De especialista'], ['Sulafat', 'Feminina', 'Calorosa'],
-].map(([name, gender, desc]) => ({ name, gender, desc }));
+// Vozes do Grok (todas multilíngues: falam português). A lista é atualizada pela API quando há chave.
+let XAI_VOICES = [
+  ['eve', 'Feminina'], ['ara', 'Feminina'], ['aurora', 'Feminina'], ['carina', 'Feminina'], ['celeste', 'Feminina'], ['iris', 'Feminina'],
+  ['liora', 'Feminina'], ['luna', 'Feminina'], ['ursa', 'Feminina'], ['rex', 'Masculina'], ['leo', 'Masculina'], ['sal', 'Masculina'],
+  ['altair', 'Masculina'], ['atlas', 'Masculina'], ['castor', 'Masculina'], ['cosmo', 'Masculina'], ['helios', 'Masculina'], ['helix', 'Masculina'],
+  ['kepler', 'Masculina'], ['lumen', 'Masculina'], ['lux', 'Masculina'], ['naksh', 'Masculina'], ['orion', 'Masculina'], ['perseus', 'Masculina'],
+  ['rigel', 'Masculina'], ['sirius', 'Masculina'], ['zagan', 'Masculina'], ['zenith', 'Masculina'],
+].map(([id, gender]) => ({ name: id, label: id[0].toUpperCase() + id.slice(1), gender, desc: '' }));
+const DEFAULT_VOICE = 'eve';
 
-/** Lista de chaves do Google (até 5) + a antiga "googleKey" */
-function googleKeys() {
-  const s = config.load().settings;
-  const list = [...(Array.isArray(s.googleKeys) ? s.googleKeys : []), s.googleKey].map((k) => String(k || '').trim()).filter(Boolean);
-  return [...new Set(list)];
-}
-// chaves que esgotaram hoje: {chave: data} — a cota grátis do Google zera todo dia
-const exhausted = {};
-let googleIdx = 0;
-function todayKey() { return new Date().toISOString().slice(0, 10); }
-function keyStatus() {
-  const t = todayKey();
-  return googleKeys().map((k, i) => ({ n: i + 1, key: k.slice(0, 4) + '••••' + k.slice(-4), exhausted: exhausted[k] === t }));
+function xaiKey() {
+  return String(config.load().settings.xaiKey || '').trim();
 }
 
-/** Texto → PCM 16-bit 24kHz mono (Gemini TTS). Se uma chave esgotar, passa para a próxima, em rodízio. */
-async function tts(text, voice = 'Kore', styleInstruction = '') {
-  const s = config.load().settings;
-  const keys = googleKeys();
-  if (!keys.length) throw new Error('Nenhuma chave do Google AI Studio configurada (usada para narrar os vídeos)');
-  const pcms = [];
-  for (const chunk of splitText(text, 3500)) {
-    let lastErr = null;
-    let done = false;
-    for (let tries = 0; tries < keys.length * 2 && !done; tries++) {
-      const t = todayKey();
-      // procura a próxima chave que ainda tem cota hoje
-      let k = null;
-      for (let i = 0; i < keys.length; i++) {
-        const cand = keys[(googleIdx + i) % keys.length];
-        if (exhausted[cand] !== t) { k = cand; googleIdx = (googleIdx + i) % keys.length; break; }
+let voicesAt = 0;
+async function voices() {
+  const k = xaiKey();
+  if (k && Date.now() - voicesAt > 6 * 3600e3) {
+    voicesAt = Date.now();
+    try {
+      const r = await fetch(`${XAI}/tts/voices`, { headers: { Authorization: 'Bearer ' + k } });
+      const d = await r.json();
+      if (Array.isArray(d.voices) && d.voices.length) {
+        XAI_VOICES = d.voices
+          .map((v) => ({ name: v.voice_id, label: v.name || v.voice_id, gender: /^f/i.test(v.gender || '') ? 'Feminina' : 'Masculina', desc: '' }))
+          .sort((x, y) => (x.gender === y.gender ? x.name.localeCompare(y.name) : x.gender === 'Feminina' ? -1 : 1));
       }
-      if (!k) break;
-      const res = await fetchRetry(`${GEMINI}/${s.geminiTtsModel}:generateContent`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': k },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: styleInstruction ? `${styleInstruction}\n\n${chunk}` : chunk }] }],
-          generationConfig: {
-            responseModalities: ['AUDIO'],
-            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice || 'Kore' } } },
-          },
-        }),
-      }, { timeoutMs: 300000, tries: 2, retryOn: [500, 502, 503, 504] });
-      const data = await res.json().catch(() => ({}));
-      if (res.status === 429 || res.status === 403 || (res.status === 400 && /API key|API_KEY/i.test(JSON.stringify(data)))) {
-        const n = keys.indexOf(k) + 1;
-        const perMinute = res.status === 429 && /PerMinute|per minute/i.test(JSON.stringify(data));
-        logger.warn(`Google chave ${n}: ${perMinute ? 'limite por minuto' : 'sem cota/ inválida'} — tentando a próxima`);
-        if (!perMinute) exhausted[k] = t;
-        googleIdx = (googleIdx + 1) % keys.length;
-        lastErr = new Error(`Google TTS ${res.status} na chave ${n}`);
-        if (perMinute && keys.length === 1) await new Promise((r) => setTimeout(r, 30000));
-        continue;
-      }
-      if (!res.ok) throw new Error(`Google TTS ${res.status}: ${JSON.stringify(data).slice(0, 300)}`);
-      const part = data.candidates?.[0]?.content?.parts?.find((p) => p.inlineData);
-      if (!part) throw new Error('Google TTS não devolveu áudio');
-      pcms.push(Buffer.from(part.inlineData.data, 'base64'));
-      done = true;
+    } catch (e) {
+      logger.warn('Vozes do Grok: ' + e.message);
     }
-    if (!done) throw new Error('Todas as chaves do Google esgotaram a cota de hoje (429). ' + (lastErr ? lastErr.message : ''));
+  }
+  return XAI_VOICES;
+}
+function validVoice(v) {
+  v = String(v || '').toLowerCase();
+  return XAI_VOICES.some((x) => x.name === v) ? v : DEFAULT_VOICE;
+}
+
+/** Texto → PCM 16-bit 24kHz mono (Grok TTS). */
+async function tts(text, voice = DEFAULT_VOICE, _style = '') {
+  const k = xaiKey();
+  if (!k) throw new Error('Chave do Grok (xAI) não configurada — cole em Ajustes (usada para narrar os vídeos)');
+  const pcms = [];
+  for (const chunk of splitText(text, 3000)) {
+    const res = await fetchRetry(`${XAI}/tts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + k },
+      body: JSON.stringify({ text: chunk, voice_id: validVoice(voice), language: 'pt-BR', output_format: { codec: 'wav', sample_rate: 24000 } }),
+    }, { timeoutMs: 300000, tries: 3, retryOn: [429, 500, 502, 503, 504] });
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (!res.ok) {
+      const msg = buf.toString().slice(0, 300);
+      if (res.status === 401 || res.status === 403) throw new Error('Chave do Grok inválida ou sem crédito (' + res.status + '): ' + msg);
+      throw new Error(`Grok TTS ${res.status}: ${msg}`);
+    }
+    pcms.push(wavToPcm(buf));
   }
   return Buffer.concat(pcms);
+}
+
+/** tira o cabeçalho do WAV e devolve só o áudio (PCM) */
+function wavToPcm(buf) {
+  if (buf.slice(0, 4).toString() !== 'RIFF') throw new Error('Grok TTS não devolveu áudio WAV');
+  let i = 12;
+  while (i + 8 <= buf.length) {
+    const id = buf.slice(i, i + 4).toString();
+    const size = buf.readUInt32LE(i + 4);
+    if (id === 'data') return buf.slice(i + 8, size && i + 8 + size <= buf.length ? i + 8 + size : buf.length);
+    i += 8 + size + (size % 2);
+  }
+  throw new Error('Grok TTS: áudio sem dados');
 }
 
 function pcmToWav(pcm, sampleRate = 24000, channels = 1) {
@@ -343,4 +338,4 @@ function splitText(text, max) {
   return out;
 }
 
-module.exports = { GOOGLE_VOICES, googleKeys, keyStatus, brain, engineJSON, claudeAsk, claudeAvailable, claudeLocalPath, deepseekChat, analyzeStyle, tts, pcmToWav, splitText, claudeErrorMessage };
+module.exports = { voices, validVoice, xaiKey, DEFAULT_VOICE, brain, engineJSON, claudeAsk, claudeAvailable, claudeLocalPath, deepseekChat, analyzeStyle, tts, pcmToWav, splitText, claudeErrorMessage };
