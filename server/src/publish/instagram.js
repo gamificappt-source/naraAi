@@ -12,16 +12,47 @@ const FB_API = 'https://graph.facebook.com/v22.0';
 const isFbToken = (p) => /^EAA/.test(String(p.instagram.accessToken || '').trim());
 const apiBase = (p) => (isFbToken(p) ? FB_API : IG_API);
 
-/** O Instagram exige imagens em um link público. Subimos temporariamente (24h) no litterbox.catbox.moe */
+/** O Instagram exige imagens/vídeos em um link público. Subimos temporariamente em um destes sites
+ *  (se um estiver fora do ar, tenta o próximo): litterbox (24h, até 1 GB) → uguu.se (3h, até 128 MB) → catbox.moe (até 200 MB). */
+const HOSTS = [
+  { name: 'litterbox', max: 1000e6, up: async (file, blob) => {
+    const fd = new FormData(); fd.append('reqtype', 'fileupload'); fd.append('time', '24h'); fd.append('fileToUpload', blob, path.basename(file));
+    const res = await fetchRetry('https://litterbox.catbox.moe/resources/internals/api.php', { method: 'POST', body: fd }, { timeoutMs: 10 * 60000, tries: 2 });
+    const txt = (await res.text()).trim();
+    if (!res.ok || !/^https?:\/\//.test(txt)) throw new Error(`${res.status} ${txt.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 80)}`);
+    return txt;
+  } },
+  { name: 'uguu', max: 128e6, up: async (file, blob) => {
+    const fd = new FormData(); fd.append('files[]', blob, path.basename(file));
+    const res = await fetchRetry('https://uguu.se/upload', { method: 'POST', body: fd }, { timeoutMs: 10 * 60000, tries: 2 });
+    const d = await res.json().catch(() => ({}));
+    const url = d.files && d.files[0] && d.files[0].url;
+    if (!res.ok || !/^https?:\/\//.test(url || '')) throw new Error(`${res.status} ${JSON.stringify(d).slice(0, 80)}`);
+    return url;
+  } },
+  { name: 'catbox', max: 200e6, up: async (file, blob) => {
+    const fd = new FormData(); fd.append('reqtype', 'fileupload'); fd.append('fileToUpload', blob, path.basename(file));
+    const res = await fetchRetry('https://catbox.moe/user/api.php', { method: 'POST', body: fd }, { timeoutMs: 10 * 60000, tries: 2 });
+    const txt = (await res.text()).trim();
+    if (!res.ok || !/^https?:\/\//.test(txt)) throw new Error(`${res.status} ${txt.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 80)}`);
+    return txt;
+  } },
+];
+
 async function publicUrl(file) {
-  const fd = new FormData();
-  fd.append('reqtype', 'fileupload');
-  fd.append('time', '24h');
-  fd.append('fileToUpload', new Blob([fs.readFileSync(file)]), path.basename(file));
-  const res = await fetchRetry('https://litterbox.catbox.moe/resources/internals/api.php', { method: 'POST', body: fd }, { timeoutMs: 10 * 60000 });
-  const txt = (await res.text()).trim();
-  if (!res.ok || !/^https?:\/\//.test(txt)) throw new Error('Falha ao hospedar arquivo temporário: ' + txt.slice(0, 200));
-  return txt;
+  const size = fs.statSync(file).size;
+  const errs = [];
+  for (const h of HOSTS) {
+    if (size > h.max) continue;
+    try {
+      const url = await h.up(file, new Blob([fs.readFileSync(file)]));
+      if (errs.length) logger.warn(`Hospedagem: usei ${h.name} (${errs.join('; ')})`);
+      return url;
+    } catch (e) {
+      errs.push(`${h.name}: ${e.message}`);
+    }
+  }
+  throw new Error('Falha ao hospedar arquivo temporário (todos os sites fora do ar): ' + errs.join(' | ').slice(0, 300));
 }
 
 async function api(p, method, endpoint, params = {}, base = null) {
