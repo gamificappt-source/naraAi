@@ -51,7 +51,7 @@ Ele quer qualidade profissional (design de agência) e economia de tokens da ass
 - Funcionando: Instagram (Reels + carrossel), motor de design e de vídeo animado, xiaozhi conectado (MCP), página com senha.
 - Próximos, nesta ordem: página de privacidade/termos → publicar app do Google (YouTube) → TikTok.
 - Sugestão em aberto: vídeos de 45–60 s gastam bem menos da assinatura que 170 s.
-- Acesso de outro computador (MacBook): o roteador isola o Wi‑Fi, então usar Tailscale (PC + Mac na mesma conta) → http://<IP Tailscale do PC>:8080.
+- Acesso de outro computador (MacBook): o dono usa AnyDesk/TeamViewer para controlar o PC (não quer Tailscale) → abre http://localhost:8080 no próprio PC.
 - O dono vazou uma chave Groq no chat: recomendar trocar.
 
 ## Cuidados
