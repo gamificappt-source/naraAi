@@ -76,6 +76,15 @@ function daily(name, timeFn, fn, maxLateMin = 1440) {
 async function tick() {
   const c = config.load();
   const now = nowInTz(c.settings.timezone);
+  // perfil pausado com data para voltar: religa sozinho quando a data chega
+  for (const p of c.profiles) {
+    if (!p.enabled && p.pausedUntil && now.date >= p.pausedUntil) {
+      p.enabled = true;
+      p.pausedUntil = '';
+      config.save();
+      logger.info(`Perfil ${p.name} voltou da pausa`);
+    }
+  }
   if (!c.settings.paused) {
     for (const p of c.profiles) {
       if (!p.enabled) continue;

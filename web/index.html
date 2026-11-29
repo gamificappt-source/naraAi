@@ -627,7 +627,7 @@ function coverCard(p) {
   return `<a class="cover" href="#/perfil/${esc(p.id)}">
     ${p.coverImage ? `<img class="bg" src="${refUrl(p.coverImage)}" alt="">` : `<div class="ph">${esc((p.name || '?')[0].toUpperCase())}</div>`}
     <div class="shade"></div>
-    <div class="badges"><span class="row" style="gap:5px">${p.enabled ? '' : '<span class="mini off">Pausado</span>'}<span class="mini ${yt ? 'ok' : 'off'}">${ICON.yt.replace('<svg', '<svg width="12" height="12"')} YT</span><span class="mini ${ig ? 'ok' : 'off'}">${ICON.ig.replace('<svg', '<svg width="12" height="12"')} IG</span></span>${p.logoImage ? `<img class="lg" src="${refUrl(p.logoImage)}" alt="">` : ''}</div>
+    <div class="badges"><span class="row" style="gap:5px">${p.enabled ? '' : `<span class="mini off">Pausado${p.pausedUntil ? ' até ' + new Date(p.pausedUntil + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : ''}</span>`}<span class="mini ${yt ? 'ok' : 'off'}">${ICON.yt.replace('<svg', '<svg width="12" height="12"')} YT</span><span class="mini ${ig ? 'ok' : 'off'}">${ICON.ig.replace('<svg', '<svg width="12" height="12"')} IG</span></span>${p.logoImage ? `<img class="lg" src="${refUrl(p.logoImage)}" alt="">` : ''}</div>
     <div class="info"><span class="tag">${esc(p.videoFormat === 'long' ? 'Vídeo longo' : 'Shorts / Reels')}</span><div class="nm">${esc(p.name)}</div><div class="sub">${esc(p.niche || 'Sem nicho definido')}</div>
       <div class="stats"><span><b>${nf((f.yt || 0) + (f.ig || 0))}</b> seg.</span><span class="${g == null ? 'muted' : g >= 0 ? 'up' : 'down'}"><b>${pct(g)}</b> 7d</span><span><b>${p.videosPerDay}</b> víd/dia</span></div>
       </div>
@@ -753,6 +753,7 @@ async function viewPerfil(id) {
       <div class="row">
         <button class="btn pri" data-make="video">${ICON.film} Produzir vídeo agora</button>
         <button class="btn white" data-make="carousel">${ICON.layers} Carrossel agora</button>
+        <button class="btn ${p.enabled ? '' : 'pri'}" id="bPauseProf" title="Pausar ou retomar só este perfil">${p.enabled ? '❚❚ Pausar perfil' : `▶ Retomar perfil${p.pausedUntil ? ' (volta ' + new Date(p.pausedUntil + 'T12:00:00').toLocaleDateString('pt-BR') + ')' : ''}`}</button>
         <button class="icdel" id="bDelProf" title="Excluir perfil" aria-label="Excluir perfil">${ICON.trash}</button>
       </div>
     </div>
@@ -1026,6 +1027,23 @@ function bindProfile(p) {
     });
   }));
   $('#bDelProf').onclick = async () => { if (await deleteProfile(p.id)) location.hash = '#/perfis'; };
+  // pausar/retomar só este perfil (a Nara e os outros perfis continuam)
+  $('#bPauseProf').onclick = async () => {
+    if (!p.enabled) {
+      await api('/api/profiles', { body: { id: p.id, enabled: true, pausedUntil: '' } });
+      toast(`${p.name} voltou a produzir`); await refresh(); viewPerfil(p.id); return;
+    }
+    modal(`<div class="label">${esc(p.name)}</div><h2 class="h2" style="margin:6px 0 12px">Pausar este perfil</h2>
+      <p class="muted" style="margin:0 0 14px">Só este perfil para de produzir e postar. A Nara e os outros perfis continuam normalmente.</p>
+      <label class="field"><span>Voltar sozinho em (opcional)</span><input type="date" id="pauseUntil" min="${new Date().toISOString().slice(0, 10)}"><small>Vazio = fica pausado até você clicar em Retomar.</small></label>
+      <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="pauseGo">Pausar perfil</button></div>`);
+    $('#pauseGo').onclick = async () => {
+      const until = $('#pauseUntil').value || '';
+      await api('/api/profiles', { body: { id: p.id, enabled: false, pausedUntil: until } });
+      closeModal(); toast(until ? `${p.name} pausado até ${new Date(until + 'T12:00:00').toLocaleDateString('pt-BR')}` : `${p.name} pausado`);
+      await refresh(); viewPerfil(p.id);
+    };
+  };
   $('#bYt').onclick = (e) => busy(e.currentTarget, async () => {
     if (dirty) await saveProfile();
     if (!S.settings.youtubeClientId) throw new Error('Primeiro cole o Client ID e o Client Secret do YouTube em Ajustes.');

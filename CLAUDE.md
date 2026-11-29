@@ -39,6 +39,21 @@ Ele quer qualidade profissional (design de agência) e economia de tokens da ass
 - Fotos de notícias liberadas; crédito SÓ na legenda do post ("Fotos: g1, UOL."), nunca escrito na foto.
 - Legenda do vídeo sincronizada palavra a palavra, palavra atual na cor de destaque; nenhuma tela preta.
 
+- Carrossel: títulos grandes + texto em fonte editorial (Source Serif 4/Newsreader/Libre Franklin), mistura de normal e **negrito**,
+  história FECHADA (penúltimo slide = desfecho, último = só chamada; nunca pergunta sem resposta), layout variado entre slides.
+- Fotos de ator/documentário/série SÃO permitidas (o dono pediu para retirar esse filtro).
+
+## Pausas
+- Pausa geral: Ajustes (settings.paused). Pausa de UM perfil: botão "Pausar perfil" na página do perfil → `enabled:false` +
+  `pausedUntil` (AAAA-MM-DD opcional); o scheduler religa sozinho quando a data chega.
+
+## Estado atual / pendências (atualizar sempre)
+- Funcionando: Instagram (Reels + carrossel), motor de design e de vídeo animado, xiaozhi conectado (MCP), página com senha.
+- Próximos, nesta ordem: página de privacidade/termos → publicar app do Google (YouTube) → TikTok.
+- Sugestão em aberto: vídeos de 45–60 s gastam bem menos da assinatura que 170 s.
+- Acesso de outro computador (MacBook): o roteador isola o Wi‑Fi, então usar Tailscale (PC + Mac na mesma conta) → http://<IP Tailscale do PC>:8080.
+- O dono vazou uma chave Groq no chat: recomendar trocar.
+
 ## Cuidados
 - Bash do Claude Code colapsa `\\` em heredoc: para editar arquivos com barras invertidas use Write/Edit ou script Python salvo em arquivo.
 - O navegador Edge autopreenche a senha da página nos campos de chave — o servidor recusa chave igual ao adminToken.

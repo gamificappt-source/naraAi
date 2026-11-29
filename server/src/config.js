@@ -98,6 +98,7 @@ const DEFAULT_PROFILE = () => ({
   hashtags: '',
   autoPost: true, // false = fica aguardando sua aprovação na página
   days: [0, 1, 2, 3, 4, 5, 6], // dias da semana em que posta (0 = domingo)
+  pausedUntil: '', // perfil pausado volta sozinho nesta data (AAAA-MM-DD); vazio = até retomar à mão
   learnFromResults: true, // segue os assuntos que dão mais engajamento
   youtube: { enabled: false, privacy: 'public', categoryId: '24', madeForKids: false, rules: '', refreshToken: '', channelTitle: '', channelId: '' },
   instagram: { enabled: false, reels: true, carousels: true, images: true, shareToFeed: true, rules: '', userId: '', accessToken: '', username: '', tokenRefreshedAt: '' },
