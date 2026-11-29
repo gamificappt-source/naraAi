@@ -15,7 +15,7 @@ Ele quer qualidade profissional (design de agência) e economia de tokens da ass
 ## Arquitetura (server/src)
 - `index.js` rotas; `config.js` settings/perfis; `jobs.js` fila (tema→roteiro→voz→imagens→render→posta); `scheduler.js` agenda.
 - `ai/llm.js`: cérebro DeepSeek (o dono acha caro/pesado; Claude local de reserva) · motor Claude pela ASSINATURA via Claude Code CLI local
-  (`claude -p`, binário mais novo em `%LOCALAPPDATA%\Claude-Data\*\claude-code\*\*\claude.exe`, login `claude auth login`) · narração dos vídeos pelo Grok (xAI TTS, `settings.xaiKey`, 28 vozes multilíngues, WAV 24 kHz; Google REMOVIDO a pedido do dono).
+  (`claude -p`, binário mais novo em `%LOCALAPPDATA%\Claude-Data\*\claude-code\*\*\claude.exe`, login `claude auth login`) · narração dos vídeos pelo Fish Audio (`settings.fishKey`, modelo s2.1-pro com reserva s2.1-pro-free; s1 morre em 31/12/2026). Vozes = catálogo pt do Fish filtrado (só narrador/locutor genérico; fora imitações de pessoas reais e personagens), cache `dataish-vozes.json`; perfil guarda o ID (32 hex). Google e Grok REMOVIDOS a pedido do dono.
 - Modelos: escrita (engineJSON: temas, roteiros, textos) = `claudeWriterModel` (Sonnet, economia pedida pelo dono); design (claudeAsk direto: carrossel, capa, cenas) = `claudeModel` (Opus). Gasto de cada chamada em `dataaude-uso.jsonl`.
 - `ai/writer.js` temas/roteiros/carrosséis (data de hoje, engajamento); `topics.js` banco de temas em LOTE (12 por pesquisa) + histórico anti-repetição.
 - `media/design.js` **motor de design**: a Claude diagrama carrossel em HTML/CSS (vê as referências), Edge headless (puppeteer-core) renderiza 1080x1350; fotos reais da Wikipédia pt/en/de/es + Wikimedia sem repetição; 8 direções de arte em rodízio.

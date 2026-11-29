@@ -317,7 +317,7 @@ async function command(text) {
         '- {"type":"update_profile","profile":"...","fields":{"campo":"valor"}}  (mudar qualquer configuração do perfil)\n' +
         '- {"type":"create_profile","name":"...","fields":{...}}\n' +
         `  Campos possíveis: ${Object.keys(EDITABLE).join(', ')}. videoSeconds em segundos (ex.: 3 minutos = 180). ` +
-        'days = dias da semana [0=domingo..6=sábado]. voice = uma voz do Grok, em minúsculas (femininas: eve, ara, aurora, carina, celeste, iris, liora, luna, ursa; masculinas: rex, leo, sal, atlas, orion, sirius...). ' +
+        'days = dias da semana [0=domingo..6=sábado]. voice = nome de uma voz do Fish Audio da lista da página (ex.: Narrador de Historias e Ciências, NARRAÇÃO VOZ GROSSA, Narração Contos de Terror, Voz Profissional Clara) ou o ID dela. ' +
         'Para mudar o prompt, mande o texto completo novo.\n' +
         '- {"type":"refresh_stats"}\n' +
         '- {"type":"briefing"}\n' +

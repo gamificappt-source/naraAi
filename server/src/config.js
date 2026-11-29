@@ -15,7 +15,8 @@ const DEFAULT_SETTINGS = {
   claudeModel: 'claude-opus-5-5', // design: carrossel, capa e cenas animadas
   claudeWriterModel: 'claude-sonnet-5-5', // escrita: temas, roteiros e textos (mais econômico)
   claudeEffort: 'medium', // low | medium | high (mais alto = melhor e mais caro)
-  xaiKey: '', // Grok (xAI): narração dos vídeos
+  fishKey: '', // Fish Audio: narração dos vídeos
+  fishModel: 's2.1-pro', // s1 será desligado em 31/12/2026
   groqKey: '', // opcional: entender a fala do Atom S3R (grátis)
   pexelsKey: '', // opcional: mais imagens/fotos grátis
   youtubeClientId: '',
@@ -63,8 +64,8 @@ const DEFAULT_PROFILE = () => ({
   videoStyle: '2d', // texto livre (ex.: "2D estilo investigação, traço grosso")
   imageSource: 'mix', // web | ai | mix
   videoPrompt: '', // o "prompt do vídeo" que você já usa hoje
-  voice: 'eve', // voz do Grok (xAI) que narra os vídeos
-  voiceStyle: '', // (não usado: o Grok não aceita instrução de estilo)
+  voice: '0ba1afd27db44eb2b4cb27fd331b93aa', // ID da voz do Fish Audio que narra os vídeos
+  voiceStyle: '', // (não usado)
   music: true,
   subtitle: {
     auto: true, // cores, tamanho e posição automáticos (só a fonte é escolhida)
@@ -119,13 +120,11 @@ function load() {
     settings.deviceToken = crypto.randomBytes(6).toString('hex');
     changed = true;
   }
-  // Google retirado (narração agora é pelo Grok): apaga as chaves antigas
-  for (const k of ['googleKey', 'googleKeys', 'geminiTtsModel']) if (k in settings) { delete settings[k]; changed = true; }
-  const GROK = ['altair', 'ara', 'atlas', 'aurora', 'carina', 'castor', 'celeste', 'cosmo', 'eve', 'helios', 'helix', 'iris', 'kepler', 'leo', 'liora', 'lumen', 'luna', 'lux', 'naksh', 'orion', 'perseus', 'rex', 'rigel', 'sal', 'sirius', 'ursa', 'zagan', 'zenith'];
+  // Google e Grok retirados (narração agora é pelo Fish Audio): apaga as chaves antigas
+  for (const k of ['googleKey', 'googleKeys', 'geminiTtsModel', 'xaiKey']) if (k in settings) { delete settings[k]; changed = true; }
   const profiles = (raw.profiles || []).map((p) => {
     const q = deepMerge(DEFAULT_PROFILE(), p);
-    if (!GROK.includes(String(q.voice || '').toLowerCase())) { q.voice = 'eve'; changed = true; } // voz antiga do Google
-    else q.voice = q.voice.toLowerCase();
+    if (!/^[0-9a-f]{32}$/i.test(String(q.voice || ''))) { q.voice = '0ba1afd27db44eb2b4cb27fd331b93aa'; changed = true; } // voz antiga (Google/Grok)
     return q;
   });
   cache = { settings, profiles };
@@ -148,7 +147,7 @@ function deepMerge(base, extra) {
   return base;
 }
 
-const SECRET_FIELDS = ['deepseekKey', 'anthropicKey', 'groqKey', 'xaiKey', 'pexelsKey', 'youtubeClientSecret'];
+const SECRET_FIELDS = ['deepseekKey', 'anthropicKey', 'groqKey', 'fishKey', 'pexelsKey', 'youtubeClientSecret'];
 function mask(v) {
   if (!v) return '';
   return v.length <= 8 ? '••••' : v.slice(0, 4) + '••••' + v.slice(-4);

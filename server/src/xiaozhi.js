@@ -89,7 +89,7 @@ const TOOLS = [
     name: 'nara_mudar_configuracao',
     description:
       'Muda uma configuração de um perfil. Campos: niche (nicho), audience (público), tone (tom), videoPrompt (prompt padrão do vídeo), carouselPrompt, ' +
-      'videoSeconds (duração em segundos), videosPerDay, carouselsPerDay, imagesPerDay, voice (voz do Grok: eve, ara, luna, rex, leo, sal...), ' +
+      'videoSeconds (duração em segundos), videosPerDay, carouselsPerDay, imagesPerDay, voice (nome da voz do Fish Audio, ex.: Narrador de Historias e Ciências, NARRAÇÃO VOZ GROSSA, Voz Profissional Clara), ' +
       'voiceStyle (tom da voz), windowStart/windowEnd (horário HH:MM), autoPost (postar sozinha true/false), enabled, hashtags, endCardText.',
     inputSchema: { type: 'object', properties: { perfil: PERFIL, campo: P('Nome do campo (ex.: videosPerDay)'), valor: P('Novo valor') }, required: ['perfil', 'campo', 'valor'] },
     run: (a) => nara.execute({ type: 'update_profile', profile: a.perfil, fields: { [a.campo]: a.valor } }),

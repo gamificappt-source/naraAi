@@ -334,6 +334,7 @@ const store = {
 let TOKEN = store.get('naraToken');
 let S = null;          // estado vindo do servidor
 let VOICES = null;     // vozes
+function voiceLabel(id) { const v = ((VOICES && VOICES.narration) || []).find((x) => x.name === id); return v ? v.label : id ? 'Voz própria (' + String(id).slice(0, 6) + '…)' : '—'; }
 let DRAFT = null;      // rascunho do perfil aberto
 let SDRAFT = {};       // alterações de ajustes
 let dirty = false;
@@ -808,10 +809,12 @@ async function viewPerfil(id) {
     </section>
     <section class="pane" data-p="voz">
       <div class="grid g2">
-        <div class="card" style="grid-column:1/-1"><div class="cardh"><div><h2 class="h2">Voz da narração</h2><p class="muted" style="margin:6px 0 0">Vozes do Grok (xAI). Todas falam português. Clique para escolher e ouça uma amostra.</p></div><span class="chip">Escolhida: <b id="vName" style="color:var(--lime)">${esc(p.voice)}</b></span></div>
-          <div class="voices" id="voices">${(VOICES.narration || []).map((v) => `<div class="voice ${v.name === p.voice ? 'on' : ''}" data-v="${esc(v.name)}"><span class="g">${esc(v.gender)}</span><b>${esc(v.label || v.name)}</b></div>`).join('')}</div>
-          <div class="row" style="margin-top:14px"><input type="text" id="vText" placeholder="Frase para testar (opcional)" style="flex:1;min-width:200px"><button class="btn pri" id="bPrev">${ICON.play} Ouvir amostra</button></div>
-          <small class="muted" style="display:block;margin-top:8px">A amostra custa centavos de crédito do Grok.</small></div>
+        <div class="card" style="grid-column:1/-1"><div class="cardh"><div><h2 class="h2">Voz da narração</h2><p class="muted" style="margin:6px 0 0">Vozes do Fish Audio em português (só narradores e locutores; imitações de pessoas reais e personagens ficam de fora). Toque em ▶ para ouvir a amostra (grátis) e no cartão para escolher.</p></div><span class="chip">Escolhida: <b id="vName" style="color:var(--lime)">${esc(voiceLabel(p.voice))}</b></span></div>
+          <div class="row" style="margin-bottom:12px;gap:8px"><input type="text" id="vSearch" placeholder="Buscar voz (ex.: terror, grave, mulher)" style="flex:1;min-width:180px"><div class="pills" id="vGender"><button class="pill on" data-g="">Todas</button><button class="pill" data-g="Feminina">Femininas</button><button class="pill" data-g="Masculina">Masculinas</button></div></div>
+          <div class="voices" id="voices" style="max-height:460px;overflow:auto">${(VOICES.narration || []).map((v) => `<div class="voice ${v.name === p.voice ? 'on' : ''}" data-v="${esc(v.name)}" data-g="${esc(v.gender)}" data-s="${esc((v.label + ' ' + v.desc).toLowerCase())}"><span class="g">${esc(v.gender)}</span><b>${esc(v.label)}</b><small>${esc(v.desc || '')}</small>${v.sample ? `<button class="btn sm ghost vplay" data-src="${esc(v.sample)}" title="Ouvir amostra" style="margin-top:6px">▶ Amostra</button>` : ''}</div>`).join('') || '<div class="muted">Cole a chave do Fish Audio em Ajustes para ver as vozes.</div>'}</div>
+          <label class="field" style="margin-top:14px"><span>Ou use outra voz do Fish (cole o ID, as 32 letras do link da voz em fish.audio)</span><input type="text" id="vCustom" placeholder="ex.: 0ba1afd27db44eb2b4cb27fd331b93aa" value="${(VOICES.narration || []).some((v) => v.name === p.voice) ? '' : esc(p.voice)}"></label>
+          <div class="row" style="margin-top:14px"><input type="text" id="vText" placeholder="Frase para testar com a voz escolhida (opcional)" style="flex:1;min-width:200px"><button class="btn pri" id="bPrev">${ICON.play} Testar com o meu texto</button></div>
+          <small class="muted" style="display:block;margin-top:8px">O teste com o seu texto custa centavos de crédito do Fish. As amostras ▶ são grátis.</small></div>
       </div>
     </section>
     <section class="pane" data-p="car">
@@ -1000,10 +1003,28 @@ function bindProfile(p) {
     b.classList.toggle('on');
     DRAFT.days = $$('#days button.on').map((x) => Number(x.dataset.d)); mark();
   }));
-  $$('#voices .voice').forEach((v) => (v.onclick = () => {
+  $$('#voices .voice').forEach((v) => (v.onclick = (e) => {
+    if (e.target.closest('.vplay')) return;
     $$('#voices .voice').forEach((x) => x.classList.remove('on')); v.classList.add('on');
-    DRAFT.voice = v.dataset.v; $('#vName').textContent = v.dataset.v; mark();
+    DRAFT.voice = v.dataset.v; $('#vName').textContent = voiceLabel(v.dataset.v); $('#vCustom').value = ''; mark();
   }));
+  let vAudio = null, vSrc = '';
+  $$('#voices .vplay').forEach((b) => (b.onclick = () => {
+    if (vAudio) { vAudio.pause(); vAudio = null; if (vSrc === b.dataset.src) { vSrc = ''; return; } }
+    vSrc = b.dataset.src; vAudio = new Audio(vSrc); vAudio.play().catch(() => toast('Não consegui tocar a amostra', true));
+  }));
+  const vFilter = () => {
+    const q = $('#vSearch').value.trim().toLowerCase(); const g = ($('#vGender .pill.on') || {}).dataset?.g || '';
+    $$('#voices .voice').forEach((v) => (v.style.display = (!q || v.dataset.s.includes(q)) && (!g || v.dataset.g === g) ? '' : 'none'));
+  };
+  $('#vSearch').oninput = vFilter;
+  $$('#vGender .pill').forEach((b) => (b.onclick = () => { $$('#vGender .pill').forEach((x) => x.classList.remove('on')); b.classList.add('on'); vFilter(); }));
+  $('#vCustom').oninput = () => {
+    const id = $('#vCustom').value.trim().match(/[0-9a-f]{32}/i);
+    if (!id) return;
+    $$('#voices .voice').forEach((x) => x.classList.remove('on'));
+    DRAFT.voice = id[0].toLowerCase(); $('#vName').textContent = voiceLabel(DRAFT.voice); mark();
+  };
   $('#bPrev').onclick = (e) => busy(e.currentTarget, async () => {
     const r = await api('/api/voice/preview', { body: { voice: DRAFT.voice, text: $('#vText').value }, raw: true });
     const a = new Audio(URL.createObjectURL(await r.blob())); await a.play();
@@ -1190,8 +1211,8 @@ async function viewAjustes() {
       <label class="switch"><span><b>Pesquisar atualidades na internet</b><small>Antes de escolher cada tema, a Claude vê o que está em alta.</small></span><input type="checkbox" data-s="webTrends" ${s.webTrends !== false ? 'checked' : ''}></label>
       <label class="field"><span>Capricho da Claude</span><select data-s="claudeEffort">${[['low', 'Rápido'], ['medium', 'Equilibrado'], ['high', 'Caprichado']].map(([k, t]) => `<option value="${k}" ${s.claudeEffort === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     </div></div>
-    <div class="card"><div class="cardh"><div><h2 class="h2">Grok (xAI)</h2><p class="muted" style="margin:6px 0 0">Narração dos vídeos (as vozes de cada perfil).</p></div></div><div class="fields">
-      ${key('🎙️ Chave do Grok', 'xaiKey', 'xai-…', 'console.x.ai → API Keys. Cobra por uso (centavos por vídeo).')}
+    <div class="card"><div class="cardh"><div><h2 class="h2">Fish Audio</h2><p class="muted" style="margin:6px 0 0">Narração dos vídeos (as vozes de cada perfil).</p></div></div><div class="fields">
+      ${key('🎙️ Chave do Fish Audio', 'fishKey', 'sk-fish-…', 'fish.audio → API Keys. Modelo s2.1-pro (se acabar o crédito, usa o gratuito).')}
     </div></div>
     <div class="card"><div class="cardh"><h2 class="h2">Atom S3R</h2></div><div class="fields">
       ${key('👂 Groq — entender sua voz no Atom (grátis)', 'groqKey', 'gsk_…', 'console.groq.com → API Keys.')}

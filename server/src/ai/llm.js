@@ -1,7 +1,7 @@
 // Divisão de papéis:
 //   CÉREBRO  (conversa da Nara: briefing, pedidos)  → DeepSeek   (reserva: Claude)
 //   MOTOR    (temas, roteiros, carrosséis, estilo)  → Claude     (reserva: DeepSeek, só texto)
-//   NARRAÇÃO dos vídeos                             → Grok (xAI TTS)
+//   NARRAÇÃO dos vídeos                             → Fish Audio (s2.1-pro)
 //   Voz da própria Nara                             → ai/voice.js (grátis)
 const fs = require('fs');
 const os = require('os');
@@ -240,72 +240,106 @@ async function analyzeStyle(imagePath) {
   return extractJSON(txt);
 }
 
-// ---------------- Grok (xAI): narração dos vídeos ----------------
-const XAI = 'https://api.x.ai/v1';
+// ---------------- Fish Audio: narração dos vídeos ----------------
+const FISH = 'https://api.fish.audio';
+const DEFAULT_VOICE = '0ba1afd27db44eb2b4cb27fd331b93aa'; // "Narrador de Histórias e Ciências"
+const VOICES_FILE = path.join(require('../util').DATA_DIR, 'fish-vozes.json');
 
-// Vozes do Grok (todas multilíngues: falam português). A lista é atualizada pela API quando há chave.
-let XAI_VOICES = [
-  ['eve', 'Feminina'], ['ara', 'Feminina'], ['aurora', 'Feminina'], ['carina', 'Feminina'], ['celeste', 'Feminina'], ['iris', 'Feminina'],
-  ['liora', 'Feminina'], ['luna', 'Feminina'], ['ursa', 'Feminina'], ['rex', 'Masculina'], ['leo', 'Masculina'], ['sal', 'Masculina'],
-  ['altair', 'Masculina'], ['atlas', 'Masculina'], ['castor', 'Masculina'], ['cosmo', 'Masculina'], ['helios', 'Masculina'], ['helix', 'Masculina'],
-  ['kepler', 'Masculina'], ['lumen', 'Masculina'], ['lux', 'Masculina'], ['naksh', 'Masculina'], ['orion', 'Masculina'], ['perseus', 'Masculina'],
-  ['rigel', 'Masculina'], ['sirius', 'Masculina'], ['zagan', 'Masculina'], ['zenith', 'Masculina'],
-].map(([id, gender]) => ({ name: id, label: id[0].toUpperCase() + id.slice(1), gender, desc: '' }));
-const DEFAULT_VOICE = 'eve';
+// Catálogo em português do Fish, filtrado: só vozes de narrador/locutor genéricas.
+// Fora: imitações de pessoas reais (políticos, locutores, famosos) e personagens (desenho, anime, games).
+const GOOD_TAGS = /^(narration|storytelling|narrative|educational|documentary|advertisement|announcer|professional|calm|serious|deep|clear|warm|smooth|cinematic|mysterious|conversational)$/i;
+const BAD_TAGS = /^(character-voice|character|anime|gaming|political speech|villain|villainous|impression|spongebob impression|meme)$/i;
+const GENERIC = /narr|locut|voz|hist[óo]ri|document|curiosidad|terror|mist[ée]ri|modelo|mulher|homem|feminin|masculin|profission|jornal|not[íi]cia|podcast|leitura|conto|suspense|crime|policial|grave|calma|s[ée]ria|male|female|narrator|voice|storyteller|reporter|news/i;
+const REAL_PEOPLE = /waldo|craque|cortella|bolsonaro|lula|cristiano|ivan lima|patr[ií]cia|aldrin|alcyr|ernane|sbt|globo|cava|sabrina|bradock|\bcris\b|mentalista|round 6|aranha|sexy|novinha|machu|blogueir|rodeio|futebol/i;
 
-function xaiKey() {
-  return String(config.load().settings.xaiKey || '').trim();
+let VOICES = (() => { try { return JSON.parse(fs.readFileSync(VOICES_FILE, 'utf8')).voices || []; } catch (_) { return []; } })();
+let voicesAt = (() => { try { return fs.statSync(VOICES_FILE).mtimeMs; } catch (_) { return 0; } })();
+
+function fishKey() {
+  return String(config.load().settings.fishKey || '').trim();
 }
 
-let voicesAt = 0;
 async function voices() {
-  const k = xaiKey();
-  if (k && Date.now() - voicesAt > 6 * 3600e3) {
+  const k = fishKey();
+  if (k && (Date.now() - voicesAt > 24 * 3600e3 || !VOICES.length)) {
     voicesAt = Date.now();
     try {
-      const r = await fetch(`${XAI}/tts/voices`, { headers: { Authorization: 'Bearer ' + k } });
-      const d = await r.json();
-      if (Array.isArray(d.voices) && d.voices.length) {
-        XAI_VOICES = d.voices
-          .map((v) => ({ name: v.voice_id, label: v.name || v.voice_id, gender: /^f/i.test(v.gender || '') ? 'Feminina' : 'Masculina', desc: '' }))
-          .sort((x, y) => (x.gender === y.gender ? x.name.localeCompare(y.name) : x.gender === 'Feminina' ? -1 : 1));
+      const all = [];
+      for (let page = 1; page <= 20; page++) {
+        const r = await fetch(`${FISH}/model?page_size=50&page_number=${page}&language=pt&sort_by=task_count`, { headers: { Authorization: 'Bearer ' + k } });
+        const d = await r.json();
+        if (!Array.isArray(d.items) || !d.items.length) break;
+        all.push(...d.items);
+      }
+      const PT = { male: 'Masculina', female: 'Feminina', young: 'jovem', 'middle-aged': 'adulta', old: 'madura', narration: 'narração', storytelling: 'histórias',
+        educational: 'didática', advertisement: 'locução', announcer: 'locutor', deep: 'grave', calm: 'calma', serious: 'séria', mysterious: 'misteriosa',
+        dramatic: 'dramática', energetic: 'enérgica', warm: 'calorosa', smooth: 'suave', clear: 'clara', professional: 'profissional', authoritative: 'firme' };
+      const list = all
+        .filter((m) => {
+          const tags = m.tags || [];
+          return !tags.some((t) => BAD_TAGS.test(t)) && tags.some((t) => GOOD_TAGS.test(t)) && GENERIC.test(m.title) && !REAL_PEOPLE.test(m.title) && (m.samples || []).length;
+        })
+        .map((m) => {
+          const tags = (m.tags || []).map((t) => t.toLowerCase());
+          return {
+            name: m._id,
+            label: m.title.trim(),
+            gender: tags.includes('female') ? 'Feminina' : tags.includes('male') ? 'Masculina' : 'Neutra',
+            desc: tags.filter((t) => PT[t] && t !== 'male' && t !== 'female').slice(0, 3).map((t) => PT[t]).join(', '),
+            sample: m.samples[0].audio,
+          };
+        });
+      if (list.length) {
+        VOICES = list;
+        fs.writeFileSync(VOICES_FILE, JSON.stringify({ at: new Date().toISOString(), voices: list }));
       }
     } catch (e) {
-      logger.warn('Vozes do Grok: ' + e.message);
+      logger.warn('Vozes do Fish: ' + e.message);
     }
   }
-  return XAI_VOICES;
-}
-function validVoice(v) {
-  v = String(v || '').toLowerCase();
-  return XAI_VOICES.some((x) => x.name === v) ? v : DEFAULT_VOICE;
+  return VOICES;
 }
 
-/** Texto → PCM 16-bit 24kHz mono (Grok TTS). */
+/** aceita o ID da voz (32 letras/números) ou o nome dela no catálogo */
+function validVoice(v) {
+  v = String(v || '').trim();
+  if (/^[0-9a-f]{32}$/i.test(v)) return v.toLowerCase();
+  const byName = VOICES.find((x) => x.label.toLowerCase() === v.toLowerCase()) || (v && VOICES.find((x) => x.label.toLowerCase().includes(v.toLowerCase())));
+  return byName ? byName.name : DEFAULT_VOICE;
+}
+
+/** Texto → PCM 16-bit 24kHz mono (Fish Audio). Se acabar o crédito do modelo pago, usa o gratuito. */
 async function tts(text, voice = DEFAULT_VOICE, _style = '') {
-  const k = xaiKey();
-  if (!k) throw new Error('Chave do Grok (xAI) não configurada — cole em Ajustes (usada para narrar os vídeos)');
+  const k = fishKey();
+  if (!k) throw new Error('Chave do Fish Audio não configurada — cole em Ajustes (usada para narrar os vídeos)');
+  const s = config.load().settings;
+  const models = [...new Set([s.fishModel || 's2.1-pro', 's2.1-pro-free'])];
   const pcms = [];
-  for (const chunk of splitText(text, 3000)) {
-    const res = await fetchRetry(`${XAI}/tts`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + k },
-      body: JSON.stringify({ text: chunk, voice_id: validVoice(voice), language: 'pt-BR', output_format: { codec: 'wav', sample_rate: 24000 } }),
-    }, { timeoutMs: 300000, tries: 3, retryOn: [429, 500, 502, 503, 504] });
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (!res.ok) {
+  for (const chunk of splitText(text, 2000)) {
+    let lastErr = null;
+    let done = false;
+    for (const model of models) {
+      const res = await fetchRetry(`${FISH}/v1/tts`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + k, model },
+        body: JSON.stringify({ text: chunk, reference_id: validVoice(voice), format: 'wav', sample_rate: 24000, latency: 'normal' }),
+      }, { timeoutMs: 300000, tries: 3, retryOn: [429, 500, 502, 503, 504] });
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (res.ok) { pcms.push(wavToPcm(buf)); done = true; break; }
       const msg = buf.toString().slice(0, 300);
-      if (res.status === 401 || res.status === 403) throw new Error('Chave do Grok inválida ou sem crédito (' + res.status + '): ' + msg);
-      throw new Error(`Grok TTS ${res.status}: ${msg}`);
+      if (res.status === 401) throw new Error('Chave do Fish Audio inválida (401)');
+      lastErr = new Error(`Fish TTS ${res.status} (${model}): ${msg}`);
+      if (res.status === 402 || /balance|credit|insufficient|quota/i.test(msg)) { logger.warn(`Fish: sem crédito no ${model}, tentando o próximo modelo`); continue; }
+      throw lastErr;
     }
-    pcms.push(wavToPcm(buf));
+    if (!done) throw lastErr || new Error('Fish TTS falhou');
   }
   return Buffer.concat(pcms);
 }
 
 /** tira o cabeçalho do WAV e devolve só o áudio (PCM) */
 function wavToPcm(buf) {
-  if (buf.slice(0, 4).toString() !== 'RIFF') throw new Error('Grok TTS não devolveu áudio WAV');
+  if (buf.slice(0, 4).toString() !== 'RIFF') throw new Error('A voz não devolveu áudio WAV');
   let i = 12;
   while (i + 8 <= buf.length) {
     const id = buf.slice(i, i + 4).toString();
@@ -313,7 +347,7 @@ function wavToPcm(buf) {
     if (id === 'data') return buf.slice(i + 8, size && i + 8 + size <= buf.length ? i + 8 + size : buf.length);
     i += 8 + size + (size % 2);
   }
-  throw new Error('Grok TTS: áudio sem dados');
+  throw new Error('A voz devolveu áudio sem dados');
 }
 
 function pcmToWav(pcm, sampleRate = 24000, channels = 1) {
@@ -348,4 +382,4 @@ function splitText(text, max) {
   return out;
 }
 
-module.exports = { voices, validVoice, xaiKey, DEFAULT_VOICE, brain, engineJSON, claudeAsk, claudeAvailable, claudeLocalPath, deepseekChat, analyzeStyle, tts, pcmToWav, splitText, claudeErrorMessage };
+module.exports = { voices, validVoice, fishKey, DEFAULT_VOICE, brain, engineJSON, claudeAsk, claudeAvailable, claudeLocalPath, deepseekChat, analyzeStyle, tts, pcmToWav, splitText, claudeErrorMessage };

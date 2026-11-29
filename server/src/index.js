@@ -286,7 +286,7 @@ async function route(req, res) {
     fonts.remove(mm[1]);
     return send(res, 200, { fonts: fonts.list() });
   }
-  // amostra da voz de narração (Grok — custa centavos)
+  // amostra da voz de narração (Fish Audio — custa centavos)
   if (m === 'POST' && p === '/api/voice/preview') {
     const b = await json(req);
     const text = String(b.text || 'Olá! Esta é a voz que vai narrar os vídeos deste perfil.').slice(0, 300);
@@ -369,7 +369,7 @@ async function route(req, res) {
     };
     await t('DeepSeek (cérebro)', s.deepseekKey, () => llm.deepseekChat([{ role: 'user', content: 'Responda só: ok' }], { maxTokens: 5 }));
     await t(s.anthropicKey ? 'Claude (motor, chave API)' : 'Claude (motor, assinatura neste PC)', llm.claudeAvailable(), () => llm.claudeAsk('Responda curto.', 'Responda só: ok', { maxTokens: 2000 }));
-    await t('Grok (narração dos vídeos)', llm.xaiKey(), async () => { const pcm = await llm.tts('Oi.', llm.DEFAULT_VOICE); if (!pcm.length) throw new Error('sem áudio'); });
+    await t('Fish Audio (narração dos vídeos)', llm.fishKey(), async () => { const pcm = await llm.tts('Oi.', llm.DEFAULT_VOICE); if (!pcm.length) throw new Error('sem áudio'); });
     await t('Voz da Nara (grátis)', true, async () => { if (!(await voice.synth('Olá, eu sou a Nara.'))) throw new Error('sem voz — rode de novo o instalador'); });
     await t('Groq (ouvir o Atom)', s.groqKey, async () => { const r = await voice.transcribe(llm.pcmToWav(Buffer.alloc(32000))); if (r == null) throw new Error('sem chave'); });
     return send(res, 200, out);
