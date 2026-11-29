@@ -1,5 +1,21 @@
 // Gera temas, roteiros de vídeo e textos de carrossel com base no perfil
 const { engineJSON: askJSON } = require('./llm');
+
+/** Se a IA não entregar o conteúdo (ex.: tema vago, ela pede mais detalhes em vez de escrever),
+ *  tenta de novo PESQUISANDO na internet para identificar o caso real. Nunca inventa fatos. */
+async function askContent(system, user, opts, key) {
+  const has = (r) => r && Array.isArray(r[key]) && r[key].some((x) => x && (x.text || x.headline || x.body));
+  const r = await askJSON(system, user, opts);
+  if (has(r)) return r;
+  const r2 = await askJSON(system, user +
+    '\n\nIMPORTANTE: o tema pode estar vago ou com apelido. NÃO peça mais informações e NÃO devolva erro: pesquise na internet, ' +
+    'identifique o caso REAL mais conhecido que corresponde ao tema (use o nome e os fatos verificados que encontrar) e entregue o JSON completo. ' +
+    `Se não existir nenhum caso real correspondente, escolha um caso real parecido e bem documentado do mesmo nicho. O campo "${key}" é obrigatório.`,
+    { ...opts, web: true });
+  if (has(r2)) return r2;
+  const why = (r2 && (r2.aviso || r2.erro || r2.error)) || (r && (r.aviso || r.erro || r.error)) || '';
+  throw new Error(`A IA não conseguiu escrever sobre "${String((user.match(/TEMA: (.*)/) || [])[1] || '').slice(0, 60)}"` + (why ? ': ' + String(why).slice(0, 200) : ''));
+}
 const config = require('../config');
 const { nowInTz } = require('../util');
 
@@ -117,7 +133,7 @@ async function videoScript(profile, topic) {
   const scenes = Math.min(150, Math.max(4, Math.round(seconds / (seconds > 120 ? 7 : 5))));
   const style = STYLE_LABEL[profile.videoStyle] || profile.videoStyle;
   const long = profile.videoFormat === 'long';
-  return askJSON(
+  return askContent(
     `Você é roteirista de vídeos ${long ? 'para YouTube' : 'curtos virais'} e diretor de arte. Escreve com fatos corretos, ganchos fortes e frases curtas fáceis de narrar.`,
     `${profileBrief(profile)}\n${dateLine()}\n\nTEMA: ${topic}\nFormato: ${long ? 'vídeo horizontal para YouTube' : 'vídeo vertical (Shorts/Reels)'}\n` +
       `Duração: ~${seconds}s (~${words} palavras de narração). Estilo visual: ${style}.\n` +
@@ -133,14 +149,15 @@ async function videoScript(profile, topic) {
       '"hashtags": ["#..."], "image_queries": ["..."], ' +
       '"cover": {"title": "CHAMADA da capa: 2 a 5 palavras fortes, estilo pôster de documentário (ex.: \\"ED GEIN: O VERDADEIRO PSICOPATA\\")", "highlight": "a palavra da chamada que fica em vermelho", "photo_query": "busca da foto principal do caso (nome exato)"}, ' +
       '"scenes": [{"text": "...", "search": "...", "visual": "..."}]}',
-    { temperature: 1.0, maxTokens: Math.min(32000, Math.max(6000, words * 6)) }
+    { temperature: 1.0, maxTokens: Math.min(32000, Math.max(6000, words * 6)) },
+    'scenes'
   );
 }
 
 async function carouselContent(profile, topic, slides) {
   const style = STYLE_LABEL[profile.videoStyle] || profile.videoStyle;
   const ref = profile.carouselStyleAnalysis || profile.styleAnalysis;
-  return askJSON(
+  return askContent(
     'Você cria carrosséis educativos e virais para Instagram, com frases curtas e impactantes.',
     `${profileBrief(profile)}\n${dateLine()}\n\nTEMA: ${topic}\nQuantidade de slides: ${slides}. Estilo visual: ${style}.\n` +
       (ref ? `Referência visual (siga este estilo): ${ref}\n` : '') +
@@ -151,7 +168,8 @@ async function carouselContent(profile, topic, slides) {
       'construções, objetos, jornais da época), no idioma original do caso e em inglês. Ex.: ["Hinterkaifeck", "Hinterkaifeck murders", "Gröbern", "Andreas Gruber"].\n' +
       'JSON: {"title": "título interno", "caption": "legenda completa", "hashtags": ["#..."], "image_queries": ["..."], ' +
       '"slides": [{"headline": "...", "body": "...", "search": "termos em inglês para foto real", "visual": "prompt em inglês para imagem por IA, sem texto"}]}',
-    { temperature: 1.0, maxTokens: 4000 }
+    { temperature: 1.0, maxTokens: 4000 },
+    'slides'
   );
 }
 
