@@ -12,7 +12,8 @@ const DEFAULT_SETTINGS = {
   deepseekKey: '', // CÉREBRO: conversa da Nara
   deepseekModel: 'deepseek-chat',
   anthropicKey: '', // MOTOR: roteiros, carrosséis, temas, análise de estilo
-  claudeModel: 'claude-opus-5-5',
+  claudeModel: 'claude-opus-5-5', // design: carrossel, capa e cenas animadas
+  claudeWriterModel: 'claude-sonnet-5-5', // escrita: temas, roteiros e textos (mais econômico)
   claudeEffort: 'medium', // low | medium | high (mais alto = melhor e mais caro)
   xaiKey: '', // Grok (xAI): narração dos vídeos
   groqKey: '', // opcional: entender a fala do Atom S3R (grátis)

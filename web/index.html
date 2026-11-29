@@ -1205,7 +1205,8 @@ async function viewAjustes() {
     <div class="card"><div class="cardh"><h2 class="h2">Geral</h2></div><div class="fields f2">
       <label class="field"><span>Fuso horário</span><input type="text" data-s="timezone" value="${esc(s.timezone)}"></label>
       <label class="field"><span>Qualidade do vídeo</span><select data-s="render.quality"><option value="1080" ${s.render.quality == '1080' ? 'selected' : ''}>1080p</option><option value="720" ${s.render.quality == '720' ? 'selected' : ''}>720p (mais rápido)</option></select></label>
-      <label class="field"><span>Modelo da Claude</span><input type="text" data-s="claudeModel" value="${esc(s.claudeModel)}"></label>
+      <label class="field"><span>Claude do design (carrossel, capa, animação)</span><input type="text" data-s="claudeModel" value="${esc(s.claudeModel)}"></label>
+      <label class="field"><span>Claude da escrita (temas, roteiros, textos)</span><input type="text" data-s="claudeWriterModel" value="${esc(s.claudeWriterModel || '')}" placeholder="claude-sonnet-5-5"></label>
       <label class="field"><span>Nova senha da página</span><input type="text" class="secret" data-s="newAdminToken" placeholder="deixe vazio para manter" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')"></label>
     </div><button class="btn sm ghost" id="bHowIg" style="margin-top:16px">Como conectar o Instagram</button></div>
     <div class="card"><div class="cardh"><h2 class="h2">Sistema</h2><span class="label">ligada há ${Math.floor(S.system.uptime / 3600)}h${String(Math.floor((S.system.uptime % 3600) / 60)).padStart(2, '0')}</span></div>

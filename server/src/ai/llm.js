@@ -70,7 +70,7 @@ function claudeLocalPath() {
   return cliCache.path;
 }
 
-async function claudeLocalAsk(system, content, { web = false } = {}) {
+async function claudeLocalAsk(system, content, { web = false, model = '' } = {}) {
   const exe = claudeLocalPath();
   if (!exe) throw new Error('Claude Code não encontrado neste computador');
   const s = config.load().settings;
@@ -104,7 +104,8 @@ async function claudeLocalAsk(system, content, { web = false } = {}) {
     fs.writeFileSync(sysFile, system);
     // cada pedido é uma conversa NOVA e descartável (não acumula nada no Claude Code)
     const tools = [hasImage && 'Read', web && 'WebSearch', web && 'WebFetch'].filter(Boolean);
-    const args = ['-p', '--output-format', 'json', '--no-session-persistence', '--model', s.claudeModel || 'claude-opus-5-5',
+    const useModel = model || s.claudeModel || 'claude-opus-5-5';
+    const args = ['-p', '--output-format', 'json', '--no-session-persistence', '--model', useModel,
       '--effort', s.claudeEffort || 'medium', '--system-prompt-file', sysFile,
       '--tools', tools.join(','), '--max-turns', String(web ? 14 : hasImage ? nImages + 8 : 3)];
     if (tools.length) args.push('--allowedTools', ...tools);
@@ -135,7 +136,7 @@ async function claudeLocalAsk(system, content, { web = false } = {}) {
     // registra o gasto de cada chamada (para saber o que consome a assinatura)
     try {
       const u = data.usage || {};
-      const rec = { at: new Date().toISOString(), model: s.claudeModel, task: String(system).slice(0, 60).replace(/\s+/g, ' '), images: nImages, web,
+      const rec = { at: new Date().toISOString(), model: useModel, task: String(system).slice(0, 60).replace(/\s+/g, ' '), images: nImages, web,
         turns: data.num_turns, secs: Math.round((data.duration_ms || 0) / 1000), in: u.input_tokens, cacheRead: u.cache_read_input_tokens,
         cacheWrite: u.cache_creation_input_tokens, out: u.output_tokens, usd: data.total_cost_usd };
       fs.appendFileSync(path.join(require('../util').DATA_DIR, 'claude-uso.jsonl'), JSON.stringify(rec) + '\n');
@@ -154,11 +155,11 @@ function claudeAvailable() {
 
 // ---------------- Claude (API) ----------------
 /** content: string ou blocos (texto/imagem). Devolve só o texto final. */
-async function claudeAsk(system, content, { maxTokens = 16000, web = false } = {}) {
+async function claudeAsk(system, content, { maxTokens = 16000, web = false, model = '' } = {}) {
   const s = config.load().settings;
-  if (!s.anthropicKey) return claudeLocalAsk(system, content, { web });
+  if (!s.anthropicKey) return claudeLocalAsk(system, content, { web, model });
   const stream = claude().beta.messages.stream({
-    model: s.claudeModel || 'claude-opus-5-5',
+    model: model || s.claudeModel || 'claude-opus-5-5',
     max_tokens: maxTokens,
     system,
     messages: [{ role: 'user', content }],
@@ -202,13 +203,13 @@ async function brain(system, user, { json = false, maxTokens = 1500, temperature
   return claudeAsk(system + (json ? '\nResponda SOMENTE com JSON válido, sem texto antes ou depois.' : ''), past + user, { maxTokens: Math.max(maxTokens, 4000) });
 }
 
-/** MOTOR de conteúdo — Claude, com DeepSeek de reserva */
+/** MOTOR de TEXTO (temas, roteiros, carrosséis) — Claude no modelo da escrita (Sonnet, mais econômico), com DeepSeek de reserva */
 async function engineJSON(system, user, { maxTokens = 16000, web = false } = {}) {
   const s = config.load().settings;
   const sys = system + '\nResponda SOMENTE com um objeto JSON válido, sem texto antes ou depois e sem ```.';
   if (claudeAvailable()) {
     try {
-      return extractJSON(await claudeAsk(sys, user, { maxTokens, web }));
+      return extractJSON(await claudeAsk(sys, user, { maxTokens, web, model: s.claudeWriterModel || s.claudeModel }));
     } catch (e) {
       const msg = claudeErrorMessage(e);
       logger.warn('Claude falhou:', msg);
