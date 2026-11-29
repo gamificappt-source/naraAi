@@ -97,8 +97,26 @@ async function publish(p, creationId) {
   return { id: d.id, url: permalink };
 }
 
+/** vídeo grande demais trava o envio ("fetch failed"): acima de 200 MB comprime antes (mesma imagem, arquivo menor) */
+async function shrinkIfBig(file) {
+  if (fs.statSync(file).size <= 200 * 1024 * 1024) return file;
+  const out = file.replace(/\.mp4$/i, '_ig.mp4');
+  if (fs.existsSync(out) && fs.statSync(out).size > 0 && fs.statSync(out).size < fs.statSync(file).size) return out;
+  logger.info(`Vídeo com ${Math.round(fs.statSync(file).size / 1048576)} MB: comprimindo para o Instagram…`);
+  const { spawn } = require('child_process');
+  await new Promise((res, rej) => {
+    const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-i', file, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-maxrate', '6M', '-bufsize', '12M',
+      '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-c:a', 'copy', '-movflags', '+faststart', out], { windowsHide: true });
+    let err = '';
+    ff.stderr.on('data', (d) => (err += d));
+    ff.on('close', (c) => (c === 0 ? res() : rej(new Error('ffmpeg: ' + err.slice(-200)))));
+  });
+  return out;
+}
+
 async function postReel(p, file, caption) {
   await check(p);
+  file = await shrinkIfBig(file);
   let containerId;
   // capa do Reels (pôster com a foto do caso e a chamada), se existir ao lado do vídeo
   const coverFile = path.join(path.dirname(file), 'capa.jpg');
