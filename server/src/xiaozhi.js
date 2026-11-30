@@ -46,13 +46,14 @@ const TOOLS = [
   },
   {
     name: 'nara_postar_agora',
-    description: 'Manda a Nara produzir e postar um conteúdo extra agora em um perfil.',
+    description: 'Cria um post NOVO a MAIS (extra) em um perfil. Use SÓ quando o dono pedir claramente um vídeo/carrossel a mais. ' +
+      'NUNCA use para mudar horário, adiar ou reorganizar a agenda (para isso é nara_mudar_horario). Chame uma vez só por pedido.',
     inputSchema: {
       type: 'object',
-      properties: { perfil: PERFIL, tipo: { type: 'string', enum: ['video', 'carousel', 'image'], description: 'video, carousel (carrossel) ou image' }, tema: P('Tema (opcional). Vazio = a Nara escolhe.'), quantidade: { type: 'number', description: '1 a 5' } },
+      properties: { perfil: PERFIL, tipo: { type: 'string', enum: ['video', 'carousel', 'image'], description: 'video, carousel (carrossel) ou image' }, tema: P('Tema (opcional). Vazio = a Nara escolhe.'), quantidade: { type: 'number', description: '1 a 5' }, hora: P('HH:MM para postar (opcional). Vazio = assim que ficar pronto.') },
       required: ['perfil'],
     },
-    run: (a) => nara.execute({ type: 'extra_post', profile: a.perfil, content: a.tipo || 'video', topic: a.tema || '', count: a.quantidade || 1 })
+    run: (a) => nara.execute({ type: 'extra_post', profile: a.perfil, content: a.tipo || 'video', topic: a.tema || '', count: a.quantidade || 1, at: a.hora || '' })
       .then((r) => r + (config.load().settings.paused ? ' (atenção: a Nara está parada, só vai produzir quando voltar)' : '')),
   },
   {
@@ -90,7 +91,7 @@ const TOOLS = [
     description:
       'Muda uma configuração de um perfil. Campos: niche (nicho), audience (público), tone (tom), videoPrompt (prompt padrão do vídeo), carouselPrompt, ' +
       'videoSeconds (duração em segundos), videosPerDay, carouselsPerDay, imagesPerDay, voice (nome da voz do Fish Audio, ex.: Narrador de Historias e Ciências, NARRAÇÃO VOZ GROSSA, Voz Profissional Clara), ' +
-      'voiceStyle (tom da voz), windowStart/windowEnd (horário HH:MM), autoPost (postar sozinha true/false), enabled, hashtags, endCardText.',
+      'voiceStyle (tom da voz), windowStart/windowEnd (horário HH:MM), customTimes (horários fixos dos vídeos de todo dia, ex.: "09:00, 18:00"), carouselTimes (horários fixos dos carrosséis), autoPost (postar sozinha true/false), enabled, hashtags, endCardText.',
     inputSchema: { type: 'object', properties: { perfil: PERFIL, campo: P('Nome do campo (ex.: videosPerDay)'), valor: P('Novo valor') }, required: ['perfil', 'campo', 'valor'] },
     run: (a) => nara.execute({ type: 'update_profile', profile: a.perfil, fields: { [a.campo]: a.valor } }),
   },
@@ -102,7 +103,8 @@ const TOOLS = [
   },
   {
     name: 'nara_mudar_horario',
-    description: 'Muda a hora de postar de um post de HOJE, ou tira ele da agenda (pular = true).',
+    description: 'Muda a hora de postar de um post JÁ AGENDADO para HOJE (não cria post novo), ou tira ele da agenda (pular = true). ' +
+      'Se o perfil tiver mais de um post do mesmo tipo hoje, informe hora_atual. Para mudar os horários de TODO DIA use nara_mudar_configuracao (customTimes p/ vídeos, carouselTimes p/ carrosséis, ex.: "09:00, 18:00").',
     inputSchema: { type: 'object', properties: { perfil: PERFIL, tipo: { type: 'string', enum: ['video', 'carousel'] }, hora_atual: P('HH:MM do post (opcional)'), nova_hora: P('HH:MM'), pular: { type: 'boolean' } }, required: ['perfil'] },
     run: (a) => nara.execute({ type: a.pular ? 'skip_post' : 'set_time', profile: a.perfil, content: a.tipo, time: a.hora_atual, new_time: a.nova_hora }),
   },

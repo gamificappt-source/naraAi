@@ -100,7 +100,7 @@ function audioPart(n) {
 const shortVoice = () => (origin === 'device' ? ' A resposta será falada por um alto-falante pequeno: no máximo 2 frases curtas, sem listas.' : '');
 
 function scheduleText() {
-  return scheduler.today().map((s) => `${s.time} ${s.profile} ${s.type} (${s.status})`).join('\n') || 'nada agendado';
+  return scheduler.today().map((s) => `${s.time} ${s.profile} ${s.type === 'video' ? 'vídeo' : s.type === 'carousel' ? 'carrossel' : s.type} (${s.status === 'done' ? 'já postado' : s.status})`).join('\n') || 'nada agendado';
 }
 
 // ---------- personalidade ----------
@@ -214,8 +214,18 @@ async function execute(a) {
     case 'extra_post': {
       const p = profileOf(a.profile);
       const n = Math.min(5, Math.max(1, Number(a.count) || 1));
-      for (let i = 0; i < n; i++) jobs.enqueue({ profileId: p.id, type: ['carousel', 'image'].includes(a.content) ? a.content : 'video', topic: a.topic || '', reason: 'pedido extra' });
-      return `ok, ${n} extra para ${p.name}`;
+      const type = ['carousel', 'image'].includes(a.content) ? a.content : 'video';
+      // o assistente às vezes repete o mesmo pedido: não cria outro igual feito há menos de 15 min
+      const dup = jobs.list().find((j) => j.profileId === p.id && j.type === type && j.reason === 'pedido extra' &&
+        ['queued', 'producing', 'ready'].includes(j.status) && Date.now() - new Date(j.createdAt).getTime() < 15 * 60000);
+      if (dup && n === 1) return `já tem um ${type} extra de ${p.name} sendo feito (pedido há pouco), não criei outro`;
+      let at = '';
+      if (a.at) {
+        if (!/^\d{1,2}:\d{2}$/.test(String(a.at).trim())) return 'hora inválida (use HH:MM)';
+        at = nowInTz(config.load().settings.timezone).date + ' ' + String(a.at).trim().padStart(5, '0');
+      }
+      for (let i = 0; i < n; i++) jobs.enqueue({ profileId: p.id, type, topic: a.topic || '', reason: 'pedido extra', publishAt: at });
+      return `ok, ${n} ${type} extra para ${p.name}` + (at ? `, vai postar às ${at.slice(11)}` : ', posta assim que ficar pronto (mín. 20 min depois do último post do perfil)');
     }
     case 'focus': {
       const p = profileOf(a.profile);
@@ -280,9 +290,17 @@ async function execute(a) {
     case 'set_time':
     case 'skip_post': {
       const p = profileOf(a.profile);
-      const slots = scheduler.today().filter((s) => s.profileId === p.id && (!a.content || s.type === a.content) && !['done', 'publishing', 'cancelado', 'canceled'].includes(s.status));
-      const s = (a.time && slots.find((x) => x.time === String(a.time).padStart(5, '0'))) || slots[0];
-      if (!s) return `nenhum post de ${p.name} para mudar hoje`;
+      const slots = scheduler.today().filter((s) => s.profileId === p.id && (!a.content || s.type === a.content) && !['done', 'publishing', 'cancelado', 'canceled', 'failed'].includes(s.status));
+      const lista = slots.map((x) => `${x.type === 'video' ? 'vídeo' : 'carrossel'} ${x.time}`).join(', ') || 'nenhum';
+      if (!slots.length) return `nenhum post de ${p.name} para mudar hoje (os de hoje já saíram). Para mudar os horários fixos de todo dia, mude customTimes/carouselTimes do perfil`;
+      let s;
+      if (a.time) {
+        s = slots.find((x) => x.time === String(a.time).trim().padStart(5, '0'));
+        if (!s) return `não achei post de ${p.name} às ${a.time}. Posts que ainda dá para mudar hoje: ${lista}`;
+      } else if (slots.length > 1 && a.type === 'set_time') {
+        return `${p.name} tem mais de um post hoje (${lista}): diga qual horário mudar`;
+      } else s = slots[0];
+      if (a.type === 'set_time' && !/^\d{1,2}:\d{2}$/.test(String(a.new_time || '').trim())) return 'nova hora inválida (use HH:MM)';
       scheduler.editSlot(s.key, a.type === 'skip_post' ? { skip: true } : { time: a.new_time });
       return a.type === 'skip_post' ? `post das ${s.time} de ${p.name} tirado da agenda de hoje` : `post das ${s.time} de ${p.name} agora sai às ${a.new_time}`;
     }
@@ -337,7 +355,7 @@ async function command(text) {
       persona() + '\nVocê também cuida dos perfis de YouTube e Instagram do dono: entende o pedido, executa as ações e responde do seu jeito.',
       `${dateLine()}\nPERFIS: ${JSON.stringify(profiles)}\nSITUAÇÃO:\n${compactStatus()}\n\n` +
         `PEDIDO: "${text}"\n\nAções possíveis (use o nome exato do perfil):\n` +
-        '- {"type":"extra_post","profile":"...","content":"video|carousel|image","topic":"opcional","count":1}\n' +
+        '- {"type":"extra_post","profile":"...","content":"video|carousel|image","topic":"opcional","count":1,"at":"HH:MM opcional"}  (SÓ se o dono pedir um post NOVO a mais; nunca para mudar horário)\n' +
         '- {"type":"focus","profile":"...","days":7,"extra":1}  (mais vídeos por dia nesse perfil)\n' +
         '- {"type":"unfocus","profile":"..."}\n' +
         '- {"type":"pause","profile":"... ou null para tudo"} / {"type":"resume","profile":"... ou null"}\n' +
@@ -354,6 +372,9 @@ async function command(text) {
         '- {"type":"organize_profile","profile":"...","description":"o que o dono quer do perfil, com as palavras dele"}  (a IA reorganiza nicho, público, prompts e estilo das imagens)\n' +
         '- {"type":"ai_image","profile":"opcional","prompt":"descrição da imagem em inglês"}  (gera uma imagem por IA avulsa)\n' +
         `AGENDA DE HOJE: ${scheduleText().replace(/\n/g, ' | ')}\n` +
+        'REGRAS DE HORÁRIO: use EXATAMENTE o tipo que o dono disse (vídeo é video, carrossel é carousel; nunca troque um pelo outro). ' +
+        'Só dá para mudar post de hoje que ainda NÃO saiu. Se não houver post daquele tipo para mudar, NÃO faça ação: explique e pergunte se ele quer um extra nesse horário (extra_post com "at") ou mudar os horários fixos de todo dia (update_profile customTimes/carouselTimes). ' +
+        'Nunca crie post extra quando o pedido for mudar horário. Uma ação por pedido, sem repetir.\n' +
         '- {"type":"refresh_stats"}\n' +
         '- {"type":"briefing"}\n' +
         'Se for só uma pergunta ou papo, responda sem ações (pode conversar normalmente, do seu jeito).' + shortVoice() +
@@ -364,7 +385,18 @@ async function command(text) {
     return { reply: await speak(pick(['Ih, deu um nó aqui e não consegui entender. Fala de novo?', 'Opa, travei aqui. Repete pra mim?', 'Hmm, não peguei essa. Tenta de novo?'])), actions: [] };
   }
   const results = [];
+  // o dono disse "vídeo" ou "carrossel": a IA não pode mexer no outro tipo por conta própria
+  const low = text.toLowerCase();
+  const said = /v[ií]deo|reels?\b/.test(low) && !/carross/.test(low) ? 'video' : /carross/.test(low) && !/v[ií]deo/.test(low) ? 'carousel' : '';
   for (const a of plan.actions || []) {
+    if (said && ['set_time', 'skip_post', 'cancel_post'].includes(a.type) && a.content && a.content !== said) {
+      const nome = said === 'video' ? 'vídeo' : 'carrossel';
+      return {
+        reply: await speak(`Hoje não tem mais ${nome} ${a.profile ? 'do ' + a.profile + ' ' : ''}para mudar, os de hoje já saíram. ` +
+          `Quer que eu faça um ${nome} extra nesse horário, ou prefere mudar os horários fixos de todo dia?`),
+        actions: [], results: ['não mexi em nada: o pedido era ' + nome],
+      };
+    }
     if (a.type === 'briefing') return { reply: await briefing(), actions: plan.actions };
     try {
       results.push(await execute(a));

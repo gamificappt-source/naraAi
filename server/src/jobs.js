@@ -100,10 +100,29 @@ function setPublishAt(id, when) {
   return j;
 }
 
+// intervalo mínimo entre dois posts do MESMO perfil (evita 3 vídeos de uma vez no feed)
+const GAP_MIN = 20;
+function lastPostAt(profileId) {
+  let t = 0;
+  for (const j of jobs) if (j.profileId === profileId && j.postedAt) t = Math.max(t, new Date(j.postedAt).getTime());
+  return t;
+}
 const isDue = (j) => {
-  if (!j.publishAt) return true;
-  const n = nowInTz(config.load().settings.timezone);
-  return `${n.date} ${n.time}` >= j.publishAt;
+  if (j.publishAt) {
+    const n = nowInTz(config.load().settings.timezone);
+    if (`${n.date} ${n.time}` < j.publishAt) return false;
+  }
+  if (j.postNow) return true; // aprovado/mandado postar na mão
+  const wait = lastPostAt(j.profileId) + GAP_MIN * 60000 - Date.now();
+  if (wait > 0) {
+    if (!j.waitLogged) {
+      j.waitLogged = true;
+      j.steps.push(`${new Date().toLocaleTimeString('pt-BR')} Esperando ~${Math.ceil(wait / 60000)} min para postar: outro post deste perfil acabou de sair (intervalo mínimo de ${GAP_MIN} min)`);
+      persist();
+    }
+    return false;
+  }
+  return true;
 };
 
 // Publicação separada da produção: um post pronto sai na hora certa mesmo com outro vídeo sendo produzido
@@ -393,6 +412,7 @@ function approve(id) {
   const j = get(id);
   if (!j) throw new Error('Trabalho não encontrado');
   j.status = 'ready';
+  j.postNow = true;
   persist();
   setImmediate(publishDue);
   return j;
@@ -401,7 +421,7 @@ function retry(id) {
   const j = get(id);
   if (!j) throw new Error('Trabalho não encontrado');
   j.status = j.files && j.files.length ? 'ready' : 'queued';
-  if (j.status === 'ready') j.publishAt = undefined; // tentar de novo = posta já
+  if (j.status === 'ready') { j.publishAt = undefined; j.postNow = true; } // tentar de novo = posta já
   persist();
   setImmediate(work);
   setImmediate(publishDue);
