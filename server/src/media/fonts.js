@@ -7,7 +7,7 @@ const { DATA_DIR, ensureDir, readJSON, writeJSON, logger } = require('../util');
 
 const FONTS_DIR = ensureDir(path.join(DATA_DIR, 'fonts'));
 const META = path.join(FONTS_DIR, 'fonts.json');
-const DEFAULTS = 'https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Poppins:wght@400;700;800&family=Montserrat:wght@400;700;900&family=Oswald:wght@500;700&family=Inter:wght@400;700&family=Libre+Franklin:wght@400;500;700;800&family=Source+Serif+4:wght@400;600;700&family=Newsreader:wght@400;600&display=swap';
+const DEFAULTS = 'https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Poppins:wght@400;700;800&family=Montserrat:wght@400;700;900&family=Oswald:wght@500;700&family=Inter:wght@400;700&family=Libre+Franklin:wght@400;500;700;800&family=Source+Serif+4:wght@400;600;700&family=Newsreader:wght@400;600&family=Fredoka:wght@500;700&family=Nunito:wght@400;700;900&display=swap';
 const WEIGHT_NAMES = { 100: 'Thin', 200: 'ExtraLight', 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'SemiBold', 700: 'Bold', 800: 'ExtraBold', 900: 'Black' };
 
 /** Lê os nomes de dentro do arquivo .ttf (tabela "name") */
