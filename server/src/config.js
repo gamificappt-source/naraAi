@@ -69,6 +69,8 @@ const DEFAULT_PROFILE = () => ({
   imageSource: 'web', // web = só fotos reais da internet | ai = só imagens por IA (fal.ai) | mix = as duas
   imagePrompt: '', // estilo das imagens por IA (ex.: 3D LEGO render, luz de estúdio...)
   aiImages: 0, // quantas imagens por IA no vídeo (0 = automático)
+  imageRules: '', // como escrever os prompts das imagens IA (ambientação, luz, qualidade) — só para a IA que escreve os prompts
+  videoMode: 'misto', // com imagens IA: misto = animação em código + imagens IA | animacao = só animação em código (sem imagens IA no vídeo)
   videoPrompt: '', // o "prompt do vídeo" que você já usa hoje
   voice: '0ba1afd27db44eb2b4cb27fd331b93aa', // ID da voz do Fish Audio que narra os vídeos
   voiceStyle: '', // (não usado)

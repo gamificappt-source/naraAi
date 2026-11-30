@@ -99,6 +99,16 @@ function captionGroups(words, per = 4) {
 }
 
 // ---------- 2) a Claude cria as cenas ----------
+// Vídeo MISTO: animação feita em código + imagens IA. Nunca pode virar "slide de fotos".
+const MIX_RULES = `
+VÍDEO MISTO (ANIMAÇÃO + IMAGENS IA) — NÃO É SLIDESHOW:
+- Intercale: no máximo 60% das cenas com imagem IA; as outras são ANIMAÇÃO pura em código (diagramas, esquemas, contagens, comparações, linhas do tempo) no mesmo clima/paleta das imagens.
+- Toda cena com imagem IA é ANIMADA EM CAMADAS: movimento de câmera (push-in, pan, parallax de 2 planos usando a mesma imagem em escalas diferentes ou recortes com clip-path),
+  MAIS pelo menos 2 elementos animados em código interagindo com a imagem (partículas, faíscas, fumaça/névoa em CSS, raios de luz, setas que se desenham apontando um detalhe,
+  círculo de lupa ampliando um ponto, rótulos que surgem presos a partes da imagem, números que contam, brilho que percorre um objeto).
+- Transições com movimento entre cenas (zoom para dentro de um detalhe que vira a próxima cena, wipe com forma, máscara circular), nunca troca seca de foto atrás de foto.
+- A mesma imagem pode voltar em outra cena com outro enquadramento (zoom num detalhe), mas sempre com animação diferente.
+`;
 const MOTION_RULES = `
 COMO FAZER AS CENAS (obrigatório):
 - Palco de ${W}x${H} px (vídeo vertical). Cada cena é <section class="scene" data-start="S" data-end="E"> (use EXATAMENTE os tempos dados), position:absolute; inset:0.
@@ -148,6 +158,7 @@ async function scenesHtml({ profile, script, times, photos, refImages = [], dire
       `\nTÍTULO: ${script.title}\nCENAS (narração e tempo em segundos):\n` +
       script.scenes.map((s, i) => `Cena ${i + 1} [${times[i].start}s → ${times[i].end}s]: "${s.text}"${s.visual ? ` (ideia: ${s.visual})` : ''}`).join('\n') +
       `\n\nFOTOS DISPONÍVEIS:\n${imgList || '(nenhuma — use só elementos desenhados)'}\n` +
+      (photos.some((im) => im.ai) ? MIX_RULES : '') +
       MOTION_RULES.replace('FONTES_AQUI', design.fontNames()) +
       '\nEntregue UM documento HTML completo: <style> no <head> e, no <body>, <div id="stage"> (720x1280, position:relative, overflow:hidden, fundo escuro) com todas as <section class="scene">. ' +
       'Responda SOMENTE com o HTML, começando em <!doctype html>.',
@@ -308,7 +319,7 @@ async function makeVideo({ dir, profile, script, audio, logo = null, refImages =
   const words = alignScript(script.scenes, asr, total);
   const times = sceneTimes(words, script.scenes.length, total);
   let aiPhotos = [];
-  if (aiimages.enabled(profile)) {
+  if (aiimages.enabled(profile) && profile.videoMode !== 'animacao') {
     let items = script.ai_images || [];
     if (!items.length) { // a IA esqueceu a lista: usa as ideias das cenas
       const step = Math.max(1, Math.round(script.scenes.length / 8));

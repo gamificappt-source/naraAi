@@ -827,12 +827,15 @@ async function viewPerfil(id) {
       <div class="grid g2">
         <div class="card"><div class="cardh"><div><h2 class="h2">De onde vêm as imagens</h2></div></div><div class="fields">
           ${fld('Fonte das imagens', 'imageSource', 'select', { opts: [['web', 'Fotos reais da internet (fatos, pessoas, notícias)'], ['ai', 'Só imagens por IA (3D, LEGO, cartoon, ilustração)'], ['mix', 'As duas (fotos reais + IA)']] })}
+          ${fld('Vídeo', 'videoMode', 'select', { opts: [['misto', 'Animação + imagens IA (misto)'], ['animacao', 'Só animação (sem imagens IA no vídeo)']], help: 'A animação é sempre feita pela Nara. No misto, as imagens IA entram animadas em camadas, nunca como slide de fotos.' })}
           ${fld('Imagens por IA em cada vídeo', 'aiImages', 'number', { min: 0, max: 14, help: '0 = automático (1 imagem a cada ~2 cenas). Cada imagem custa menos de 1 centavo de dólar.' })}
           <div class="howto">Imagens por IA nunca devem retratar <b>pessoas reais</b> de casos reais (seria criar foto falsa). Para true crime, use fotos reais.</div>
         </div></div>
         <div class="card"><div class="cardh"><div><h2 class="h2">Estilo das imagens por IA</h2><p class="muted" style="margin:6px 0 0">Vale para todas as imagens deste perfil. Em inglês funciona melhor (o botão Organizar escreve para você).</p></div></div>
           ${fld('', 'imagePrompt', 'textarea', { ph: 'Ex.: LEGO 3D render, built from real LEGO bricks and minifigures, soft studio lighting, vibrant colors, clean background' })}
           <small class="muted" style="display:block;margin-top:8px">Só a imagem: textos e títulos são colocados depois pela Nara.</small></div>
+        <div class="card" style="grid-column:1/-1"><div class="cardh"><div><h2 class="h2">Regras para escrever os prompts de imagem</h2><p class="muted" style="margin:6px 0 0">Como cada prompt deve ser escrito: ambientação, luz, enquadramento, qualidade, o que nunca fazer. A IA segue isto à risca em toda imagem deste perfil.</p></div></div>
+          ${fld('', 'imageRules', 'textarea', { big: true, ph: 'Ex.: cada prompt com 80 a 140 palavras, cenário completo e detalhado, luz cinematográfica, nunca fundo branco, qualidade render 4K…' })}</div>
       </div>
     </section>
     <section class="pane" data-p="res"><div id="pdash"></div></section>

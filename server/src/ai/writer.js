@@ -22,13 +22,16 @@ const aiimages = require('../media/aiimages');
 /** Pedido de imagens por IA (só quando o perfil usa IA e a chave da fal.ai existe) */
 function aiAsk(profile, n, unit) {
   if (!aiimages.enabled(profile)) return { text: '', json: '' };
+  if (unit === 'scene' && profile.videoMode === 'animacao') return { text: '', json: '' };
   const only = profile.imageSource === 'ai';
   return {
     text: `\nIMAGENS POR IA: ${only ? 'TODAS as imagens deste post serão geradas por IA (não haverá fotos da internet)' : 'além das fotos reais, serão geradas imagens por IA'}. ` +
       `Em "ai_images" liste ${n} imagens, cada uma {"${unit}": número da ${unit === 'scene' ? 'cena' : 'slide'} onde ela entra, "prompt": "descrição em INGLÊS da imagem completa ` +
       '(personagens, ação, objetos, cenário, enquadramento, ângulo de câmera, luz), seguindo à risca o estilo de imagem do perfil' +
       (profile.imagePrompt ? ` (${profile.imagePrompt})` : '') +
-      '; SEM nenhum texto, letra ou número escrito na imagem"}. Cada imagem mostra a ideia principal daquele trecho, com variedade de enquadramento (plano aberto, close, detalhe).\n',
+      '; SEM nenhum texto, letra ou número escrito na imagem"}. Cada imagem mostra a ideia principal daquele trecho, com variedade de enquadramento (plano aberto, close, detalhe).\n' +
+      (profile.imageRules ? `REGRAS DO DONO PARA ESCREVER CADA PROMPT DE IMAGEM (obrigatório, prioridade máxima): ${profile.imageRules}\n` : '') +
+      ((profile.styleAnalysis || profile.carouselStyleAnalysis) ? 'Os prompts de imagem também seguem a "Referência visual" acima (ambientação, luz, paleta, clima, acabamento).\n' : ''),
     json: `"ai_images": [{"${unit}": 1, "prompt": "..."}], `,
   };
 }
@@ -222,9 +225,11 @@ async function organizeProfile(profile, description) {
         'videoPrompt e carouselPrompt = só o VISUAL e o RITMO (cenas, layout organizado, tipografia, cores, animação, o que é proibido), claros e em tópicos, sem repetir o nicho. ' +
         'imageSource: "web" (fotos reais, para fatos/pessoas/notícias), "ai" (tudo gerado por IA, para estilos como LEGO/3D/cartoon), "mix". ' +
         'imagePrompt = estilo das imagens por IA em INGLÊS (técnica, material, luz, cores, clima; sem texto) ou "" se imageSource for "web". ' +
+        'imageRules = como escrever CADA prompt de imagem (em português): ambientação detalhada, tipo de luz, lente/enquadramento, clima, qualidade, o que nunca fazer; "" se imageSource for "web". ' +
+        'videoMode: "misto" (animação em código + imagens IA) ou "animacao" (só animação em código). ' +
         'videoSeconds: 45 a 90 para público infantil ou curiosidades rápidas; até 150 para histórias. palette: 3 cores hex (fundo, destaque, texto).',
       '',
-      'JSON: {"niche":"...","audience":"...","tone":"...","avoid":"...","videoStyle":"estilo visual curto","imageSource":"web|ai|mix","imagePrompt":"...",' +
+      'JSON: {"niche":"...","audience":"...","tone":"...","avoid":"...","videoStyle":"estilo visual curto","imageSource":"web|ai|mix","imagePrompt":"...","imageRules":"...","videoMode":"misto|animacao",' +
         '"videoPrompt":"...","carouselPrompt":"...","captionPrompt":"como escrever a legenda","videoSeconds":60,"palette":["#...","#...","#..."],"resumo":"1 frase explicando ao dono o que foi ajustado"}',
     ].filter((x) => x !== '').join('\n'),
     { temperature: 0.6, maxTokens: 5000 }

@@ -11,11 +11,12 @@ async function organizeProfile(id, description) {
   if (!String(description || '').trim()) throw new Error('Descreva o perfil em poucas palavras');
   const r = await writer.organizeProfile(prof, String(description).slice(0, 3000));
   const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : null);
-  for (const [k, max] of [['niche', 1200], ['audience', 300], ['tone', 300], ['avoid', 800], ['videoStyle', 120], ['imagePrompt', 800], ['videoPrompt', 5000], ['carouselPrompt', 4000], ['captionPrompt', 800]]) {
+  for (const [k, max] of [['niche', 1200], ['audience', 300], ['tone', 300], ['avoid', 800], ['videoStyle', 120], ['imagePrompt', 800], ['imageRules', 2500], ['videoPrompt', 5000], ['carouselPrompt', 4000], ['captionPrompt', 800]]) {
     const v = str(r[k], max);
     if (v != null && (v || k === 'imagePrompt')) prof[k] = v;
   }
   if (['web', 'ai', 'mix'].includes(r.imageSource)) prof.imageSource = r.imageSource;
+  if (['misto', 'animacao'].includes(r.videoMode)) prof.videoMode = r.videoMode;
   if (Number(r.videoSeconds) >= 20 && Number(r.videoSeconds) <= 600) prof.videoSeconds = Math.round(Number(r.videoSeconds));
   if (Array.isArray(r.palette) && r.palette.filter((c) => /^#[0-9a-f]{6}$/i.test(c)).length === 3) prof.palette = r.palette;
   prof.ownerBrief = String(description).slice(0, 3000);

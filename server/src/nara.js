@@ -182,7 +182,7 @@ const EDITABLE = {
   voice: 'text', voiceStyle: 'text', videoStyle: 'text', videoFormat: 'text', imageSource: 'text',
   videoSeconds: 'num', videosPerDay: 'num', carouselsPerDay: 'num', imagesPerDay: 'num', carouselSlides: 'num',
   windowStart: 'text', windowEnd: 'text', customTimes: 'text', carouselTimes: 'text', days: 'days',
-  imagePrompt: 'text', aiImages: 'num',
+  imagePrompt: 'text', aiImages: 'num', imageRules: 'text', videoMode: 'text',
   autoPost: 'bool', enabled: 'bool', music: 'bool', endCard: 'bool', watermark: 'bool', learnFromResults: 'bool',
   'youtube.enabled': 'bool', 'youtube.privacy': 'text', 'youtube.rules': 'text', 'youtube.madeForKids': 'bool',
   'instagram.enabled': 'bool', 'instagram.rules': 'text', 'instagram.reels': 'bool', 'instagram.carousels': 'bool', 'instagram.images': 'bool',

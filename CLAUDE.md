@@ -53,6 +53,9 @@ Ele quer qualidade profissional (design de agência) e economia de tokens da ass
 - `media/aiimages.js`: fal.ai, modelo `settings.falModel` = `fal-ai/z-image/turbo` (~2 s, < 1 centavo/imagem), chave `settings.falKey`.
 - Perfil: `imageSource` web (só fotos reais) | ai (só IA) | mix; `imagePrompt` = estilo das imagens (inglês); `aiImages` (0 = auto).
   O roteiro/carrossel pede `ai_images` [{scene|slide, prompt}] e o designer usa as imagens IA em tela cheia; textos vão por cima (IA nunca escreve texto).
+- `imageRules` (por perfil) = regras do dono para ESCREVER cada prompt de imagem (ambientação, luz, câmera, 4K); vai só para a IA que escreve.
+- `videoMode`: misto (animação em código + imagens IA animadas em camadas, MIX_RULES em motion.js, nunca slideshow) | animacao (sem imagens IA no vídeo).
+  A animação é sempre da Nara (HTML/CSS); a fal.ai é SÓ para imagens (o dono não quer vídeo por IA).
 - NUNCA usar IA para retratar pessoas reais de casos reais (true crime fica em `web`). Ciência em Lego = `ai`.
 - Página: lateral do perfil tem "Pedir imagem por IA" (rota /api/ai-image, salva em data/ia-imagens).
 
