@@ -12,6 +12,7 @@ const config = require('../config');
 const llm = require('../ai/llm');
 const fonts = require('./fonts');
 const design = require('./design');
+const aiimages = require('./aiimages');
 const { run, fetchRetry, ensureDir, logger } = require('../util');
 const { dateLine, profileBrief } = require('../ai/writer');
 
@@ -126,7 +127,7 @@ COMO FAZER AS CENAS (obrigatório):
 `;
 
 async function scenesHtml({ profile, script, times, photos, refImages = [], direction = '' }) {
-  const imgList = photos.map((im, i) => `${i + 1}. src="${pathToFileURL(im.file).href}" (${im.width}x${im.height}, arquivo/título: "${im.title || im.query}"${im.news ? `, foto de notícia` : ''})`).join('\n');
+  const imgList = photos.map((im, i) => `${i + 1}. src="${pathToFileURL(im.file).href}" (${im.width}x${im.height}, arquivo/título: "${im.title || im.query}"${im.news ? `, foto de notícia` : ''}${im.ai ? ', IMAGEM GERADA POR IA no tamanho exato do palco: use como imagem PRINCIPAL em tela cheia (object-fit:cover) na cena indicada, com movimento lento de câmera (push-in/pan/parallax); os textos vão em caixas por cima, sem cobrir o centro da ação' : ''})`).join('\n');
   const blocks = [];
   for (const r of refImages.slice(0, 3)) {
     let file = r;
@@ -142,7 +143,7 @@ async function scenesHtml({ profile, script, times, photos, refImages = [], dire
     text:
       `${profileBrief(profile)}\n${dateLine()}\n\n` +
       (refImages.length ? 'As imagens acima são REFERÊNCIAS visuais do perfil: copie o nível de acabamento, o clima e a paleta.\n' : '') +
-      (profile.videoPrompt ? `PROMPT PADRÃO DO VÍDEO (siga): ${profile.videoPrompt}\n` : '') +
+      (profile.videoPrompt ? `PROMPT DO DONO PARA O VÍDEO (PRIORIDADE MÁXIMA: se conflitar com qualquer regra geral abaixo, o prompt do dono VENCE, exceto área segura, legibilidade e não escrever créditos nas fotos): ${profile.videoPrompt}\n` : '') +
       (direction ? `DIREÇÃO DE ARTE (se o exemplo for de outro universo, traduza a ideia para o nicho deste perfil): ${direction}\n` : '') +
       `\nTÍTULO: ${script.title}\nCENAS (narração e tempo em segundos):\n` +
       script.scenes.map((s, i) => `Cena ${i + 1} [${times[i].start}s → ${times[i].end}s]: "${s.text}"${s.visual ? ` (ideia: ${s.visual})` : ''}`).join('\n') +
@@ -306,9 +307,26 @@ async function makeVideo({ dir, profile, script, audio, logo = null, refImages =
   try { asr = await wordTimes(audio); } catch (e) { logger.warn('Tempos das palavras:', e.message); }
   const words = alignScript(script.scenes, asr, total);
   const times = sceneTimes(words, script.scenes.length, total);
-  onStep('Buscando fotos reais…');
-  const queries = [script.cover && script.cover.photo_query, ...(script.image_queries || []), ...script.scenes.map((s) => s.search)].filter(Boolean);
-  const photos = await design.gatherImages(queries, path.join(dir, 'fotos'), 2, Math.min(16, script.scenes.length + 4));
+  let aiPhotos = [];
+  if (aiimages.enabled(profile)) {
+    let items = script.ai_images || [];
+    if (!items.length) { // a IA esqueceu a lista: usa as ideias das cenas
+      const step = Math.max(1, Math.round(script.scenes.length / 8));
+      items = script.scenes.filter((_, i) => i % step === 0).map((s, i) => ({ scene: i * step + 1, prompt: `${script.title}: ${s.visual || s.text}` }));
+    }
+    try {
+      aiPhotos = await aiimages.forContent(profile, items, path.join(dir, 'ia'), { width: W, height: H, max: 14, onStep });
+    } catch (e) {
+      if (profile.imageSource === 'ai') throw new Error('Imagens por IA: ' + e.message);
+      logger.warn('Imagens IA:', e.message);
+    }
+  }
+  let photos = aiPhotos;
+  if (profile.imageSource !== 'ai' || !aiPhotos.length) {
+    onStep('Buscando fotos reais…');
+    const queries = [script.cover && script.cover.photo_query, ...(script.image_queries || []), ...script.scenes.map((s) => s.search)].filter(Boolean);
+    photos = aiPhotos.concat(await design.gatherImages(queries, path.join(dir, 'fotos'), 2, Math.min(16, script.scenes.length + 4)));
+  }
   // CAPA (pôster): foto principal do caso + chamada curta → 1º quadro do vídeo e capa do Reels
   let cover = null;
   const coverEnd = 1.6;

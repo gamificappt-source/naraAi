@@ -264,6 +264,29 @@ code{font-family:var(--mono);background:var(--bg2);border:1px solid var(--line);
 .refbox.over{outline:2px dashed var(--lime);outline-offset:4px;border-radius:12px}
 hr.sep{border:0;border-top:1px solid var(--line);margin:22px 0}
 
+/* ---------- perfil organizado: abas | configuração | lateral de controle ---------- */
+.pbody{grid-template-columns:190px minmax(0,1fr) 340px}
+.side{position:sticky;top:64px;display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 78px);overflow:auto;scrollbar-width:thin}
+.side .card{padding:14px}
+#panes .g2{grid-template-columns:repeat(auto-fit,minmax(340px,1fr));grid-auto-flow:dense}
+.side .item .t small{display:none}
+#panes .card[style*="grid-column:1/-1"]{grid-column:1/-1}
+.side .item .t b{white-space:normal;font-size:13px;line-height:1.25}
+.side .st{padding:4px 8px;font-size:11px}
+.side .item{padding:7px 10px}
+.side .job{padding:10px}
+.hero .niche{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(560px,60vw)}
+.ed{border:0;background:var(--panel3);color:var(--text);width:28px;height:28px;border-radius:8px;cursor:pointer;flex:none;font-size:13px}
+.ed:hover{background:var(--lime);color:var(--ink)}
+.item.edited .time{color:var(--lime)}
+.st.canceled,.st.cancelado{color:var(--muted);text-decoration:line-through}
+.when{display:inline-block;margin-top:4px;font-size:12px;color:var(--lime);font-weight:700}
+.aiprev{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px}
+.aiprev img{width:100%;border-radius:10px;display:block}
+.howto{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:13px;color:#C9CED6;line-height:1.5}
+.howto b{color:var(--text)}
+@media (max-width:1250px){.pbody{grid-template-columns:190px minmax(0,1fr)}.pbody .side{grid-column:1/-1;position:static;max-height:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}}
+
 /* ---------- responsivo ---------- */
 @media (max-width:980px){.pbody{grid-template-columns:1fr}.tabs{flex-direction:row;overflow-x:auto;top:58px;padding:6px}}
 @media (max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:1fr}.f4{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -386,7 +409,7 @@ const ICON = {
   trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>',
   chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18M7 15l4-4 3 3 6-7"/></svg>',
 };
-const STATUS = { queued: 'Na fila', producing: 'Produzindo', ready: 'Pronto p/ postar', publishing: 'Postando', done: 'Publicado', failed: 'Falhou', awaiting_approval: 'Aguardando aprovação', agendado: 'Agendado', atrasado: 'Atrasado', perdido: 'Perdido' };
+const STATUS = { queued: 'Na fila', producing: 'Produzindo', ready: 'Pronto p/ postar', publishing: 'Postando', done: 'Publicado', failed: 'Falhou', awaiting_approval: 'Aguardando aprovação', agendado: 'Agendado', atrasado: 'Atrasado', perdido: 'Perdido', canceled: 'Cancelado', cancelado: 'Cancelado' };
 const TYPE = { video: 'Vídeo', carousel: 'Carrossel', image: 'Imagem' };
 
 /* =================== login =================== */
@@ -534,8 +557,22 @@ function viewPainel() {
   $('#bStats').onclick = (e) => busy(e.currentTarget, async () => { await api('/api/stats/refresh', { body: {} }); await refresh(); viewPainel(); toast('Números atualizados'); });
 }
 function slotRow(s) {
-  return `<div class="item"><div class="time">${esc(s.time)}</div><div class="t"><b>${esc(s.title || s.profile)}</b><small>${esc(s.profile)} · ${TYPE[s.type] || s.type}</small></div><span class="st ${esc(s.status)}">${STATUS[s.status] || esc(s.status)}</span></div>`;
+  const canEdit = s.key && !['done', 'publishing', 'cancelado', 'canceled', 'failed', 'perdido'].includes(s.status);
+  return `<div class="item ${s.edited ? 'edited' : ''}"><div class="time">${esc(s.time)}</div><div class="t"><b>${esc(s.title || s.profile)}</b><small>${esc(s.profile)} · ${TYPE[s.type] || s.type}</small></div><span class="st ${esc(s.status)}">${STATUS[s.status] || esc(s.status)}</span>${canEdit ? `<button class="ed" data-slotedit="${esc(s.key)}" title="Mudar a hora ou tirar de hoje">✎</button>` : ''}</div>`;
 }
+/* editar um horário de hoje (vale para a agenda do Painel, da Agenda e da lateral do perfil) */
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-slotedit]'); if (!b) return;
+  const s = (S.today || []).find((x) => x.key === b.dataset.slotedit); if (!s) return;
+  modal(`<div class="cardh"><div><div class="label">${esc(s.profile)} · ${TYPE[s.type] || s.type}</div><h2 class="h2">Post das ${esc(s.time)}</h2></div></div>
+    <p class="muted">Este é o horário de <b>postar</b>. A Nara começa a produzir antes (vídeo ~1 h antes, carrossel ~25 min).</p>
+    <label class="field"><span>Nova hora de postar (só hoje)</span><input type="time" id="slotT" value="${esc(s.time)}"></label>
+    <div class="row" style="margin-top:14px;justify-content:space-between"><button class="btn danger" id="slotSkip">Tirar de hoje</button><div class="row"><button class="btn ghost" data-close>Fechar</button><button class="btn pri" id="slotSave">Salvar hora</button></div></div>
+    <small class="muted" style="display:block;margin-top:10px">Para mudar todos os dias, use Frequência → horários fixos no perfil.</small>`);
+  const go = (body, msg) => async (ev) => busy(ev.currentTarget, async () => { const r = await api('/api/schedule/slot', { body: { key: s.key, ...body } }); S.today = r.today; closeModal(); await refresh(); render(); toast(msg); });
+  $('#slotSave').onclick = go({ get time() { return $('#slotT').value; } }, 'Horário mudado');
+  $('#slotSkip').onclick = async (ev) => { if (await ask('Tirar este post da agenda de hoje? Se já estiver produzindo, ele é cancelado.', 'Tirar', 'Voltar', true)) go({ skip: true }, 'Tirado da agenda de hoje')(ev); };
+});
 function jobCard(j) {
   const files = j.files || [];
   const isVid = j.type === 'video' && files[0];
@@ -545,14 +582,16 @@ function jobCard(j) {
   return `<div class="job" data-id="${esc(j.id)}">
     <div class="row between" style="flex-wrap:nowrap">
       <div class="t" style="min-width:0;flex:1;cursor:pointer" data-act="toggle"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(j.title || j.topic || 'Escolhendo tema…')}</b>
-      <small class="muted">${esc(j.profileName)} · ${TYPE[j.type] || j.type} · ${new Date(j.createdAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</small></div>
+      <small class="muted">${esc(j.profileName)} · ${TYPE[j.type] || j.type} · ${new Date(j.createdAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</small>
+      ${j.publishAt && !['done', 'failed', 'canceled'].includes(j.status) ? `<span class="when">Posta às ${esc(j.publishAt.slice(11))}${j.publishAt.slice(0, 10) !== new Date().toLocaleDateString('en-CA') ? ' de ' + esc(j.publishAt.slice(8, 10) + '/' + j.publishAt.slice(5, 7)) : ''}</span>` : ''}</div>
       <span class="st ${esc(j.status)}">${STATUS[j.status] || esc(j.status)}</span>
     </div>
     ${met ? `<div class="muted" style="font-size:12.5px;margin-top:6px">${esc(met)}</div>` : ''}
     ${j.error ? `<div class="err">${esc(j.error)}</div>` : ''}
     <div class="row" style="margin-top:10px">
       ${j.status === 'awaiting_approval' ? `<button class="btn sm pri" data-act="approve">Aprovar e postar</button>` : ''}
-      ${j.status === 'failed' ? `<button class="btn sm" data-act="retry">Tentar de novo</button>` : ''}
+      ${j.status === 'failed' || j.status === 'canceled' ? `<button class="btn sm" data-act="retry">${j.status === 'canceled' ? 'Produzir de novo' : 'Tentar de novo'}</button>` : ''}
+      ${['queued', 'producing', 'ready', 'awaiting_approval'].includes(j.status) ? `<button class="btn sm" data-act="time">🕒 Hora de postar</button><button class="btn sm danger" data-act="cancel">Cancelar</button>` : ''}
       ${files.length ? `<button class="btn sm" data-act="view">${ICON.play} Ver</button>` : ''}
       ${res.youtube && res.youtube.url ? `<a class="btn sm ghost" target="_blank" href="${esc(res.youtube.url)}">${ICON.yt} YouTube</a>` : ''}
       ${res.instagram && res.instagram.permalink ? `<a class="btn sm ghost" target="_blank" href="${esc(res.instagram.permalink)}">${ICON.ig} Instagram</a>` : ''}
@@ -575,11 +614,21 @@ function bindJobs(root = document) {
       box.innerHTML = j.type === 'video' ? `<video controls autoplay playsinline src="${fileUrl(j.files[0])}" style="max-height:70vh"></video>` : `<div class="imgs">${j.files.map((f) => `<img src="${fileUrl(f)}" loading="lazy">`).join('')}</div>`;
       return;
     }
+    if (act === 'time') {
+      modal(`<div class="cardh"><h2 class="h2">Hora de postar</h2></div><p class="muted">${esc(j.title || j.topic || TYPE[j.type])}</p>
+        <label class="field"><span>Postar hoje às</span><input type="time" id="jobT" value="${esc((j.publishAt || '').slice(11) || '')}"></label>
+        <div class="row" style="margin-top:14px;justify-content:space-between"><button class="btn ghost" id="jobNow">Assim que ficar pronto</button><button class="btn pri" id="jobSave">Salvar</button></div>`);
+      const save = (v) => async (ev) => busy(ev.currentTarget, async () => { await api(`/api/jobs/${id}/time`, { body: { publishAt: v() } }); closeModal(); await refresh(); render(); toast('Hora de postar mudada'); });
+      $('#jobSave').onclick = save(() => $('#jobT').value);
+      $('#jobNow').onclick = save(() => '');
+      return;
+    }
+    if (act === 'cancel' && !(await ask(j.status === 'producing' ? 'Cancelar esta produção? Ela para na próxima etapa e nada é postado.' : 'Cancelar este conteúdo? Ele não será postado.', 'Cancelar conteúdo', 'Voltar', true))) return;
     if (act === 'del' && !(await ask('Apagar este conteúdo e os arquivos dele?', 'Apagar', 'Cancelar', true))) return;
     await busy(b, async () => {
       if (act === 'del') await api(`/api/jobs/${id}`, { method: 'DELETE' });
       else await api(`/api/jobs/${id}/${act}`, { body: {} });
-      await refresh(); render(); toast(act === 'approve' ? 'Aprovado! Postando…' : act === 'retry' ? 'Tentando de novo…' : 'Apagado');
+      await refresh(); render(); toast(act === 'approve' ? 'Aprovado! Postando…' : act === 'retry' ? 'Tentando de novo…' : act === 'cancel' ? 'Cancelado' : 'Apagado');
     });
   }));
 }
@@ -746,7 +795,7 @@ async function viewPerfil(id) {
     ${p.coverImage ? `<img class="bg" src="${refUrl(p.coverImage)}" alt="">` : ''}<div class="shade"></div>
     <div class="in">
       ${p.logoImage ? `<img class="lg" src="${refUrl(p.logoImage)}" alt="">` : `<div class="lgph">sem logo</div>`}
-      <div style="flex:1;min-width:220px"><div class="label">${esc(p.niche || 'Perfil')}</div><h1 class="h1" style="font-size:clamp(26px,3.4vw,40px)">${esc(p.name)}</h1>
+      <div style="flex:1;min-width:220px"><div class="label niche" title="${esc(p.niche || '')}">${esc(p.audience || p.niche || 'Perfil')}</div><h1 class="h1" style="font-size:clamp(26px,3.4vw,40px)">${esc(p.name)}</h1>
         <div class="row" style="margin-top:12px">
           <span class="chip">${ICON.yt.replace('<svg', '<svg width="14" height="14"')} ${p.youtube.refreshToken ? esc(p.youtube.channelTitle || 'Conectado') : 'YouTube não conectado'}</span>
           <span class="chip">${ICON.ig.replace('<svg', '<svg width="14" height="14"')} ${p.instagram.username ? '@' + esc(p.instagram.username) : p.instagram.accessToken ? 'Token salvo' : 'Instagram não conectado'}</span>
@@ -759,13 +808,34 @@ async function viewPerfil(id) {
       </div>
     </div>
   </section>
-  <div id="pdash" style="margin-top:12px"></div>
   <div class="pbody">
   <div class="tabs" id="ptabs">
-    <button data-t="id">${ICON.user} Identidade</button><button data-t="video">${ICON.film} Vídeo</button><button data-t="voz">${ICON.wave} Voz</button>
+    <button data-t="org">✨ Organizar com IA</button><button data-t="id">${ICON.user} Identidade</button><button data-t="video">${ICON.film} Vídeo</button>
+    <button data-t="img">🖼️ Imagens</button><button data-t="voz">${ICON.wave} Voz</button>
     <button data-t="car">${ICON.layers} Carrossel</button><button data-t="freq">${ICON.cal} Frequência</button><button data-t="pub">${ICON.send} Publicação</button>
+    <button data-t="res">📈 Resultados</button>
   </div>
   <div id="panes">
+    <section class="pane" data-p="org">
+      <div class="card"><div class="cardh"><div><h2 class="h2">Organizar o perfil com IA</h2><p class="muted" style="margin:6px 0 0">Escreva do seu jeito o que você quer deste perfil. A IA preenche tudo sozinha: nicho com exemplos de temas, público, tom, o que evitar, estilo das imagens e os prompts de vídeo e carrossel.</p></div></div>
+        <label class="field"><span>O que você quer deste perfil</span><textarea id="orgText" rows="6" placeholder="Ex.: perfil de ciência para crianças, explicando fenômenos da natureza e elementos (o que é o zinco, como se faz a gasolina, estações do ano), tudo em LEGO 3D de qualidade, vídeos curtos e virais que prendem a atenção">${esc(p.ownerBrief || '')}</textarea></label>
+        <div class="row" style="margin-top:12px"><button class="btn pri" id="bOrganize">✨ Organizar perfil</button><span class="muted" style="font-size:12.5px">Leva uns 20 segundos. Depois confira as abas e ajuste o que quiser.</span></div>
+        <div class="howto" style="margin-top:14px"><b>Dica:</b> o que você escreve aqui vale como regra principal. Se depois algo não sair como quer, é só escrever de novo (ex.: "menos texto na tela, mais imagens") e organizar outra vez.</div>
+        <div id="orgOut"></div></div>
+    </section>
+    <section class="pane" data-p="img">
+      <div class="grid g2">
+        <div class="card"><div class="cardh"><div><h2 class="h2">De onde vêm as imagens</h2></div></div><div class="fields">
+          ${fld('Fonte das imagens', 'imageSource', 'select', { opts: [['web', 'Fotos reais da internet (fatos, pessoas, notícias)'], ['ai', 'Só imagens por IA (3D, LEGO, cartoon, ilustração)'], ['mix', 'As duas (fotos reais + IA)']] })}
+          ${fld('Imagens por IA em cada vídeo', 'aiImages', 'number', { min: 0, max: 14, help: '0 = automático (1 imagem a cada ~2 cenas). Cada imagem custa menos de 1 centavo de dólar.' })}
+          <div class="howto">Imagens por IA nunca devem retratar <b>pessoas reais</b> de casos reais (seria criar foto falsa). Para true crime, use fotos reais.</div>
+        </div></div>
+        <div class="card"><div class="cardh"><div><h2 class="h2">Estilo das imagens por IA</h2><p class="muted" style="margin:6px 0 0">Vale para todas as imagens deste perfil. Em inglês funciona melhor (o botão Organizar escreve para você).</p></div></div>
+          ${fld('', 'imagePrompt', 'textarea', { ph: 'Ex.: LEGO 3D render, built from real LEGO bricks and minifigures, soft studio lighting, vibrant colors, clean background' })}
+          <small class="muted" style="display:block;margin-top:8px">Só a imagem: textos e títulos são colocados depois pela Nara.</small></div>
+      </div>
+    </section>
+    <section class="pane" data-p="res"><div id="pdash"></div></section>
     <section class="pane" data-p="id">
       <div class="grid g2">
         <div class="card"><div class="cardh"><h2 class="h2">Quem é este perfil</h2></div><div class="fields">
@@ -838,7 +908,8 @@ async function viewPerfil(id) {
           <div class="fields f3">${fld('Vídeos / dia', 'videosPerDay', 'number', { max: 20 })}${fld('Carrosséis / dia', 'carouselsPerDay', 'number', { max: 20 })}${fld('Imagens / dia', 'imagesPerDay', 'number', { max: 20 })}</div>
           <div class="field"><span>Dias da semana</span><div class="days" id="days">${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((d, i) => `<button type="button" data-d="${i}" class="${(p.days || []).includes(i) ? 'on' : ''}" title="${['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][i]}">${d}</button>`).join('')}</div></div>
           <div class="fields f2">${fld('Começa às', 'windowStart', 'time')}${fld('Termina às', 'windowEnd', 'time')}</div>
-          ${fld('Horários fixos (opcional)', 'customTimes', 'text', { ph: '09:00, 12:30, 19:00', help: 'Se preencher, os vídeos saem exatamente nesses horários.' })}
+          <div class="fields f2">${fld('Horários fixos dos vídeos', 'customTimes', 'text', { ph: '09:00, 19:00', help: 'Hora de POSTAR. Vazio = espalha na janela.' })}${fld('Horários fixos dos carrosséis', 'carouselTimes', 'text', { ph: '12:00, 18:30', help: 'Hora de POSTAR. Vazio = espalha na janela.' })}</div>
+          <div class="howto">A Nara começa a produzir antes da hora (vídeo ~1 h, carrossel ~25 min) para postar no horário certo. Para mudar só hoje, clique no ✎ ao lado do post na lateral.</div>
           ${fld('Postar sozinha', 'autoPost', 'switch', { help: 'Desligado = fica no Painel esperando você aprovar.' })}
           ${fld('Seguir o engajamento', 'learnFromResults', 'switch', { help: 'Assuntos que dão mais views/curtidas viram prioridade; os fracos são trocados (sempre dentro do nicho).' })}
         </div></div>
@@ -866,10 +937,14 @@ async function viewPerfil(id) {
         </div></div>
       </div>
     </section>
-  </div></div></div>`;
+  </div>
+  <aside class="side" id="pside"></aside>
+  </div></div>`;
   // fila de temas (array <-> texto)
   $('[data-f="__topics"]').value = (DRAFT.topics || []).join('\n');
   bindProfile(p);
+  renderSide(p);
+  bindOrganize(p);
   bindFonts((field, name) => { setPath(DRAFT, field, name); setDirty(true, saveProfile); });
   showTab(tab);
   renderProfileDash(p);
@@ -878,6 +953,43 @@ async function viewPerfil(id) {
   // ao abrir o perfil, busca os números se estiverem velhos (mais de 30 min)
   const L = latestStats(p.id);
   if ((p.instagram.accessToken || p.youtube.refreshToken) && (!L.at || Date.now() - new Date(L.at).getTime() > 30 * 60000)) refreshProfileStats(p);
+}
+/* lateral do perfil: agenda de hoje, produção e imagem por IA — tudo à mão */
+function renderSide(p) {
+  const box = $('#pside'); if (!box) return;
+  const slots = (S.today || []).filter((s) => s.profileId === p.id);
+  const live = S.jobs.filter((j) => j.profileId === p.id && ['queued', 'producing', 'ready', 'publishing', 'awaiting_approval'].includes(j.status));
+  const last = S.jobs.filter((j) => j.profileId === p.id && !live.includes(j)).slice(0, 3);
+  box.innerHTML = `
+    <div class="card"><div class="cardh"><div><div class="label">Hoje</div><h3 class="h3">Agenda deste perfil</h3></div><span class="label">${slots.length}</span></div>
+      <div class="list">${slots.map((x) => slotRow({ ...x, title: (TYPE[x.type] || x.type) + (x.title ? ': ' + x.title : '') })).join('') || `<div class="muted" style="font-size:13px">${p.enabled ? 'Nada para hoje.' : 'Perfil pausado.'}</div>`}</div></div>
+    <div class="card"><div class="cardh"><div><div class="label">Produção</div><h3 class="h3">Agora e últimos</h3></div></div>
+      <div class="list">${live.concat(last).map(jobCard).join('') || '<div class="muted" style="font-size:13px">Nada ainda.</div>'}</div></div>
+    <div class="card"><div class="cardh"><div><div class="label">fal.ai</div><h3 class="h3">Pedir imagem por IA</h3></div></div>
+      <textarea id="aiP" rows="3" placeholder="O que a imagem deve mostrar (ex.: um vulcão de LEGO entrando em erupção)"></textarea>
+      <div class="row" style="margin-top:8px"><select id="aiF" style="flex:1"><option value="story">Vertical (Reels)</option><option value="feed">Feed (4:5)</option></select><button class="btn pri sm" id="bAi">Gerar</button></div>
+      <small class="muted" style="display:block;margin-top:6px">Usa o estilo de imagem deste perfil. Menos de 1 centavo.</small>
+      <div class="aiprev" id="aiOut"></div></div>`;
+  bindJobs(box);
+  $('#bAi').onclick = (e) => busy(e.currentTarget, async () => {
+    const prompt = $('#aiP').value.trim(); if (!prompt) return toast('Escreva o que a imagem deve mostrar', true);
+    const r = await api('/api/ai-image', { body: { prompt, profileId: p.id, format: $('#aiF').value } });
+    $('#aiOut').insertAdjacentHTML('afterbegin', `<a href="${fileUrl(r.url.replace(/^\/files\//, ''))}" target="_blank"><img src="${fileUrl(r.url.replace(/^\/files\//, ''))}" alt=""></a>`);
+  });
+}
+function bindOrganize(p) {
+  const b = $('#bOrganize'); if (!b) return;
+  b.onclick = (e) => busy(e.currentTarget, async () => {
+    const description = $('#orgText').value.trim();
+    if (description.length < 15) return toast('Escreva um pouco mais sobre o perfil', true);
+    if (dirty) await saveProfile();
+    const r = await api(`/api/profiles/${p.id}/organize`, { body: { description } });
+    await refresh();
+    toast('Perfil organizado!');
+    await viewPerfil(p.id);
+    showTab('org');
+    $('#orgOut').innerHTML = `<div class="howto" style="margin-top:14px;border-color:var(--lime)"><b>Feito:</b> ${esc(r.resumo || '')}<br>Confira as abas <b>Identidade</b>, <b>Vídeo</b>, <b>Imagens</b> e <b>Carrossel</b>. Os temas antigos foram trocados por novos.</div>`;
+  });
 }
 function showTab(t) {
   sessionStorage.setItem('ptab', t);
@@ -1210,6 +1322,9 @@ async function viewAjustes() {
       ${key('Chave de API da Claude (opcional)', 'anthropicKey', 'deixe vazio para usar a assinatura', 'Só se quiser pagar por uso em vez da assinatura.')}
       <label class="switch"><span><b>Pesquisar atualidades na internet</b><small>Antes de escolher cada tema, a Claude vê o que está em alta.</small></span><input type="checkbox" data-s="webTrends" ${s.webTrends !== false ? 'checked' : ''}></label>
       <label class="field"><span>Capricho da Claude</span><select data-s="claudeEffort">${[['low', 'Rápido'], ['medium', 'Equilibrado'], ['high', 'Caprichado']].map(([k, t]) => `<option value="${k}" ${s.claudeEffort === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+    </div></div>
+    <div class="card"><div class="cardh"><div><h2 class="h2">Imagens por IA (fal.ai)</h2><p class="muted" style="margin:6px 0 0">Gera as imagens dos perfis que usam IA (ex.: LEGO 3D). Modelo Z-Image Turbo.</p></div></div><div class="fields">
+      ${key('🖼️ Chave da fal.ai', 'falKey', 'fal_sk_…', 'fal.ai → Dashboard → Keys. Cobra por uso (menos de 1 centavo por imagem).')}
     </div></div>
     <div class="card"><div class="cardh"><div><h2 class="h2">Fish Audio</h2><p class="muted" style="margin:6px 0 0">Narração dos vídeos (as vozes de cada perfil).</p></div></div><div class="fields">
       ${key('🎙️ Chave do Fish Audio', 'fishKey', 'sk-fish-…', 'fish.audio → API Keys. Modelo s2.1-pro (se acabar o crédito, usa o gratuito).')}

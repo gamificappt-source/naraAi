@@ -49,6 +49,23 @@ Ele quer qualidade profissional (design de agência) e economia de tokens da ass
 - Público infantil (niche/audience com "criança/infantil/kids") ganha regra de linguagem simples; nichos que não são crime/mistério/história
   usam direções de arte educativas (DIRECTIONS_EDU em design.js). Perfil "Ciência em Lego" = ciência para crianças.
 
+## Imagens por IA (fal.ai)
+- `media/aiimages.js`: fal.ai, modelo `settings.falModel` = `fal-ai/z-image/turbo` (~2 s, < 1 centavo/imagem), chave `settings.falKey`.
+- Perfil: `imageSource` web (só fotos reais) | ai (só IA) | mix; `imagePrompt` = estilo das imagens (inglês); `aiImages` (0 = auto).
+  O roteiro/carrossel pede `ai_images` [{scene|slide, prompt}] e o designer usa as imagens IA em tela cheia; textos vão por cima (IA nunca escreve texto).
+- NUNCA usar IA para retratar pessoas reais de casos reais (true crime fica em `web`). Ciência em Lego = `ai`.
+- Página: lateral do perfil tem "Pedir imagem por IA" (rota /api/ai-image, salva em data/ia-imagens).
+
+## Agenda, cancelar, organizar
+- Horário da agenda = HORA DE POSTAR; a produção começa antes (LEAD em scheduler.js: vídeo 60 min, carrossel 25). Post pronto espera `job.publishAt`
+  e sai pelo `jobs.publishDue()` (separado da produção). Horários fixos: `customTimes` (vídeos) e `carouselTimes`.
+- Mudar só hoje: `scheduler.editSlot(key,{time|skip})` (state.overrides). Cancelar: `jobs.cancel` (em produção para na próxima etapa).
+- Botão "Organizar com IA" (aba ✨ do perfil, `profileSetup.js`): o dono descreve em palavras simples e a IA preenche nicho, público, tom,
+  evitar, imageSource/imagePrompt e prompts; guarda `ownerBrief`. Prompt do dono tem PRIORIDADE MÁXIMA sobre as regras gerais nos designers.
+- Nara (página/Atom) tem ações cancel_post, set_time, skip_post, organize_profile, ai_image (xiaozhi: nara_cancelar, nara_mudar_horario,
+  nara_organizar_perfil, nara_imagem_ia).
+- Página do perfil: 3 colunas (abas | configuração | lateral com agenda de hoje, produção e imagem IA); estatísticas na aba Resultados.
+
 ## Pausas
 - Pausa geral: Ajustes (settings.paused). Pausa de UM perfil: botão "Pausar perfil" na página do perfil → `enabled:false` +
   `pausedUntil` (AAAA-MM-DD opcional); o scheduler religa sozinho quando a data chega.

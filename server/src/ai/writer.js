@@ -17,6 +17,21 @@ async function askContent(system, user, opts, key) {
   throw new Error(`A IA não conseguiu escrever sobre "${String((user.match(/TEMA: (.*)/) || [])[1] || '').slice(0, 60)}"` + (why ? ': ' + String(why).slice(0, 200) : ''));
 }
 const config = require('../config');
+const aiimages = require('../media/aiimages');
+
+/** Pedido de imagens por IA (só quando o perfil usa IA e a chave da fal.ai existe) */
+function aiAsk(profile, n, unit) {
+  if (!aiimages.enabled(profile)) return { text: '', json: '' };
+  const only = profile.imageSource === 'ai';
+  return {
+    text: `\nIMAGENS POR IA: ${only ? 'TODAS as imagens deste post serão geradas por IA (não haverá fotos da internet)' : 'além das fotos reais, serão geradas imagens por IA'}. ` +
+      `Em "ai_images" liste ${n} imagens, cada uma {"${unit}": número da ${unit === 'scene' ? 'cena' : 'slide'} onde ela entra, "prompt": "descrição em INGLÊS da imagem completa ` +
+      '(personagens, ação, objetos, cenário, enquadramento, ângulo de câmera, luz), seguindo à risca o estilo de imagem do perfil' +
+      (profile.imagePrompt ? ` (${profile.imagePrompt})` : '') +
+      '; SEM nenhum texto, letra ou número escrito na imagem"}. Cada imagem mostra a ideia principal daquele trecho, com variedade de enquadramento (plano aberto, close, detalhe).\n',
+    json: `"ai_images": [{"${unit}": 1, "prompt": "..."}], `,
+  };
+}
 const { nowInTz } = require('../util');
 
 const STYLE_LABEL = {
@@ -138,6 +153,7 @@ async function videoScript(profile, topic) {
   const scenes = Math.min(150, Math.max(4, Math.round(seconds / (seconds > 120 ? 7 : 5))));
   const style = STYLE_LABEL[profile.videoStyle] || profile.videoStyle;
   const long = profile.videoFormat === 'long';
+  const ai = aiAsk(profile, Number(profile.aiImages) || Math.min(12, Math.max(4, Math.round(scenes / 2.5))), 'scene');
   return askContent(
     `Você é roteirista de vídeos ${long ? 'para YouTube' : 'curtos virais'} e diretor de arte. Escreve com fatos corretos, ganchos fortes e frases curtas fáceis de narrar, sempre no jeito do nicho e do público do perfil.`,
     `${profileBrief(profile)}\n${dateLine()}\n\nTEMA: ${topic}\nFormato: ${long ? 'vídeo horizontal para YouTube' : 'vídeo vertical (Shorts/Reels)'}\n` +
@@ -151,8 +167,9 @@ async function videoScript(profile, topic) {
       'Em "visual" descreva a CENA animada ideal em português, no universo do nicho (ex.: crimes: "ficha da vítima se preenchendo", "carimbo CONDENADO batendo"; ' +
       'ciência: "átomo girando com elétrons", "Terra inclinada girando em volta do Sol", "petróleo subindo pela torre de destilação"; história: "mapa com rota"). ' +
       'Em "image_queries" liste de 4 a 8 buscas de FOTOS REAIS (nomes próprios exatos de pessoas, lugares, construções, no idioma original e em inglês).\n' +
+      ai.text +
       'JSON: {"title": "título chamativo (máx 90 caracteres)", "description": "descrição do YouTube com 2-3 frases", "caption": "legenda do Instagram", ' +
-      '"hashtags": ["#..."], "image_queries": ["..."], ' +
+      '"hashtags": ["#..."], "image_queries": ["..."], ' + ai.json +
       '"cover": {"title": "CHAMADA da capa: 2 a 5 palavras fortes, no jeito do nicho (ex.: crimes: \\"ED GEIN: O VERDADEIRO PSICOPATA\\"; ciência: \\"O METAL QUE TE PROTEGE\\")", "highlight": "a palavra da chamada que fica na cor de destaque", "photo_query": "busca da foto principal do assunto (nome exato)"}, ' +
       '"scenes": [{"text": "...", "search": "...", "visual": "..."}]}',
     { temperature: 1.0, maxTokens: Math.min(32000, Math.max(6000, words * 6)) },
@@ -163,6 +180,7 @@ async function videoScript(profile, topic) {
 async function carouselContent(profile, topic, slides) {
   const style = STYLE_LABEL[profile.videoStyle] || profile.videoStyle;
   const ref = profile.carouselStyleAnalysis || profile.styleAnalysis;
+  const ai = aiAsk(profile, Math.max(1, slides - 1), 'slide');
   return askContent(
     'Você cria carrosséis educativos e virais para Instagram, com frases curtas e impactantes.',
     `${profileBrief(profile)}\n${dateLine()}\n\nTEMA: ${topic}\nQuantidade de slides: ${slides}. Estilo visual: ${style}.\n` +
@@ -172,11 +190,45 @@ async function carouselContent(profile, topic, slides) {
       `Legenda: ${profile.captionPrompt}\n` +
       'Em "image_queries" liste de 4 a 8 buscas para achar FOTOS REAIS do assunto na Wikipédia/Wikimedia: nomes próprios exatos (pessoas, lugares, ' +
       'construções, objetos, jornais da época), no idioma original do caso e em inglês. Ex.: ["Hinterkaifeck", "Hinterkaifeck murders", "Gröbern", "Andreas Gruber"].\n' +
-      'JSON: {"title": "título interno", "caption": "legenda completa", "hashtags": ["#..."], "image_queries": ["..."], ' +
+      ai.text +
+      'JSON: {"title": "título interno", "caption": "legenda completa", "hashtags": ["#..."], "image_queries": ["..."], ' + ai.json +
       '"slides": [{"headline": "...", "body": "...", "search": "termos em inglês para foto real", "visual": "prompt em inglês para imagem por IA, sem texto"}]}',
     { temperature: 1.0, maxTokens: 4000 },
     'slides'
   );
 }
 
-module.exports = { dateLine, pickTopic, researchTopics, videoScript, carouselContent, profileBrief, STYLE_LABEL };
+/**
+ * Organiza o perfil sozinho: o dono descreve em palavras simples (ex.: "ciência para crianças em LEGO") e a IA
+ * preenche nicho, público, tom, o que evitar, estilo das imagens e os prompts de vídeo/carrossel.
+ * Só devolve os campos; quem salva é a rota (e só os campos conhecidos).
+ */
+async function organizeProfile(profile, description) {
+  const hasFal = !!String(config.load().settings.falKey || '').trim();
+  return askJSON(
+    'Você é diretor de criação de uma agência de conteúdo para redes sociais. Transforma o pedido do cliente em instruções claras e organizadas para a equipe de IA que produz os posts.',
+    [
+      `PERFIL: ${profile.name}`,
+      `PEDIDO DO DONO (siga à risca, é a palavra final): ${description}`,
+      profile.niche ? `Nicho atual: ${profile.niche}` : '',
+      profile.videoPrompt ? `Prompt de vídeo atual (aproveite o que ainda servir): ${profile.videoPrompt.slice(0, 1500)}` : '',
+      profile.carouselPrompt ? `Prompt de carrossel atual: ${profile.carouselPrompt.slice(0, 1000)}` : '',
+      '',
+      'Como a produção funciona: (1) uma IA escolhe temas lendo niche/audience/tone/avoid; (2) escreve o roteiro; (3) imagens vêm de fotos reais da internet' +
+        (hasFal ? ' e/ou são GERADAS POR IA (fal.ai, ótimas para 3D, LEGO, cartoon, ilustração; NUNCA usar IA para retratar pessoas reais de casos reais)' : '') +
+        '; (4) um designer de IA monta cenas animadas em HTML/CSS e carrosséis por cima das imagens (ele faz textos, caixas, setas, gráficos, mas desenha mal personagens: personagens só por imagem).',
+      '',
+      'Regras: niche = descrição completa do assunto COM 4 a 6 exemplos de temas; audience = para quem é; tone = jeito de falar; avoid = o que nunca fazer. ' +
+        'videoPrompt e carouselPrompt = só o VISUAL e o RITMO (cenas, layout organizado, tipografia, cores, animação, o que é proibido), claros e em tópicos, sem repetir o nicho. ' +
+        'imageSource: "web" (fotos reais, para fatos/pessoas/notícias), "ai" (tudo gerado por IA, para estilos como LEGO/3D/cartoon), "mix". ' +
+        'imagePrompt = estilo das imagens por IA em INGLÊS (técnica, material, luz, cores, clima; sem texto) ou "" se imageSource for "web". ' +
+        'videoSeconds: 45 a 90 para público infantil ou curiosidades rápidas; até 150 para histórias. palette: 3 cores hex (fundo, destaque, texto).',
+      '',
+      'JSON: {"niche":"...","audience":"...","tone":"...","avoid":"...","videoStyle":"estilo visual curto","imageSource":"web|ai|mix","imagePrompt":"...",' +
+        '"videoPrompt":"...","carouselPrompt":"...","captionPrompt":"como escrever a legenda","videoSeconds":60,"palette":["#...","#...","#..."],"resumo":"1 frase explicando ao dono o que foi ajustado"}',
+    ].filter((x) => x !== '').join('\n'),
+    { temperature: 0.6, maxTokens: 5000 }
+  );
+}
+
+module.exports = { dateLine, pickTopic, researchTopics, videoScript, carouselContent, profileBrief, organizeProfile, STYLE_LABEL };

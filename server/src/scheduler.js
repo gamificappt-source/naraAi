@@ -6,6 +6,10 @@ const { DATA_DIR, readJSON, writeJSON, nowInTz, logger } = require('./util');
 
 const STATE_FILE = path.join(DATA_DIR, 'state.json');
 let state = readJSON(STATE_FILE, { slots: {}, daily: {} });
+state.overrides = state.overrides || {}; // mudanças do dono só para um dia: { chave: { minute } | { skip: true } }
+
+// O horário da agenda é a HORA DE POSTAR. A produção começa antes (vídeo leva ~40 min, carrossel ~10 min).
+const LEAD = { video: 60, carousel: 25, image: 15 };
 
 function toMin(t) {
   const m = String(t || '').match(/(\d{1,2}):(\d{2})/);
@@ -29,7 +33,8 @@ function slotsFor(p, date) {
   const out = [];
   // dias da semana em que este perfil posta (0 = domingo)
   if (Array.isArray(p.days) && p.days.length && !p.days.map(Number).includes(new Date(date + 'T12:00:00Z').getUTCDay())) return out;
-  const custom = String(p.customTimes || '').split(/[,;\s]+/).map(toMin).filter((x) => x != null).sort((a, b) => a - b);
+  const parse = (v) => String(v || '').split(/[,;\s]+/).map(toMin).filter((x) => x != null).sort((a, b) => a - b);
+  const customBy = { video: parse(p.customTimes), carousel: parse(p.carouselTimes), image: parse(p.carouselTimes) };
   const start = toMin(p.windowStart) ?? 540;
   const end = Math.max(start + 1, toMin(p.windowEnd) ?? 1260);
   const types = ['video', 'carousel', 'image'];
@@ -37,9 +42,15 @@ function slotsFor(p, date) {
     const n = countFor(p, type, date);
     for (let i = 0; i < n; i++) {
       let min;
-      if (type === 'video' && custom.length) min = custom[i % custom.length] + Math.floor(i / custom.length) * 20;
+      const custom = customBy[type];
+      if (custom.length) min = custom[i % custom.length] + Math.floor(i / custom.length) * 20;
       else min = Math.round(start + ((end - start) * (i + 0.5)) / n) + ti * 25; // espalha e desencontra tipos
-      out.push({ key: `${date}|${p.id}|${type}|${i}`, profileId: p.id, profile: p.name, type, minute: Math.min(min, 1439), time: fmt(Math.min(min, 1439)) });
+      const key = `${date}|${p.id}|${type}|${i}`;
+      const ov = state.overrides[key];
+      if (ov && ov.skip) continue;
+      if (ov && ov.minute != null) min = ov.minute;
+      min = Math.min(min, 1439);
+      out.push({ key, profileId: p.id, profile: p.name, type, minute: min, time: fmt(min), edited: !!ov });
     }
   });
   return out.sort((a, b) => a.minute - b.minute);
@@ -54,7 +65,7 @@ function today() {
     for (const s of slotsFor(p, now.date)) {
       const jobId = state.slots[s.key];
       const j = jobId && jobs.get(jobId);
-      all.push({ ...s, jobId, status: j ? j.status : s.minute <= now.minutes ? 'atrasado' : 'agendado', title: j && j.title });
+      all.push({ ...s, jobId: j ? jobId : undefined, status: j ? j.status : jobId === 'cancelado' ? 'cancelado' : s.minute <= now.minutes ? 'atrasado' : 'agendado', title: j && j.title, time: j && j.publishAt ? j.publishAt.slice(11, 16) : s.time });
     }
   }
   return all.sort((a, b) => a.minute - b.minute);
@@ -64,6 +75,8 @@ function saveState() {
   // guarda só os últimos 3 dias de chaves
   const keep = Object.keys(state.slots).sort().slice(-2000);
   state.slots = Object.fromEntries(keep.map((k) => [k, state.slots[k]]));
+  const ko = Object.keys(state.overrides).sort().slice(-500);
+  state.overrides = Object.fromEntries(ko.map((k) => [k, state.overrides[k]]));
   writeJSON(STATE_FILE, state);
 }
 
@@ -90,10 +103,11 @@ async function tick() {
       if (!p.enabled) continue;
       for (const s of slotsFor(p, now.date)) {
         if (state.slots[s.key]) continue;
-        // produz no horário; se o PC ficou desligado, recupera atrasos de até 4h
-        if (s.minute <= now.minutes && now.minutes - s.minute <= 240) {
+        // começa a produzir antes da hora de postar; se o PC ficou desligado, recupera atrasos de até 4h
+        const startAt = s.minute - (LEAD[s.type] || 30);
+        if (startAt <= now.minutes && now.minutes - s.minute <= 240) {
           try {
-            const j = jobs.enqueue({ profileId: p.id, type: s.type, reason: `agenda ${s.time}`, slotKey: s.key });
+            const j = jobs.enqueue({ profileId: p.id, type: s.type, reason: `agenda ${s.time}`, slotKey: s.key, publishAt: `${now.date} ${s.time}` });
             state.slots[s.key] = j.id;
           } catch (e) {
             logger.error('Agenda:', e.message);
@@ -115,6 +129,7 @@ async function tick() {
     if (now.minutes - tm > t.maxLateMin) continue; // passou da hora (ex.: PC estava desligado)
     Promise.resolve().then(t.fn).catch((e) => logger.error(`Tarefa ${t.name}:`, e.message));
   }
+  jobs.publishDue();
   const dk = Object.keys(state.daily).sort();
   while (dk.length > 200) delete state.daily[dk.shift()];
   saveState();
@@ -125,4 +140,26 @@ function start() {
   setInterval(tick, 30 * 1000);
 }
 
-module.exports = { start, today, slotsFor, daily, tick };
+/** Muda a hora de UM post de hoje (time "HH:MM") ou tira ele da agenda (skip). Se já foi produzido, muda a hora de postar. */
+function editSlot(key, { time, skip } = {}) {
+  const c = config.load();
+  const now = nowInTz(c.settings.timezone);
+  if (!key || !key.startsWith(now.date + '|')) throw new Error('Só dá para mudar os horários de hoje');
+  const jobId = state.slots[key];
+  const j = jobId && jobs.get(jobId);
+  if (skip) {
+    if (j) jobs.cancel(j.id);
+    else state.slots[key] = 'cancelado';
+    state.overrides[key] = { skip: true };
+  } else {
+    const m = toMin(time);
+    if (m == null) throw new Error('Hora inválida (use HH:MM)');
+    state.overrides[key] = { minute: m };
+    if (j) jobs.setPublishAt(j.id, `${now.date} ${fmt(m)}`);
+    else if (state.slots[key] === 'perdido' || state.slots[key] === 'cancelado') delete state.slots[key];
+  }
+  saveState();
+  return today();
+}
+
+module.exports = { start, today, slotsFor, daily, tick, editSlot };

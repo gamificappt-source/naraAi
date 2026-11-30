@@ -95,6 +95,30 @@ const TOOLS = [
     run: (a) => nara.execute({ type: 'update_profile', profile: a.perfil, fields: { [a.campo]: a.valor } }),
   },
   {
+    name: 'nara_cancelar',
+    description: 'Cancela um vídeo ou carrossel que está na fila, produzindo ou pronto para postar (nada é postado).',
+    inputSchema: { type: 'object', properties: { perfil: PERFIL, tipo: { type: 'string', enum: ['video', 'carousel'] }, titulo: P('Parte do título (opcional)') }, required: ['perfil'] },
+    run: (a) => nara.execute({ type: 'cancel_post', profile: a.perfil, content: a.tipo, title: a.titulo }),
+  },
+  {
+    name: 'nara_mudar_horario',
+    description: 'Muda a hora de postar de um post de HOJE, ou tira ele da agenda (pular = true).',
+    inputSchema: { type: 'object', properties: { perfil: PERFIL, tipo: { type: 'string', enum: ['video', 'carousel'] }, hora_atual: P('HH:MM do post (opcional)'), nova_hora: P('HH:MM'), pular: { type: 'boolean' } }, required: ['perfil'] },
+    run: (a) => nara.execute({ type: a.pular ? 'skip_post' : 'set_time', profile: a.perfil, content: a.tipo, time: a.hora_atual, new_time: a.nova_hora }),
+  },
+  {
+    name: 'nara_organizar_perfil',
+    description: 'Reorganiza um perfil inteiro (nicho, público, tom, prompts, estilo das imagens) a partir do que o dono descrever.',
+    inputSchema: { type: 'object', properties: { perfil: PERFIL, descricao: P('O que o dono quer do perfil, com as palavras dele') }, required: ['perfil', 'descricao'] },
+    run: (a) => nara.execute({ type: 'organize_profile', profile: a.perfil, description: a.descricao }),
+  },
+  {
+    name: 'nara_imagem_ia',
+    description: 'Gera uma imagem por IA (fal.ai) a partir de uma descrição; com perfil, usa o estilo de imagem dele.',
+    inputSchema: { type: 'object', properties: { perfil: P('Perfil (opcional)'), descricao: P('O que a imagem deve mostrar') }, required: ['descricao'] },
+    run: (a) => nara.execute({ type: 'ai_image', profile: a.perfil, prompt: a.descricao }),
+  },
+  {
     name: 'nara_atualizar_numeros',
     description: 'Busca agora os números mais recentes (seguidores, visualizações) nas redes.',
     inputSchema: { type: 'object', properties: {} },

@@ -11,7 +11,8 @@ const topics = require('./topics');
 const refs = require('./media/refs');
 const design = require('./media/design');
 const motion = require('./media/motion');
-const { DATA_DIR, ensureDir, readJSON, writeJSON, uid, logger } = require('./util');
+const aiimages = require('./media/aiimages');
+const { DATA_DIR, ensureDir, readJSON, writeJSON, uid, logger, nowInTz } = require('./util');
 
 const JOBS_FILE = path.join(DATA_DIR, 'jobs.json');
 const JOBS_DIR = ensureDir(path.join(DATA_DIR, 'jobs'));
@@ -33,11 +34,11 @@ function get(id) {
   return jobs.find((j) => j.id === id);
 }
 
-function enqueue({ profileId, type = 'video', topic = '', reason = 'agenda', slotKey = '' }) {
+function enqueue({ profileId, type = 'video', topic = '', reason = 'agenda', slotKey = '', publishAt = '' }) {
   const p = config.getProfile(profileId);
   if (!p) throw new Error('Perfil não encontrado');
   const job = {
-    id: uid('j_'), profileId, profileName: p.name, type, topic, reason, slotKey,
+    id: uid('j_'), profileId, profileName: p.name, type, topic, reason, slotKey, publishAt: publishAt || undefined,
     status: 'queued', createdAt: new Date().toISOString(), steps: [], files: [], results: {},
   };
   jobs.push(job);
@@ -54,12 +55,79 @@ function pauseCurrent() {
   pauseRequested = busy;
 }
 
+// Cancelar: a produção em andamento para na próxima etapa (nada é postado)
+const CANCELED = 'NARA_CANCELADO';
+let cancelId = '';
+
 function step(job, msg) {
   job.steps.push(`${new Date().toLocaleTimeString('pt-BR')} ${msg}`);
   job.updatedAt = new Date().toISOString();
   persist();
   logger.info(`[${job.profileName}] ${msg}`);
+  if (cancelId && cancelId === job.id && job.status === 'producing') throw new Error(CANCELED);
   if (pauseRequested && job.status === 'producing') throw new Error(PAUSED);
+}
+
+/** Cancela um trabalho: na fila sai na hora; em produção para na próxima etapa; pronto/aguardando não posta mais. */
+function cancel(id) {
+  const j = get(id);
+  if (!j) throw new Error('Trabalho não encontrado');
+  if (j.status === 'done') throw new Error('Esse já foi publicado');
+  if (j.status === 'publishing') throw new Error('Está postando agora, não dá mais para cancelar');
+  if (j.status === 'producing') {
+    cancelId = j.id;
+    j.steps.push(`${new Date().toLocaleTimeString('pt-BR')} Cancelando… (para na próxima etapa)`);
+  } else {
+    j.status = 'canceled';
+    j.steps.push(`${new Date().toLocaleTimeString('pt-BR')} Cancelado por você.`);
+  }
+  persist();
+  return j;
+}
+
+/** Muda a hora de postar ("AAAA-MM-DD HH:MM", ou "HH:MM" = hoje). Vazio = posta assim que ficar pronto. */
+function setPublishAt(id, when) {
+  const j = get(id);
+  if (!j) throw new Error('Trabalho não encontrado');
+  if (['done', 'publishing'].includes(j.status)) throw new Error('Esse já foi publicado');
+  when = String(when || '').trim();
+  if (/^\d{1,2}:\d{2}$/.test(when)) when = nowInTz(config.load().settings.timezone).date + ' ' + when.padStart(5, '0');
+  if (when && !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(when)) throw new Error('Hora inválida (use HH:MM)');
+  j.publishAt = when || undefined;
+  j.steps.push(`${new Date().toLocaleTimeString('pt-BR')} Hora de postar: ${when ? when.slice(11) + (when.slice(0, 10) !== nowInTz(config.load().settings.timezone).date ? ' de ' + when.slice(8, 10) + '/' + when.slice(5, 7) : '') : 'assim que ficar pronto'}`);
+  persist();
+  publishDue();
+  return j;
+}
+
+const isDue = (j) => {
+  if (!j.publishAt) return true;
+  const n = nowInTz(config.load().settings.timezone);
+  return `${n.date} ${n.time}` >= j.publishAt;
+};
+
+// Publicação separada da produção: um post pronto sai na hora certa mesmo com outro vídeo sendo produzido
+let publishing = false;
+async function publishDue() {
+  if (publishing || config.load().settings.paused) return;
+  publishing = true;
+  try {
+    for (;;) {
+      const job = jobs.find((j) => j.status === 'ready' && isDue(j));
+      if (!job) break;
+      try {
+        await publishJob(job);
+      } catch (e) {
+        job.status = 'failed';
+        job.error = e.message;
+        job.steps.push(`${new Date().toLocaleTimeString('pt-BR')} Erro: ${e.message}`);
+        logger.error(e);
+      }
+      persist();
+    }
+  } finally {
+    publishing = false;
+  }
 }
 
 async function ensureStyle(p) {
@@ -149,10 +217,24 @@ async function produceImages(job, p) {
   if (!slides.length) throw new Error('Conteúdo veio sem slides');
   c.slides = slides;
   // motor de DESIGN: a Claude diagrama (HTML/CSS) seguindo as referências do perfil e o Edge renderiza
-  step(job, 'Buscando fotos reais do assunto…');
-  const queries = [...(c.image_queries || []), ...slides.map((s) => s.search)].filter(Boolean);
-  const photos = await design.gatherImages(queries, path.join(dir, 'fotos'), 2, Math.min(14, n + 6));
-  step(job, `${photos.length} fotos diferentes encontradas`);
+  let aiPhotos = [];
+  if (aiimages.enabled(p)) {
+    let items = c.ai_images || [];
+    if (!items.length) items = slides.slice(0, -1).map((s, i) => ({ slide: i + 1, prompt: `${c.title || ''}: ${s.visual || s.headline}` }));
+    try {
+      aiPhotos = await aiimages.forContent(p, items, path.join(dir, 'ia'), { width: 1080, height: 1350, max: 10, onStep: (t) => step(job, t) });
+    } catch (e) {
+      if (p.imageSource === 'ai') throw new Error('Imagens por IA: ' + e.message);
+      logger.warn('Imagens IA:', e.message);
+    }
+  }
+  let photos = aiPhotos;
+  if (p.imageSource !== 'ai' || !aiPhotos.length) {
+    step(job, 'Buscando fotos reais do assunto…');
+    const queries = [...(c.image_queries || []), ...slides.map((s) => s.search)].filter(Boolean);
+    photos = aiPhotos.concat(await design.gatherImages(queries, path.join(dir, 'fotos'), 2, Math.min(14, n + 6)));
+  }
+  step(job, `${photos.length} imagens prontas${aiPhotos.length ? ` (${aiPhotos.length} por IA)` : ''}`);
   let lastErr = null;
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
@@ -261,8 +343,11 @@ async function runJob(job) {
   else await produceImages(job, P);
   topics.recordTitle(p.id, bankTopic ? bankTopic.topic : job.topic, job.title);
 
-  if (p.autoPost) await publishJob(job);
-  else {
+  if (p.autoPost) {
+    job.status = 'ready';
+    if (!isDue(job)) step(job, `Pronto! Vai ser postado às ${job.publishAt.slice(11)}.`);
+    setImmediate(publishDue);
+  } else {
     job.status = 'awaiting_approval';
     step(job, 'Pronto! Aguardando sua aprovação na página.');
   }
@@ -274,13 +359,16 @@ async function work() {
   try {
     for (;;) {
       if (config.load().settings.paused) break; // Nara parada: nada novo começa
-      const job = jobs.find((j) => j.status === 'queued' || j.status === 'ready');
+      const job = jobs.find((j) => j.status === 'queued');
       if (!job) break;
       try {
-        if (job.status === 'ready') await publishJob(job);
-        else await runJob(job);
+        await runJob(job);
       } catch (e) {
-        if (e.message === PAUSED) {
+        if (e.message === CANCELED) {
+          job.status = 'canceled';
+          job.steps.push(`${new Date().toLocaleTimeString('pt-BR')} Cancelado por você (nada foi postado).`);
+          logger.info(`[${job.profileName}] produção cancelada`);
+        } else if (e.message === PAUSED) {
           job.status = 'queued';
           job.steps.push(`${new Date().toLocaleTimeString('pt-BR')} Nara parada — continua quando você clicar em Iniciar.`);
           logger.info(`[${job.profileName}] produção pausada; volta para a fila`);
@@ -296,7 +384,9 @@ async function work() {
   } finally {
     busy = false;
     pauseRequested = false;
+    cancelId = '';
   }
+  setImmediate(publishDue);
 }
 
 function approve(id) {
@@ -304,15 +394,17 @@ function approve(id) {
   if (!j) throw new Error('Trabalho não encontrado');
   j.status = 'ready';
   persist();
-  setImmediate(work);
+  setImmediate(publishDue);
   return j;
 }
 function retry(id) {
   const j = get(id);
   if (!j) throw new Error('Trabalho não encontrado');
   j.status = j.files && j.files.length ? 'ready' : 'queued';
+  if (j.status === 'ready') j.publishAt = undefined; // tentar de novo = posta já
   persist();
   setImmediate(work);
+  setImmediate(publishDue);
   return j;
 }
 function remove(id) {
@@ -335,4 +427,4 @@ function cleanup() {
   persist();
 }
 
-module.exports = { pauseCurrent, performance, enqueue, list, get, approve, retry, remove, work, cleanup, persist, REFS_DIR, isBusy: () => busy };
+module.exports = { pauseCurrent, performance, enqueue, list, get, approve, retry, remove, work, cleanup, persist, cancel, setPublishAt, publishDue, REFS_DIR, isBusy: () => busy };

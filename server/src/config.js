@@ -17,6 +17,8 @@ const DEFAULT_SETTINGS = {
   claudeEffort: 'medium', // low | medium | high (mais alto = melhor e mais caro)
   fishKey: '', // Fish Audio: narração dos vídeos
   fishModel: 's2.1-pro', // s1 será desligado em 31/12/2026
+  falKey: '', // fal.ai: imagens por IA
+  falModel: 'fal-ai/z-image/turbo', // modelo de imagem da fal.ai
   groqKey: '', // opcional: entender a fala do Atom S3R (grátis)
   pexelsKey: '', // opcional: mais imagens/fotos grátis
   youtubeClientId: '',
@@ -59,10 +61,14 @@ const DEFAULT_PROFILE = () => ({
   windowStart: '09:00',
   windowEnd: '21:00',
   customTimes: '', // "09:00, 18:30" sobrescreve a distribuição automática
+  carouselTimes: '', // horários fixos dos carrosséis (ex.: 12:00, 18:30); vazio = espalha na janela
+  ownerBrief: '', // descrição do perfil nas palavras do dono (botão Organizar com IA)
   videoFormat: 'short', // short (9:16) | long (16:9)
   videoSeconds: 50, // duração de cada vídeo em segundos (a página mostra em minutos)
   videoStyle: '2d', // texto livre (ex.: "2D estilo investigação, traço grosso")
-  imageSource: 'mix', // web | ai | mix
+  imageSource: 'web', // web = só fotos reais da internet | ai = só imagens por IA (fal.ai) | mix = as duas
+  imagePrompt: '', // estilo das imagens por IA (ex.: 3D LEGO render, luz de estúdio...)
+  aiImages: 0, // quantas imagens por IA no vídeo (0 = automático)
   videoPrompt: '', // o "prompt do vídeo" que você já usa hoje
   voice: '0ba1afd27db44eb2b4cb27fd331b93aa', // ID da voz do Fish Audio que narra os vídeos
   voiceStyle: '', // (não usado)
@@ -147,7 +153,7 @@ function deepMerge(base, extra) {
   return base;
 }
 
-const SECRET_FIELDS = ['deepseekKey', 'anthropicKey', 'groqKey', 'fishKey', 'pexelsKey', 'youtubeClientSecret'];
+const SECRET_FIELDS = ['deepseekKey', 'anthropicKey', 'groqKey', 'fishKey', 'falKey', 'pexelsKey', 'youtubeClientSecret'];
 function mask(v) {
   if (!v) return '';
   return v.length <= 8 ? '••••' : v.slice(0, 4) + '••••' + v.slice(-4);

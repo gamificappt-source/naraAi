@@ -251,7 +251,7 @@ function pickDirection(pid, profile = null) {
 
 /** A Claude diagrama o carrossel. Devolve o HTML completo. */
 async function carouselHtml({ profile, content, images, refImages = [], handle = '', direction = '' }) {
-  const imgList = images.map((im, i) => `${i + 1}. src="${pathToFileURL(im.file).href}" (${im.width}x${im.height}, arquivo/título: "${im.title || im.query}"${im.news ? `, foto de notícia` : ''})`).join('\n');
+  const imgList = images.map((im, i) => `${i + 1}. src="${pathToFileURL(im.file).href}" (${im.width}x${im.height}, arquivo/título: "${im.title || im.query}"${im.news ? `, foto de notícia` : ''}${im.ai ? ', IMAGEM GERADA POR IA no tamanho exato do slide: use como imagem PRINCIPAL (pode ocupar o slide inteiro com object-fit:cover) no slide indicado; títulos e textos em caixas organizadas por cima, sem cobrir o centro da ação' : ''})`).join('\n');
   const blocks = [];
   for (const r of refImages.slice(0, 3)) {
     // referências reduzidas para 900 px (gasta menos da assinatura e fica mais rápido)
@@ -270,7 +270,7 @@ async function carouselHtml({ profile, content, images, refImages = [], handle =
     text:
       `${profileBrief(profile)}\n${dateLine()}\n\n` +
       (refImages.length ? 'As imagens acima são as REFERÊNCIAS visuais do perfil: copie o nível de acabamento, o clima, a paleta e o tipo de composição (não copie o conteúdo).\n' : '') +
-      (profile.carouselPrompt ? `PROMPT PADRÃO DO CARROSSEL (siga): ${profile.carouselPrompt}\n` : '') +
+      (profile.carouselPrompt ? `PROMPT DO DONO PARA O CARROSSEL (PRIORIDADE MÁXIMA: se conflitar com qualquer regra geral abaixo, o prompt do dono VENCE, exceto área segura, legibilidade e não escrever créditos nas fotos): ${profile.carouselPrompt}\n` : '') +
       `\nCONTEÚDO DO CARROSSEL (${content.slides.length} slides; trechos entre **asteriscos** = <b>negrito</b> no texto de apoio):\n` +
       content.slides.map((s, i) => `Slide ${i + 1}: TÍTULO "${s.headline}" — TEXTO "${s.body || ''}"`).join('\n') +
       `\n\nFOTOS DISPONÍVEIS:\n${imgList || '(nenhuma — use só elementos gráficos)'}\n@ do perfil: ${handle ? '@' + handle.replace(/^@/, '') : '(sem @)'}\n` +

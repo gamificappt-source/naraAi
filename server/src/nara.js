@@ -181,7 +181,8 @@ const EDITABLE = {
   videoPrompt: 'text', carouselPrompt: 'text', captionPrompt: 'text', hashtags: 'text', endCardText: 'text',
   voice: 'text', voiceStyle: 'text', videoStyle: 'text', videoFormat: 'text', imageSource: 'text',
   videoSeconds: 'num', videosPerDay: 'num', carouselsPerDay: 'num', imagesPerDay: 'num', carouselSlides: 'num',
-  windowStart: 'text', windowEnd: 'text', customTimes: 'text', days: 'days',
+  windowStart: 'text', windowEnd: 'text', customTimes: 'text', carouselTimes: 'text', days: 'days',
+  imagePrompt: 'text', aiImages: 'num',
   autoPost: 'bool', enabled: 'bool', music: 'bool', endCard: 'bool', watermark: 'bool', learnFromResults: 'bool',
   'youtube.enabled': 'bool', 'youtube.privacy': 'text', 'youtube.rules': 'text', 'youtube.madeForKids': 'bool',
   'instagram.enabled': 'bool', 'instagram.rules': 'text', 'instagram.reels': 'bool', 'instagram.carousels': 'bool', 'instagram.images': 'bool',
@@ -267,6 +268,34 @@ async function execute(a) {
       config.save();
       return `perfil ${p.name} criado`;
     }
+    case 'cancel_post': {
+      const p = profileOf(a.profile);
+      const t = String(a.title || '').toLowerCase();
+      const cand = jobs.list().filter((j) => j.profileId === p.id && ['queued', 'producing', 'ready', 'awaiting_approval'].includes(j.status) && (!a.content || j.type === a.content));
+      const j = (t && cand.find((x) => String(x.title || x.topic || '').toLowerCase().includes(t))) || cand.find((x) => x.status === 'producing') || cand[0];
+      if (!j) return `nada para cancelar em ${p.name}`;
+      jobs.cancel(j.id);
+      return `cancelado: ${j.title || j.type} (${p.name})`;
+    }
+    case 'set_time':
+    case 'skip_post': {
+      const p = profileOf(a.profile);
+      const slots = scheduler.today().filter((s) => s.profileId === p.id && (!a.content || s.type === a.content) && !['done', 'publishing', 'cancelado', 'canceled'].includes(s.status));
+      const s = (a.time && slots.find((x) => x.time === String(a.time).padStart(5, '0'))) || slots[0];
+      if (!s) return `nenhum post de ${p.name} para mudar hoje`;
+      scheduler.editSlot(s.key, a.type === 'skip_post' ? { skip: true } : { time: a.new_time });
+      return a.type === 'skip_post' ? `post das ${s.time} de ${p.name} tirado da agenda de hoje` : `post das ${s.time} de ${p.name} agora sai às ${a.new_time}`;
+    }
+    case 'organize_profile': {
+      const p = profileOf(a.profile);
+      const r = await require('./profileSetup').organizeProfile(p.id, a.description);
+      return `perfil ${p.name} organizado: ${r.resumo}`;
+    }
+    case 'ai_image': {
+      const p = a.profile ? profileOf(a.profile) : null;
+      const img = await require('./media/aiimages').generate(String(a.prompt || '').slice(0, 1500), { style: p ? p.imagePrompt : '' });
+      return `imagem criada e salva em ${img.file}`;
+    }
     case 'refresh_stats':
       await analytics.snapshot();
       return 'estatísticas atualizadas';
@@ -319,6 +348,12 @@ async function command(text) {
         `  Campos possíveis: ${Object.keys(EDITABLE).join(', ')}. videoSeconds em segundos (ex.: 3 minutos = 180). ` +
         'days = dias da semana [0=domingo..6=sábado]. voice = nome de uma voz do Fish Audio da lista da página (ex.: Narrador de Historias e Ciências, NARRAÇÃO VOZ GROSSA, Narração Contos de Terror, Voz Profissional Clara) ou o ID dela. ' +
         'Para mudar o prompt, mande o texto completo novo.\n' +
+        '- {"type":"cancel_post","profile":"...","content":"video|carousel (opcional)","title":"parte do título (opcional)"}  (cancela o que está na fila/produzindo/pronto)\n' +
+        '- {"type":"set_time","profile":"...","content":"video|carousel","time":"HH:MM atual (opcional)","new_time":"HH:MM"}  (muda a hora de postar de um post de HOJE)\n' +
+        '- {"type":"skip_post","profile":"...","content":"video|carousel","time":"HH:MM (opcional)"}  (tira um post da agenda de hoje)\n' +
+        '- {"type":"organize_profile","profile":"...","description":"o que o dono quer do perfil, com as palavras dele"}  (a IA reorganiza nicho, público, prompts e estilo das imagens)\n' +
+        '- {"type":"ai_image","profile":"opcional","prompt":"descrição da imagem em inglês"}  (gera uma imagem por IA avulsa)\n' +
+        `AGENDA DE HOJE: ${scheduleText().replace(/\n/g, ' | ')}\n` +
         '- {"type":"refresh_stats"}\n' +
         '- {"type":"briefing"}\n' +
         'Se for só uma pergunta ou papo, responda sem ações (pode conversar normalmente, do seu jeito).' + shortVoice() +

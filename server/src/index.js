@@ -19,6 +19,8 @@ const refs = require('./media/refs');
 const topics = require('./topics');
 const hotspot = require('./hotspot');
 const xiaozhi = require('./xiaozhi');
+const aiimages = require('./media/aiimages');
+const { organizeProfile } = require('./profileSetup');
 
 const PORT = Number(process.env.PORT) || 8080;
 let lastDevice = null; // última vez que o Atom S3R falou com a Nara
@@ -207,6 +209,11 @@ async function route(req, res) {
     return send(res, 200, { profile: config.publicView().profiles.find((x) => x.id === prof.id) });
   }
   let mm;
+  // organiza o perfil sozinho a partir de uma descrição simples do dono
+  if ((mm = p.match(/^\/api\/profiles\/([\w-]+)\/organize$/)) && m === 'POST') {
+    const b = await json(req);
+    return send(res, 200, await organizeProfile(mm[1], b.description));
+  }
   if ((mm = p.match(/^\/api\/profiles\/([\w-]+)$/)) && m === 'DELETE') {
     config.deleteProfile(mm[1]);
     return send(res, 200, { ok: true });
@@ -322,6 +329,23 @@ async function route(req, res) {
   if (m === 'POST' && p === '/api/jobs') {
     const b = await json(req);
     return send(res, 200, { job: jobs.enqueue({ profileId: b.profileId, type: b.type || 'video', topic: b.topic || '', reason: 'manual (página)' }) });
+  }
+  if ((mm = p.match(/^\/api\/jobs\/([\w-]+)\/cancel$/)) && m === 'POST') return send(res, 200, { job: jobs.cancel(mm[1]) });
+  if ((mm = p.match(/^\/api\/jobs\/([\w-]+)\/time$/)) && m === 'POST') {
+    const b = await json(req);
+    return send(res, 200, { job: jobs.setPublishAt(mm[1], b.publishAt) });
+  }
+  if (p === '/api/schedule/slot' && m === 'POST') {
+    const b = await json(req);
+    return send(res, 200, { today: scheduler.editSlot(b.key, { time: b.time, skip: !!b.skip }) });
+  }
+  // imagem por IA avulsa (pedido do dono pela página ou pela Nara)
+  if (p === '/api/ai-image' && m === 'POST') {
+    const b = await json(req);
+    const prof = b.profileId ? config.getProfile(b.profileId) : null;
+    const vertical = b.format !== 'feed';
+    const img = await aiimages.generate(String(b.prompt || '').slice(0, 1500), { width: vertical ? 720 : 1080, height: vertical ? 1280 : 1350, style: b.useStyle !== false && prof ? prof.imagePrompt : '' });
+    return send(res, 200, { url: '/files/' + path.relative(DATA_DIR, img.file).replace(/\\/g, '/'), file: img.file });
   }
   if ((mm = p.match(/^\/api\/jobs\/([\w-]+)\/(approve|retry)$/)) && m === 'POST') {
     return send(res, 200, { job: mm[2] === 'approve' ? jobs.approve(mm[1]) : jobs.retry(mm[1]) });
