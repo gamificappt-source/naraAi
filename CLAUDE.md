@@ -44,6 +44,11 @@ Ele quer qualidade profissional (design de agência) e economia de tokens da ass
   história FECHADA (penúltimo slide = desfecho, último = só chamada; nunca pergunta sem resposta), layout variado entre slides.
 - Fotos de ator/documentário/série SÃO permitidas (o dono pediu para retirar esse filtro).
 
+## Perfis de outros nichos
+- Temas/roteiros seguem nicho + público + "Evitar" do perfil (o prompt de vídeo/carrossel é só VISUAL; a IA de temas não o lê).
+- Público infantil (niche/audience com "criança/infantil/kids") ganha regra de linguagem simples; nichos que não são crime/mistério/história
+  usam direções de arte educativas (DIRECTIONS_EDU em design.js). Perfil "Ciência em Lego" = ciência para crianças.
+
 ## Pausas
 - Pausa geral: Ajustes (settings.paused). Pausa de UM perfil: botão "Pausar perfil" na página do perfil → `enabled:false` +
   `pausedUntil` (AAAA-MM-DD opcional); o scheduler religa sozinho quando a data chega.

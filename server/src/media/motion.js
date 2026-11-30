@@ -109,7 +109,7 @@ COMO FAZER AS CENAS (obrigatório):
   círculo de marcador se desenhando com stroke-dashoffset, linha do tempo crescendo, rota pontilhada no mapa, ficha sendo preenchida).
 - Elementos desenhados com CSS/SVG ADEQUADOS AO NICHO do perfil (ex.: crimes: polaroid com fita, ficha, pasta, calendário com data circulada,
   recorte de jornal, carimbo, mapa com rota; culinária: ingredientes, utensílios, cartão de receita; finanças: gráficos e números animados;
-  história: mapas, documentos, linha do tempo). Fundo com clima e profundidade. Use fotos reais nos lugares certos.
+  história: mapas, documentos, linha do tempo; ciência/infantil: átomos, planetas, setas, diagramas, laboratório, objetos do dia a dia, cores vivas). Fundo com clima e profundidade. Use fotos reais nos lugares certos.
 - LETRAS LIMPAS: textos em cor sólida, sem textura, sem ruído e sem efeito gasto (textura só no fundo).
 - Fotos: use as fornecidas (src exato), cada uma em no máximo 1 ou 2 cenas, nunca ampliada além do tamanho natural (use molduras).
 - NÃO escreva créditos nem nomes de sites em cima das fotos (os créditos vão na legenda do post).
@@ -319,7 +319,7 @@ async function makeVideo({ dir, profile, script, audio, logo = null, refImages =
     } catch (e) { logger.warn('Capa:', e.message); cover = null; }
   }
   if (cover) times[0].start = +Math.min(coverEnd, Math.max(0, times[0].end - 0.8)).toFixed(2);
-  const direction = design.pickDirection(profile.id + ':video');
+  const direction = design.pickDirection(profile.id + ':video', profile);
   onStep(`Criando as cenas animadas (${photos.length} fotos, ${direction.split(':')[0]})…`);
   let html = await scenesHtml({ profile, script, times, photos, refImages, direction });
   const endDur = logo && profile.endCard !== false ? 2.6 : 0;

@@ -223,12 +223,25 @@ const DIRECTIONS = [
   'Linha do tempo cinematográfica: cada slide é um momento com data enorme, luz de spot e foto em destaque.',
   'Mapa e território: mapas esquemáticos, rotas pontilhadas, pinos, coordenadas, fotos do lugar em polaroid.',
 ];
+// Para nichos que não são crime/mistério (ciência, curiosidades, educação, infantil, etc.)
+const DIRECTIONS_EDU = [
+  'Laboratório divertido: bancada com tubos de ensaio, béqueres coloridos, bolhas subindo, etiquetas de elementos, tudo bem iluminado.',
+  'Infográfico animado: diagramas grandes e claros, setas que se desenham, números enormes, ícones simples, cores vivas sobre fundo limpo.',
+  'Caderno de descobertas: papel quadriculado, rabiscos e setas à mão, post-its coloridos, fotos coladas com fita, letras grandes.',
+  'Maquete 3D de brinquedo: objetos como peças de montar/bonecos em miniatura, luz suave de estúdio, sombras macias, cores primárias.',
+  'Viagem pelo zoom: começa no objeto do dia a dia e vai aproximando até o átomo/célula, com lupas e círculos de zoom.',
+  'Espaço e planeta: fundo de céu estrelado ou globo terrestre, órbitas pontilhadas, setas de luz do Sol, rótulos grandes.',
+  'Cartões de curiosidade: cada cena/slide é um cartão colorido com um fato "uau", número gigante e ilustração simples.',
+  'Raio-X / por dentro: corte mostrando o interior das coisas (máquina, corpo, Terra, fábrica), com camadas e rótulos.',
+];
+const isCrimeNiche = (p) => /crime|crimin|policia|assassin|serial|mist[ée]ri|investiga|terror|sombri|hist[óo]ria|guerra/i.test(`${p.niche || ''} ${p.name || ''}`);
 const HIST = path.join(require('../util').DATA_DIR, 'design-history.json');
-function pickDirection(pid) {
+function pickDirection(pid, profile = null) {
   const { readJSON, writeJSON } = require('../util');
   const h = readJSON(HIST, {});
   const last = (h[pid] || []).slice(-3);
-  const options = DIRECTIONS.filter((d) => !last.includes(d));
+  const pool = profile && !isCrimeNiche(profile) ? DIRECTIONS_EDU : DIRECTIONS;
+  const options = pool.filter((d) => !last.includes(d));
   const d = options[Math.floor(Math.random() * options.length)];
   h[pid] = [...(h[pid] || []), d].slice(-10);
   writeJSON(HIST, h);

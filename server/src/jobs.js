@@ -157,7 +157,7 @@ async function produceImages(job, p) {
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
       const refFiles = refs.listFiles(p, 'carousel').concat(refs.listFiles(p, 'video')).slice(0, attempt === 1 ? 3 : 1);
-      const direction = design.pickDirection(p.id);
+      const direction = design.pickDirection(p.id, p);
       step(job, `Diagramando (${direction.split(':')[0]})…`);
       const html = await design.carouselHtml({ profile: p, content: c, images: photos, refImages: refFiles, handle: p.instagram.username, direction });
       step(job, 'Renderizando os slides…');

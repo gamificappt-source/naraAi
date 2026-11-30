@@ -33,6 +33,8 @@ function profileBrief(p) {
     `Perfil: ${p.name}`,
     p.niche && `Nicho/assunto: ${p.niche}`,
     p.audience && `Público: ${p.audience}`,
+    /crian|infantil|kids/i.test(`${p.niche} ${p.audience}`) &&
+      'PÚBLICO INFANTIL: linguagem simples e animada (como um professor divertido falando com uma criança de 7 a 12 anos), frases curtas, comparações com coisas do dia a dia, nada assustador, violento ou impróprio.',
     `Idioma: ${p.language}`,
     `Tom: ${p.tone}`,
     p.avoid && `Evitar: ${p.avoid}`,
@@ -84,10 +86,11 @@ async function pickTopic(profile, history, kind, perf = []) {
     [
       profileBrief(profile),
       dateLine(),
-      web ? 'Pesquise na internet (WebSearch) notícias e assuntos em alta AGORA ligados ao nicho, e datas/aniversários de fatos próximos de hoje.' : '',
+      web ? 'Pesquise na internet (WebSearch) assuntos em alta AGORA ligados ao nicho e ao público do perfil.' : '',
+      'O tema TEM que ser do nicho e servir para o público do perfil (siga a descrição do nicho à risca, inclusive os exemplos).',
       profile.learnFromResults !== false ? performanceText(perf) : '',
       `Sugira 1 tema NOVO e específico para um ${kind === 'video' ? 'vídeo' : 'carrossel do Instagram'} com alto potencial de retenção e compartilhamento.`,
-      'Use só fatos reais e verificáveis. Se houver uma data importante hoje ou nos próximos dias ligada ao nicho, aproveite.',
+      'Use só fatos reais e verificáveis. Só use datas comemorativas se combinarem com o nicho e o público.',
       'Não repita estes temas já publicados:',
       recent || '(nenhum ainda)',
       '',
@@ -111,11 +114,13 @@ async function researchTopics(profile, avoid, queued, perf, n = 12, kinds = ['vi
       profileBrief(profile),
       dateLine(),
       `Formatos que serão produzidos: ${kinds.map((k) => (k === 'video' ? 'vídeos' : 'carrosséis/posts')).join(' e ')}.`,
-      web ? 'Faça UMA pesquisa rápida na internet (WebSearch) por notícias e assuntos em alta ligados ao nicho e por datas/aniversários de fatos nas próximas semanas. Não pesquise cada tema separadamente.' : '',
+      web ? 'Faça UMA pesquisa rápida na internet (WebSearch) por assuntos em alta ligados ao nicho e ao público. Não pesquise cada tema separadamente.' : '',
+      'REGRA PRINCIPAL: todos os temas TÊM que ser do nicho e servir para o público do perfil (siga a descrição do nicho à risca, inclusive os exemplos dados). ' +
+        'Nada de assunto de outro nicho.',
       profile.learnFromResults !== false ? performanceText(perf) : '',
-      `Crie ${n} temas NOVOS e específicos (nome do caso/lugar/pessoa/data), com alto potencial de retenção e compartilhamento.`,
+      `Crie ${n} temas NOVOS e específicos (o assunto exato: em histórias/casos, o nome do caso/lugar/pessoa; em explicações/curiosidades, a pergunta ou o fenômeno/coisa exata, ex.: "O que é o zinco e para que serve?"), com alto potencial de retenção e compartilhamento.`,
       `DIVERSIDADE OBRIGATÓRIA: espalhe em pelo menos ${nCats} categorias/subtemas diferentes dentro do nicho, no máximo 2 temas por categoria, `
-        + 'e misture ~1/3 de atualidades/datas próximas com ~2/3 de temas atemporais. Nada de variações do mesmo caso.',
+        + 'com no máximo ~1/4 de atualidades/datas próximas (só se combinarem com o nicho e o público) e o resto de temas atemporais. Nada de variações do mesmo assunto.',
       'Use só fatos reais e verificáveis.',
       'JÁ PUBLICADOS (não repita e não faça variação próxima destes):',
       avoid.length ? avoid.map((t) => '- ' + t).join('\n') : '(nenhum ainda)',
@@ -134,20 +139,21 @@ async function videoScript(profile, topic) {
   const style = STYLE_LABEL[profile.videoStyle] || profile.videoStyle;
   const long = profile.videoFormat === 'long';
   return askContent(
-    `Você é roteirista de vídeos ${long ? 'para YouTube' : 'curtos virais'} e diretor de arte. Escreve com fatos corretos, ganchos fortes e frases curtas fáceis de narrar.`,
+    `Você é roteirista de vídeos ${long ? 'para YouTube' : 'curtos virais'} e diretor de arte. Escreve com fatos corretos, ganchos fortes e frases curtas fáceis de narrar, sempre no jeito do nicho e do público do perfil.`,
     `${profileBrief(profile)}\n${dateLine()}\n\nTEMA: ${topic}\nFormato: ${long ? 'vídeo horizontal para YouTube' : 'vídeo vertical (Shorts/Reels)'}\n` +
       `Duração: ~${seconds}s (~${words} palavras de narração). Estilo visual: ${style}.\n` +
       (profile.styleAnalysis ? `Referência visual (siga este estilo): ${profile.styleAnalysis}\n` : '') +
       (profile.videoPrompt ? `\nPROMPT PADRÃO DO DONO DO PERFIL (siga à risca; só o assunto muda):\n${profile.videoPrompt}\n` : '') +
       `\nDivida em ${scenes} cenas. A 1ª frase precisa ser um gancho fortíssimo. Termine com chamada para seguir.\n` +
+      'Em explicações (ciência, como funciona, curiosidades), vá respondendo a pergunta passo a passo, com comparações do dia a dia e um "uau" a cada poucas cenas; não transforme em história de pessoas ou datas se o tema não pede.\n' +
       'Para cada cena dê: "text" (o trecho EXATO da narração dessa cena), "search" (termos em INGLÊS para buscar uma FOTO REAL na internet, ex.: nome de lugar/pessoa/objeto), ' +
       '"visual" (prompt em INGLÊS descrevendo a imagem ideal para gerar por IA no estilo pedido, sem texto na imagem).\n' +
-      'Em "visual" descreva a CENA animada ideal em português (ex.: "ficha da vítima se preenchendo", "calendário com 10 de junho circulado", ' +
-      '"mapa com rota de BH ao Rio", "carimbo CONDENADO batendo", "polaroid da casa caindo na mesa"). ' +
+      'Em "visual" descreva a CENA animada ideal em português, no universo do nicho (ex.: crimes: "ficha da vítima se preenchendo", "carimbo CONDENADO batendo"; ' +
+      'ciência: "átomo girando com elétrons", "Terra inclinada girando em volta do Sol", "petróleo subindo pela torre de destilação"; história: "mapa com rota"). ' +
       'Em "image_queries" liste de 4 a 8 buscas de FOTOS REAIS (nomes próprios exatos de pessoas, lugares, construções, no idioma original e em inglês).\n' +
       'JSON: {"title": "título chamativo (máx 90 caracteres)", "description": "descrição do YouTube com 2-3 frases", "caption": "legenda do Instagram", ' +
       '"hashtags": ["#..."], "image_queries": ["..."], ' +
-      '"cover": {"title": "CHAMADA da capa: 2 a 5 palavras fortes, estilo pôster de documentário (ex.: \\"ED GEIN: O VERDADEIRO PSICOPATA\\")", "highlight": "a palavra da chamada que fica em vermelho", "photo_query": "busca da foto principal do caso (nome exato)"}, ' +
+      '"cover": {"title": "CHAMADA da capa: 2 a 5 palavras fortes, no jeito do nicho (ex.: crimes: \\"ED GEIN: O VERDADEIRO PSICOPATA\\"; ciência: \\"O METAL QUE TE PROTEGE\\")", "highlight": "a palavra da chamada que fica na cor de destaque", "photo_query": "busca da foto principal do assunto (nome exato)"}, ' +
       '"scenes": [{"text": "...", "search": "...", "visual": "..."}]}',
     { temperature: 1.0, maxTokens: Math.min(32000, Math.max(6000, words * 6)) },
     'scenes'
