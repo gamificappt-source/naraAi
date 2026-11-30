@@ -39,20 +39,55 @@ const HOSTS = [
   } },
 ];
 
-async function publicUrl(file) {
+async function publicUrl(file, skip = []) {
   const size = fs.statSync(file).size;
   const errs = [];
   for (const h of HOSTS) {
-    if (size > h.max) continue;
+    if (size > h.max || skip.includes(h.name)) continue;
     try {
       const url = await h.up(file, new Blob([fs.readFileSync(file)]));
       if (errs.length) logger.warn(`Hospedagem: usei ${h.name} (${errs.join('; ')})`);
+      lastHost.set(url, h.name);
       return url;
     } catch (e) {
       errs.push(`${h.name}: ${e.message}`);
     }
   }
   throw new Error('Falha ao hospedar arquivo temporário (todos os sites fora do ar): ' + errs.join(' | ').slice(0, 300));
+}
+
+const lastHost = new Map();
+
+/** O Instagram só aceita foto em JPEG pelo link (PNG dá "Only photo or video can be accepted"). Converte em alta qualidade. */
+async function toJpeg(file) {
+  if (/\.jpe?g$/i.test(file)) return file;
+  const out = file.replace(/\.[a-z]+$/i, '') + '_ig.jpg';
+  if (fs.existsSync(out) && fs.statSync(out).size > 0) return out;
+  const { spawn } = require('child_process');
+  await new Promise((res, rej) => {
+    const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-i', file, '-q:v', '2', '-pix_fmt', 'yuvj420p', out], { windowsHide: true });
+    let err = '';
+    ff.stderr.on('data', (d) => (err += d));
+    ff.on('close', (c) => (c === 0 ? res() : rej(new Error('ffmpeg: ' + err.slice(-200)))));
+  });
+  return out;
+}
+
+/** cria o contêiner da imagem; se o Instagram não conseguir baixar do site temporário, sobe em outro site e tenta de novo */
+async function imageContainer(p, file, params) {
+  file = await toJpeg(file);
+  const skip = [];
+  for (;;) {
+    const url = await publicUrl(file, skip);
+    try {
+      return await api(p, 'POST', `/${p.instagram.userId}/media`, { image_url: url, ...params });
+    } catch (e) {
+      const host = lastHost.get(url);
+      if (!/2207052|9004|obter a m[ií]dia|media type/i.test(e.message) || !host || skip.length >= HOSTS.length - 1) throw e;
+      logger.warn(`Instagram não baixou a imagem de ${host}; tentando outro site`);
+      skip.push(host);
+    }
+  }
 }
 
 async function api(p, method, endpoint, params = {}, base = null) {
@@ -194,15 +229,13 @@ async function postReelOnce(p, file, caption) {
 async function postImages(p, files, caption) {
   await check(p);
   if (files.length === 1) {
-    const url = await publicUrl(files[0]);
-    const c = await api(p, 'POST', `/${p.instagram.userId}/media`, { image_url: url, caption });
+    const c = await imageContainer(p, files[0], { caption });
     await waitReady(p, c.id, 5);
     return publish(p, c.id);
   }
   const children = [];
   for (const f of files.slice(0, 10)) {
-    const url = await publicUrl(f);
-    const c = await api(p, 'POST', `/${p.instagram.userId}/media`, { image_url: url, is_carousel_item: 'true' });
+    const c = await imageContainer(p, f, { is_carousel_item: 'true' });
     children.push(c.id);
   }
   for (const id of children) await waitReady(p, id, 5);
