@@ -1,4 +1,4 @@
-// Anúncios (tráfego pago) na Meta — impulsiona posts do Instagram que a Nara publicou.
+// Anúncios (tráfego pago) na Meta — impulsiona posts do Instagram que o KatCod publicou.
 // O dono só escolhe o VALOR e os DIAS; a IA monta a segmentação (idade, região, interesses) a partir do nicho do perfil e do post.
 // Segurança: nada é gasto sem a aprovação do dono na página; teto de gasto mensal em Ajustes (0 = anúncios desligados).
 const path = require('path');
@@ -165,7 +165,7 @@ async function create({ profileId, jobId, budget, days, goal = 'alcance', target
   saveAll(list);
   const upd = (patch) => { Object.assign(rec, patch); const l = all(); const i = l.findIndex((x) => x.id === rec.id); if (i >= 0) l[i] = rec; saveAll(l); };
   const act = actId(p);
-  const name = `Nara · ${p.name} · ${(job.title || '').slice(0, 40)}`;
+  const name = `KatCod · ${p.name} · ${(job.title || '').slice(0, 40)}`;
   const start = new Date(Date.now() + 5 * 60000);
   const end = new Date(start.getTime() + days * 86400000);
   try {

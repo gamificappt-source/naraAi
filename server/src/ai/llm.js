@@ -1,8 +1,8 @@
 // Divisão de papéis:
-//   CÉREBRO  (conversa da Nara: briefing, pedidos)  → DeepSeek   (reserva: Claude)
+//   CÉREBRO  (conversa do KatCod: briefing, pedidos)  → DeepSeek   (reserva: Claude)
 //   MOTOR    (temas, roteiros, carrosséis, estilo)  → Claude     (reserva: DeepSeek, só texto)
 //   NARRAÇÃO dos vídeos                             → Fish Audio (s2.1-pro)
-//   Voz da própria Nara                             → ai/voice.js (grátis)
+//   Voz da próprio KatCod                             → ai/voice.js (grátis)
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -186,8 +186,8 @@ function claudeErrorMessage(e) {
 
 // ---------------- papéis ----------------
 
-/** CÉREBRO da Nara (conversa) — DeepSeek, com Claude de reserva */
-// history: conversa recente [{role:'user'|'assistant', content}] — a Nara lembra o que já disse e não se repete
+/** CÉREBRO do KatCod (conversa) — DeepSeek, com Claude de reserva */
+// history: conversa recente [{role:'user'|'assistant', content}] — o KatCod lembra o que já disse e não se repete
 async function brain(system, user, { json = false, maxTokens = 1500, temperature = 0.7, history = [] } = {}) {
   const s = config.load().settings;
   if (s.deepseekKey) {
@@ -199,7 +199,7 @@ async function brain(system, user, { json = false, maxTokens = 1500, temperature
       if (!claudeAvailable()) throw e;
     }
   }
-  const past = history.length ? 'CONVERSA RECENTE:\n' + history.map((h) => `${h.role === 'user' ? 'Dono' : 'Nara'}: ${h.content}`).join('\n') + '\n\n' : '';
+  const past = history.length ? 'CONVERSA RECENTE:\n' + history.map((h) => `${h.role === 'user' ? 'Dono' : 'KatCod'}: ${h.content}`).join('\n') + '\n\n' : '';
   return claudeAsk(system + (json ? '\nResponda SOMENTE com JSON válido, sem texto antes ou depois.' : ''), past + user, { maxTokens: Math.max(maxTokens, 4000) });
 }
 
@@ -300,6 +300,34 @@ async function voices() {
   return VOICES;
 }
 
+/** busca no catálogo inteiro do Fish (todas as línguas ou só português); fora só imitações de pessoas reais e personagens */
+async function searchVoices(q, lang = 'pt', page = 1) {
+  const k = fishKey();
+  if (!k) throw new Error('Cole a chave do Fish Audio em Ajustes');
+  const qs = new URLSearchParams({ page_size: '40', page_number: String(page), sort_by: 'task_count' });
+  if (q) qs.set('title', q);
+  if (lang) qs.set('language', lang);
+  const r = await fetch(`${FISH}/model?${qs}`, { headers: { Authorization: 'Bearer ' + k } });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error('Fish Audio: ' + (d.message || r.status));
+  const SEARCH_BAD = /character|cartoon|anime|game|gaming|meme|impression|parody|celebrity|famous|singer|youtuber|influencer|politic|president|actor|actress|streamer|villain|imitation/i;
+  const PERSON_NAME = /^\s*[A-ZÀ-Ý][A-Za-zÀ-ÿ'.]+(\s+(da|de|do|dos|das))?\s+[A-ZÀ-Ý][A-Za-zÀ-ÿ'.]+\s*$/;
+  const items = (d.items || []).filter((m) => {
+    const title = String(m.title || '');
+    if ((m.tags || []).some((t) => BAD_TAGS.test(t) || SEARCH_BAD.test(t))) return false;
+    if (REAL_PEOPLE.test(title) || SEARCH_BAD.test(title) || /kombat|mario|sonic|goku|naruto|pikachu|batman|homer|bob esponja/i.test(title)) return false;
+    if (PERSON_NAME.test(title) && !GENERIC.test(title)) return false; // parece nome e sobrenome de alguém
+    return (m.samples || []).length;
+  });
+  return {
+    total: d.total || 0,
+    voices: items.map((m) => {
+      const tags = (m.tags || []).map((t) => t.toLowerCase());
+      return { name: m._id, label: String(m.title || '').trim(), gender: tags.includes('female') ? 'Feminina' : tags.includes('male') ? 'Masculina' : 'Neutra', desc: tags.filter((t) => t !== 'male' && t !== 'female').slice(0, 3).join(', '), sample: m.samples[0].audio, langs: (m.languages || []).join(', '), uses: m.task_count || 0 };
+    }),
+  };
+}
+
 /** aceita o ID da voz (32 letras/números) ou o nome dela no catálogo */
 function validVoice(v) {
   v = String(v || '').trim();
@@ -382,4 +410,4 @@ function splitText(text, max) {
   return out;
 }
 
-module.exports = { voices, validVoice, fishKey, DEFAULT_VOICE, brain, engineJSON, claudeAsk, claudeAvailable, claudeLocalPath, deepseekChat, analyzeStyle, tts, pcmToWav, splitText, claudeErrorMessage };
+module.exports = { voices, searchVoices, validVoice, fishKey, DEFAULT_VOICE, brain, engineJSON, claudeAsk, claudeAvailable, claudeLocalPath, deepseekChat, analyzeStyle, tts, pcmToWav, splitText, claudeErrorMessage };

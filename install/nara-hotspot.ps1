@@ -1,4 +1,4 @@
-# Rede Wi-Fi propria da Nara (Hotspot movel do Windows) para o Atom S3R.
+﻿# Rede Wi-Fi propria do KatCod (Hotspot movel do Windows) para o Atom S3R.
 # Assim o Atom conversa direto com este PC, sem depender do roteador da operadora
 # (que muitas vezes isola os aparelhos do Wi-Fi uns dos outros).
 #   powershell -File nara-hotspot.ps1 -Action start -Ssid Nara-Atom -Pass senha123

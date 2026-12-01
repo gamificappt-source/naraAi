@@ -9,7 +9,7 @@ const DEFAULT_SETTINGS = {
   adminToken: '', // senha da página (gerada no 1º start)
   deviceToken: '', // senha do Atom S3R
   timezone: 'America/Sao_Paulo',
-  deepseekKey: '', // CÉREBRO: conversa da Nara
+  deepseekKey: '', // CÉREBRO: conversa do KatCod
   deepseekModel: 'deepseek-chat',
   anthropicKey: '', // MOTOR: roteiros, carrosséis, temas, análise de estilo
   claudeModel: 'claude-opus-5-5', // design: carrossel, capa e cenas animadas
@@ -30,7 +30,7 @@ const DEFAULT_SETTINGS = {
   metaAppSecret: '',
   ads: { monthlyCap: 0, currency: 'BRL' }, // teto de gasto por mês somando todos os perfis (0 = sem anúncios)
   publicUrl: '', // ex.: http://100.x.x.x:8080 (Tailscale) — só informativo
-  hotspot: { enabled: false, ssid: 'Nara-Atom', pass: '' }, // rede Wi-Fi própria da Nara para o Atom S3R
+  hotspot: { enabled: false, ssid: 'Nara-Atom', pass: '' }, // rede Wi-Fi própria do KatCod para o Atom S3R
   xiaozhi: { enabled: false, endpoint: '' }, // ponte com o xiaozhi.me (MCP 接入点: wss://api.xiaozhi.me/mcp/?token=...)
   webTrends: true, // a Claude pesquisa na internet o que está em alta antes de escolher o tema
   paused: false, // pausa geral
@@ -40,7 +40,7 @@ const DEFAULT_SETTINGS = {
     speakOnPhone: true, // fala pelas caixas de som do PC (nome antigo mantido)
     speakOnDevice: false, // manda áudio para o Atom (se tiver alto-falante)
     briefingTime: '', // ex.: 07:30 → briefing automático (vazio = só quando pedir)
-    ownerName: '', // como a Nara chama você
+    ownerName: '', // como o KatCod chama você
     persona: '', // personalidade dela (vazio = o jeito padrão: despojada e bem-humorada)
     listenOnPhoneAfterWake: false, // (não usado no PC)
   },
@@ -125,7 +125,7 @@ const DEFAULT_PROFILE = () => ({
   },
   ads: { enabled: false, adAccountId: '', pageId: '', accessToken: '', placements: 'instagram' }, // anúncios (Meta)
   edit: { watch: true, autoPost: false, cutSilences: true, music: false, aiImages: true, format: 'vertical', prompt: '' }, // edição de vídeos gravados (pasta Gravacoes)
-  boost: { extraVideos: 0, until: '' }, // "Nara, foca no perfil X"
+  boost: { extraVideos: 0, until: '' }, // "KatCod, foca no perfil X"
 });
 
 let cache = null;

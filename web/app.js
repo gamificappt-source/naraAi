@@ -1,7 +1,7 @@
 'use strict';
 /* =====================================================================
-   NARA — painel. Vanilla JS, sem dependências.
-   Rotas: #/painel  #/conteudos  #/perfis  #/perfil/<id>/<aba>  #/gravacoes  #/anuncios  #/assistente  #/ajustes/<aba>
+   KatCod — painel. Vanilla JS, sem dependências.
+   Rotas: #/painel  #/perfis  #/perfil/<id>/<aba>  #/anuncios  #/esteira  #/assistente  #/ajustes/<aba>
    ===================================================================== */
 
 /* ---------- utilidades ---------- */
@@ -69,6 +69,10 @@ const P = {
   tt: '<path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.5 2.8 2.4 4.6 5 5"/>',
   yt: '<rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/>',
 };
+const LOGO_WORD = '<svg class="logo-word" viewBox="60 30 1120 280" fill="currentColor" aria-label="KatCod"><polygon points="203.04 81.12 162.72 162.07 123.95 163.01 124.88 98.18 67.49 98.18 65.94 296.39 122.39 296.39 123.32 219.78 155.27 218.84 194.67 303.84 245.85 279.33 208.01 198.68 254.23 107.17 203.04 81.12"/><path d="M374.28,74.29l-68.25-5.89-50.56,94.3,3.41,124.39,56.15-1.86-.93-41.88h50.56l3.41,42.81,56.46-3.41-7.44-117.57-42.81-90.89ZM312.55,186.58v-10.29l25.13-46.47,22.65,49.9.93,6.86h-48.7Z"/><polygon points="412.74 124.54 454.92 125.47 451.51 273.44 508.59 274.37 512 127.34 553.26 128.89 554.81 72.43 415.22 67.47 412.74 124.54"/><polygon points="693.78 133.23 689.75 75.84 570.32 85.15 570.32 279.33 692.23 281.82 693.78 225.36 627.4 223.81 627.4 138.19 693.78 133.23"/><path d="M709.29,293.6l157.89,1.55,20.16-214.35-174.95,1.24-3.1,211.56ZM768.23,138.81l57.39-.62-9.31,99.88-49.63-.93,1.55-98.33Z"/><path d="M1173.05,208.27c-4.68-5.02-13.87-3.35-17.98,1.76-10.91,15.94-22.16,31.56-43.56,33.26-6.85.54-14.08-.42-20.58-2.64-.18.22-.21.13-.08-.28-5.77-1.69-10.91-4.14-16.39-7.57l-2.87,27.7c28.49,13.6,56.77,8.94,79.58-12.34,9.34-8.72,17.03-18.69,22.34-30.38,1.39-3.05.82-6.72-.46-9.52Z"/><path d="M1076.53,157.04l-14.16-59.8c-4.73-19.96-9.87-39.44-16.63-58.71-.43-1.25-.3-2.39-1.12-3.41-3.18.36-5.72,3.03-7.04,5.85l-13.7,37.17c-2.42,6.25-6.84,11.9-13.3,14.19l-56.68,17.82c-6.31,1.86-13.2,2.06-18.99-1.37l-36.69-24.28c-3.33-.92-4.65.76-4.22,4.04,10.91,33.36,21.51,66.82,31.76,100.41,1.63,7.14,1.73,14.54.64,21.76l-14.87,88.59c-.1.41.2.74.86,1.02l2.64.23,144.14.03c3.08,0,5.75-1.88,6.05-5.03l4.78-46.81,7.48-71.52c.74-7.04.69-13.25-.94-20.16ZM966.79,193.96c-12.71,0-23.01-10.3-23.01-23.01s10.3-23.01,23.01-23.01,23.01,10.32,23.01,23.01-10.3,23.01-23.01,23.01ZM1030.33,175.81c-12.71,0-23.01-10.3-23.01-23.01s10.3-23.01,23.01-23.01,23.01,10.32,23.01,23.01-10.3,23.01-23.01,23.01Z"/><path d="M1107.92,120.13c10.71,8.75,26.03,8.29,36.35-1.11,6.39-5.82,9.81-14.07,9.83-22.73.02-7.88-2.69-15.4-8.04-21.18-11.26-12.18-30.18-12.09-41.28.1-11.65,12.8-10.35,33.91,3.13,44.92ZM1108.39,78.65c8.74-9.47,23.42-10.07,32.78-1.32,5.18,4.85,7.9,11.53,7.94,18.63.04,6.77-2.33,13.19-6.97,18.08-8.79,9.26-23.15,9.69-32.44.96-5.26-4.95-7.96-11.8-7.91-19.02.05-6.43,2.24-12.61,6.59-17.33Z"/><path d="M1119.67,112.76v-13.52c2.67,0,5.26-.07,7.85.08,2.44.14,3.97,1.93,4.2,4.26l.07,5.8c.01,1.16.16,2.24.44,3.38h6.39s-.38-1.56-.38-1.56c-1.16-4.77,1.41-11.41-4.48-15.16,2.93-1.8,4.24-3.77,4.23-7.13,0-4.09-2.27-7.54-6.08-9.09-1.89-.78-3.91-1.25-6.04-1.26l-12.34-.03v34.24s6.13-.02,6.13-.02ZM1125.56,84.01c1.24,0,2.52.22,3.65.53,1.59.54,2.36,1.75,2.63,3.39.34,2.01-.25,3.77-2.09,4.72-1.13.59-2.53,1.05-3.88,1.06l-6.2.04v-9.75s5.89,0,5.89,0Z"/></svg>';
+const LOGO_CAT = '<svg class="logo-cat" viewBox="890 30 290 270" fill="currentColor" aria-hidden="true"><path d="M1173.05,208.27c-4.68-5.02-13.87-3.35-17.98,1.76-10.91,15.94-22.16,31.56-43.56,33.26-6.85.54-14.08-.42-20.58-2.64-.18.22-.21.13-.08-.28-5.77-1.69-10.91-4.14-16.39-7.57l-2.87,27.7c28.49,13.6,56.77,8.94,79.58-12.34,9.34-8.72,17.03-18.69,22.34-30.38,1.39-3.05.82-6.72-.46-9.52Z"/><path d="M1076.53,157.04l-14.16-59.8c-4.73-19.96-9.87-39.44-16.63-58.71-.43-1.25-.3-2.39-1.12-3.41-3.18.36-5.72,3.03-7.04,5.85l-13.7,37.17c-2.42,6.25-6.84,11.9-13.3,14.19l-56.68,17.82c-6.31,1.86-13.2,2.06-18.99-1.37l-36.69-24.28c-3.33-.92-4.65.76-4.22,4.04,10.91,33.36,21.51,66.82,31.76,100.41,1.63,7.14,1.73,14.54.64,21.76l-14.87,88.59c-.1.41.2.74.86,1.02l2.64.23,144.14.03c3.08,0,5.75-1.88,6.05-5.03l4.78-46.81,7.48-71.52c.74-7.04.69-13.25-.94-20.16ZM966.79,193.96c-12.71,0-23.01-10.3-23.01-23.01s10.3-23.01,23.01-23.01,23.01,10.32,23.01,23.01-10.3,23.01-23.01,23.01ZM1030.33,175.81c-12.71,0-23.01-10.3-23.01-23.01s10.3-23.01,23.01-23.01,23.01,10.32,23.01,23.01-10.3,23.01-23.01,23.01Z"/></svg>';
+$$('[data-logo]').forEach((el) => (el.innerHTML = el.dataset.logo === 'cat' ? LOGO_CAT : LOGO_WORD));
+const yEl = document.getElementById('year'); if (yEl) yEl.textContent = new Date().getFullYear();
 const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ''}</svg>`;
 const STATUS = {
   queued: ['Na fila', ''], producing: ['Produzindo', 'info'], ready: ['Pronto', 'brand'], publishing: ['Postando', 'info'], done: ['Publicado', 'ok'],
@@ -142,40 +146,32 @@ $('#logoutBtn').onclick = logout;
 async function refresh() {
   S = await api('/api/state');
   const paused = S.settings.paused;
-  $('#runBadge').className = 'badge ' + (paused ? 'warn' : S.busy ? 'info' : 'ok');
-  $('#runTxt').textContent = paused ? 'Parada' : S.busy ? 'Produzindo' : 'Rodando';
+  const up = S.system.uptime;
+  $('#runPill').className = 'runpill ' + (paused ? 'warn' : S.busy ? 'info' : '');
+  $('#runTxt').textContent = paused ? 'Parado' : S.busy ? 'Produzindo' : 'Rodando';
+  $('#runPill').title = paused ? 'Nada é produzido nem postado.' : `Ligado há ${Math.floor(up / 3600)} h ${String(Math.floor((up % 3600) / 60)).padStart(2, '0')} min`;
   $('#runBtn').textContent = paused ? 'Iniciar' : 'Parar';
   $('#runBtn').classList.toggle('pri', paused);
-  const up = S.system.uptime;
-  $('#runSub').textContent = paused ? 'Nada é produzido nem postado.' : `Ligada há ${Math.floor(up / 3600)} h ${String(Math.floor((up % 3600) / 60)).padStart(2, '0')} min`;
   renderNav();
   return S;
 }
 const NAV = [
-  ['painel', 'Visão geral', 'home'], ['conteudos', 'Conteúdos', 'layers'], ['perfis', 'Perfis', 'users'],
-  ['gravacoes', 'Edição de vídeos', 'scissors'], ['anuncios', 'Anúncios', 'megaphone'], ['sep'],
-  ['assistente', 'Assistente', 'chat'], ['ajustes', 'Ajustes', 'gear'],
+  ['painel', 'Visão geral', 'home'], ['perfis', 'Perfis', 'users'], ['anuncios', 'Anúncios', 'megaphone'],
+  ['esteira', 'Esteira', 'layers'], ['assistente', 'Assistente', 'chat'], ['ajustes', 'Ajustes', 'gear'],
 ];
 function renderNav() {
   const { v } = route();
-  const active = v === 'perfil' ? 'perfis' : v;
+  const active = v === 'perfil' ? 'perfis' : v === 'conteudos' ? 'esteira' : v;
   const waiting = S ? S.jobs.filter((j) => j.status === 'awaiting_approval').length : 0;
-  $('#nav').innerHTML = NAV.map(([k, t, i]) => (k === 'sep' ? '<div class="sep"></div>' : `<a href="#/${k}" class="${active === k ? 'on' : ''}">${ic(i)}${t}${k === 'conteudos' && waiting ? `<span class="count">${waiting}</span>` : ''}</a>`)).join('');
+  $('#nav').innerHTML = NAV.map(([k, t, i]) => `<a href="#/${k}" class="${active === k ? 'on' : ''}" title="${t}">${ic(i)}<span class="lbl">${t}</span>${k === 'esteira' && waiting ? `<span class="count">${waiting}</span>` : ''}</a>`).join('');
 }
 $('#runBtn').onclick = async () => {
   const stop = !S.settings.paused;
-  if (!(await ask(stop ? 'Parar a Nara?' : 'Iniciar a Nara?', stop ? 'Parar' : 'Iniciar', 'Cancelar', stop,
-    stop ? 'A agenda, a produção e as postagens param. O que estiver sendo produzido volta para a fila. O painel continua funcionando.' : 'Ela volta a produzir e postar com tudo que está configurado.'))) return;
-  await busy($('#runBtn'), async () => { await api('/api/settings', { body: { paused: stop } }); toast(stop ? 'Nara parada' : 'Nara iniciada'); await refresh(); render(); });
+  if (!(await ask(stop ? 'Parar o KatCod?' : 'Iniciar o KatCod?', stop ? 'Parar' : 'Iniciar', 'Cancelar', stop,
+    stop ? 'A agenda, a produção e as postagens param. O que estiver sendo produzido volta para a fila. O painel continua funcionando.' : 'Ele volta a produzir e postar com tudo que está configurado.'))) return;
+  await busy($('#runBtn'), async () => { await api('/api/settings', { body: { paused: stop } }); toast(stop ? 'KatCod parado' : 'KatCod iniciado'); await refresh(); render(); });
 };
-$('#menuBtn').onclick = () => toggleMenu(true);
-function toggleMenu(open) {
-  $('#sidebar').classList.toggle('open', open);
-  let sc = $('#scrim');
-  if (open && !sc) { sc = document.createElement('div'); sc.id = 'scrim'; sc.className = 'scrim'; sc.onclick = () => toggleMenu(false); document.body.appendChild(sc); }
-  if (!open && sc) sc.remove();
-}
-window.addEventListener('scroll', () => $('#topbar').classList.toggle('scrolled', window.scrollY > 4), { passive: true });
+function toggleMenu() {}
 
 function route() {
   const h = location.hash.replace(/^#\/?/, '') || 'painel';
@@ -200,12 +196,13 @@ function setHeader(title, sub = '', actions = '') {
   $('#pageTitle').textContent = title;
   $('#pageSub').innerHTML = sub;
   $('#pageActions').innerHTML = actions;
-  document.title = title + ' · Nara';
+  document.title = title + ' · KatCod';
 }
 function render() {
   const r = route();
   renderNav();
-  const views = { painel: viewPainel, conteudos: viewConteudos, perfis: viewPerfis, perfil: () => viewPerfil(r.id, r.tab), gravacoes: viewGravacoes, anuncios: viewAnuncios, assistente: viewAssistente, ajustes: () => viewAjustes(r.id) };
+  if (r.v === 'gravacoes') { location.hash = S.profiles[0] ? `#/perfil/${S.profiles[0].id}/edicao` : '#/perfis'; return; }
+  const views = { painel: viewPainel, esteira: viewEsteira, conteudos: viewEsteira, perfis: viewPerfis, perfil: () => viewPerfil(r.id, r.tab), anuncios: viewAnuncios, assistente: viewAssistente, ajustes: () => viewAjustes(r.id) };
   (views[r.v] || viewPainel)();
 }
 function setDirty(on, fn) { dirty = on; if (fn) saveFn = fn; $('#savebar').classList.toggle('show', on); }
@@ -213,41 +210,81 @@ $('#saveBtn').onclick = () => saveFn && busy($('#saveBtn'), saveFn);
 $('#discardBtn').onclick = () => { setDirty(false); render(); };
 const profById = (id) => S.profiles.find((p) => p.id === id);
 
-/* ---------- gráficos (SVG) ---------- */
-function lineChart(rows, keys, colors, h = 220) {
-  if (rows.length < 2) return `<div class="empty">${ic('trend')}<div>O gráfico aparece com 2 dias de números.</div></div>`;
-  const W = 640, H = h, L = 44, R = 10, T = 12, B = 26;
-  const vals = rows.flatMap((r) => keys.map((k) => r[k] || 0));
+/* ---------- gráficos (SVG, com rótulos de dados) ---------- */
+const PCOL = ['#D0FF00', '#A45CFF', '#5EF2EC', '#FF8A3D', '#FF7AB6', '#FEFFFC'];
+const pcolor = (i) => PCOL[i % PCOL.length];
+const legendHtml = (series, extra = () => '') => `<div class="legend">${series.map((s) => `<span><i style="background:${s.color}"></i>${esc(s.name)}${extra(s)}</span>`).join('')}</div>`;
+
+/** linhas: series = [{key, name, color}]; mostra o valor nos pontos marcados e no último */
+function lineChart(rows, series, h = 250) {
+  const pts = rows.filter((r) => series.some((s) => r[s.key] != null && r[s.key] !== 0));
+  if (pts.length < 2) return `<div class="empty">${ic('trend')}<div>O gráfico aparece quando houver números de 2 dias. Clique em “Atualizar números”.</div></div>`;
+  rows = pts;
+  const W = 760, H = h, L = 52, R = 64, T = 26, B = 30;
+  const vals = rows.flatMap((r) => series.map((s) => r[s.key]).filter((v) => v != null));
   let mn = Math.min(...vals), mx = Math.max(...vals);
-  if (mx === mn) { mx += 1; mn = Math.max(0, mn - 1); }
+  const pad = Math.max(1, (mx - mn) * 0.12); mn = Math.max(0, mn - pad); mx += pad;
   const x = (i) => L + (i / (rows.length - 1)) * (W - L - R);
   const y = (v) => T + (1 - (v - mn) / (mx - mn)) * (H - T - B);
-  const ticks = [0, 0.5, 1].map((f) => mn + f * (mx - mn));
-  let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img">`;
-  ticks.forEach((t) => { svg += `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" stroke="#EEF0F3"/><text x="${L - 8}" y="${y(t) + 4}" text-anchor="end">${compact(Math.round(t))}</text>`; });
-  const step = Math.max(1, Math.ceil(rows.length / 6));
-  rows.forEach((r, i) => { if (i % step === 0 || i === rows.length - 1) svg += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${fmtD(r.date)}</text>`; });
-  keys.forEach((k, ki) => {
-    const pts = rows.map((r, i) => `${x(i).toFixed(1)},${y(r[k] || 0).toFixed(1)}`);
-    if (ki === 0) svg += `<path d="M${pts.join(' L')} L${x(rows.length - 1)},${H - B} L${L},${H - B}Z" fill="${colors[ki]}" opacity=".08"/>`;
-    svg += `<polyline points="${pts.join(' ')}" fill="none" stroke="${colors[ki]}" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const step = Math.max(1, Math.ceil(rows.length / 7));
+  const marked = (i) => i % step === 0 || i === rows.length - 1;
+  let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img"><defs>${series.map((s, k) => `<linearGradient id="lg${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s.color}" stop-opacity=".28"/><stop offset="1" stop-color="${s.color}" stop-opacity="0"/></linearGradient>`).join('')}</defs>`;
+  for (let k = 0; k <= 3; k++) { const v = mn + (k / 3) * (mx - mn), yy = y(v); svg += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="rgba(255,255,255,.07)" stroke-dasharray="3 5"/><text x="${L - 10}" y="${yy + 4}" text-anchor="end">${compact(Math.round(v))}</text>`; }
+  rows.forEach((r, i) => { if (marked(i)) svg += `<text class="axis" x="${x(i)}" y="${H - 8}" text-anchor="middle">${fmtD(r.date)}</text>`; });
+  series.forEach((s, k) => {
+    const p = rows.map((r, i) => (r[s.key] == null ? null : [x(i), y(r[s.key]), r[s.key], i])).filter(Boolean);
+    if (!p.length) return;
+    const d = p.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(' ');
+    if (series.length === 1) svg += `<path d="${d} L${p[p.length - 1][0]},${H - B} L${p[0][0]},${H - B}Z" fill="url(#lg${k})"/>`;
+    svg += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" style="filter:drop-shadow(0 0 6px ${s.color}66)"/>`;
+    p.forEach((q) => {
+      if (!marked(q[3])) return;
+      const last = q[3] === rows.length - 1;
+      svg += `<circle cx="${q[0]}" cy="${q[1]}" r="${last ? 4.5 : 3}" fill="${last ? s.color : '#060608'}" stroke="${s.color}" stroke-width="2"><title>${esc(s.name)} · ${fmtD(rows[q[3]].date)}: ${nf(q[2])}</title></circle>`;
+      const dy = series.length > 1 && k % 2 ? 18 : -10;
+      svg += last ? `<text class="lbl" x="${q[0] + 9}" y="${q[1] + 4}" style="fill:${s.color}">${compact(q[2])}</text>` : `<text class="lbl" x="${q[0]}" y="${q[1] + dy}" text-anchor="middle">${compact(q[2])}</text>`;
+    });
   });
   return svg + '</svg>';
 }
-function barChart(rows, key, color = '#5146E5', h = 200, fmt = compact) {
-  const W = 640, H = h, L = 44, R = 10, T = 10, B = 26;
-  const mx = Math.max(1, ...rows.map((r) => r[key] || 0));
-  const bw = (W - L - R) / rows.length;
-  let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img">`;
-  [0, 0.5, 1].forEach((f) => { const yy = T + (1 - f) * (H - T - B); svg += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#EEF0F3"/><text x="${L - 8}" y="${yy + 4}" text-anchor="end">${fmt(Math.round(mx * f))}</text>`; });
+
+/** barras agrupadas por dia: uma barrinha por série, com o valor em cima */
+function groupedBars(rows, series, h = 250) {
+  const W = 760, H = h, L = 44, R = 8, T = 22, B = 30;
+  const mx = Math.max(1, ...rows.flatMap((r) => series.map((s) => r[s.key] || 0)));
+  const gw = (W - L - R) / rows.length, inner = gw * 0.78, bw = inner / series.length;
+  let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">`;
+  for (let k = 0; k <= 3; k++) { const v = (k / 3) * mx, yy = T + (1 - k / 3) * (H - T - B); svg += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="rgba(255,255,255,.07)" stroke-dasharray="3 5"/><text x="${L - 8}" y="${yy + 4}" text-anchor="end">${compact(Math.round(v))}</text>`; }
   rows.forEach((r, i) => {
-    const v = r[key] || 0, bh = (v / mx) * (H - T - B);
-    const xx = L + i * bw + bw * 0.18;
-    svg += `<rect x="${xx}" y="${H - B - bh}" width="${bw * 0.64}" height="${Math.max(bh, v ? 2 : 0)}" rx="3" fill="${color}" opacity="${i === rows.length - 1 ? 1 : 0.75}"><title>${fmtD(r.date)}: ${nf(v)}</title></rect>`;
-    if (i % 2 === rows.length % 2 || rows.length <= 8) svg += `<text x="${xx + bw * 0.32}" y="${H - 6}" text-anchor="middle">${fmtD(r.date)}</text>`;
+    const gx = L + i * gw + (gw - inner) / 2;
+    series.forEach((s, k) => {
+      const v = r[s.key] || 0, bh = (v / mx) * (H - T - B), xx = gx + k * bw;
+      svg += `<rect x="${xx + 1}" y="${H - B - bh}" width="${Math.max(2, bw - 2)}" height="${Math.max(bh, v ? 2 : 0)}" rx="${Math.min(4, bw / 3)}" fill="${s.color}"><title>${esc(s.name)} · ${fmtD(r.date)}: ${nf(v)} curtidas</title></rect>`;
+      if (v) svg += `<text class="lbl" x="${xx + bw / 2}" y="${H - B - bh - 5}" text-anchor="middle" style="font-size:${series.length > 2 ? 9 : 10.5}px">${compact(v)}</text>`;
+    });
+    svg += `<text class="axis" x="${L + i * gw + gw / 2}" y="${H - 8}" text-anchor="middle">${fmtD(r.date)}</text>`;
   });
   return svg + '</svg>';
 }
+
+/** o que faz sucesso: curtidas médias por post de cada tipo, por perfil */
+function typePerf(rows) {
+  const has = rows.filter((r) => ['video', 'carousel', 'image'].some((k) => r[k].posts));
+  if (!has.length) return `<div class="empty">${ic('heart')}<div>Aparece depois que os posts publicados tiverem curtidas medidas (atualizar números).</div></div>`;
+  const mx = Math.max(1, ...has.flatMap((r) => ['video', 'carousel', 'image'].map((k) => r[k].avg || 0)));
+  const K = [['video', 'Vídeo', '#D0FF00'], ['carousel', 'Carrossel', '#A45CFF'], ['image', 'Imagem', '#5EF2EC']];
+  return `<div class="hbars">${has.map((r) => {
+    const kinds = K.filter(([k]) => r[k].posts);
+    const win = kinds.length > 1 ? kinds.reduce((a, b) => ((r[b[0]].avg || 0) > (r[a[0]].avg || 0) ? b : a)) : null;
+    return `<div class="hbar-group"><div class="name">${esc(r.name)}${win ? `<span class="winner">${ic('trend', 'sm')}${win[1]} vence</span>` : ''}</div>
+      ${kinds.map(([k, t, c]) => `<div class="hbar"><span>${t}</span><span class="track"><i style="width:${((r[k].avg || 0) / mx) * 100}%;background:${c}"></i></span><span class="v num">${nf(r[k].avg)} <small>curtidas/post · ${nf(r[k].posts)} post${r[k].posts > 1 ? 's' : ''}</small></span></div>`).join('')}</div>`;
+  }).join('')}</div>`;
+}
+function postItem(t, i, mode) {
+  return `<div class="li">${mode === 'best' ? `<span class="rank ${i === 0 ? 'gold' : ''}">${i + 1}</span>` : ''}${jobThumb({ files: t.files, type: t.type })}<div class="grow"><div class="t ellip">${esc(t.title || 'Sem título')}</div><div class="s ellip">${esc(t.profileName)} · ${TYPE[t.type] || ''} · ${t.postedAt ? fmtDT(t.postedAt) : ''}</div></div>
+    <div class="r num" style="text-align:right"><b>${nf(t.likes)}</b> <span class="xs muted">curtidas</span><div class="xs muted">${nf(t.comments)} comentários</div></div></div>`;
+}
+const likesPerPost = (pid) => { const r = ((S.dash || {}).byType || []).find((x) => x.id === pid); if (!r) return null; const n = r.video.posts + r.carousel.posts + r.image.posts; return n ? Math.round((r.video.likes + r.carousel.likes + r.image.likes) / n) : null; };
 
 /* =====================================================================
    VISÃO GERAL
@@ -256,13 +293,10 @@ function viewPainel() {
   const D = S.dash || {}, T = D.totals || {};
   const h = new Date().getHours();
   setHeader(h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite',
-    new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }),
-    `<button class="btn" id="bStats">${ic('refresh', 'sm')}<span class="hide-sm">Atualizar números</span></button><button class="btn pri" id="bNewContent">${ic('plus', 'sm')}Produzir</button>`);
+    new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }) + ' · visão geral dos seus perfis',
+    `<button class="btn" id="bStats">${ic('refresh', 'sm')}Atualizar números</button><button class="btn pri" id="bNewContent">${ic('plus', 'sm')}Produzir agora</button>`);
   const A = S.ads || {};
-  const kpi = (icn, label, val, foot) => `<div class="card kpi"><div class="k-top"><span class="k-ic">${ic(icn, 'sm')}</span>${label}</div><div class="k-val num">${val}</div><div class="k-foot">${foot}</div></div>`;
-  const series = D.series || [];
-  const hasTT = series.some((r) => r.tiktok), hasYT = series.some((r) => r.youtube);
-  const keys = ['total'], colors = ['#5146E5'];
+  const kpi = (icn, tone, label, val, foot, cls = '') => `<div class="card kpi ${cls}"><div class="k-top"><span class="k-ic ${tone}">${ic(icn, 'sm')}</span>${label}</div><div class="k-val num">${val}</div><div class="k-foot">${foot}</div></div>`;
   const alerts = (D.alerts || []).map((a) => `<a class="note ${a.level === 'error' ? 'bad' : 'warn'}" href="${esc(a.link || '#')}">${ic(a.level === 'error' ? 'alert' : 'info')}<span>${esc(a.text)}</span></a>`).join('');
   const st = S.settings, anyNet = S.profiles.some((p) => p.instagram.accessToken || (p.tiktok || {}).refreshToken || p.youtube.refreshToken);
   const steps = [
@@ -272,44 +306,47 @@ function viewPainel() {
     [S.profiles.length > 0, 'Criar o primeiro perfil', '#/perfis'],
     [anyNet, 'Conectar uma rede (Instagram, TikTok ou YouTube)', S.profiles[0] ? `#/perfil/${S.profiles[0].id}/redes` : '#/perfis'],
   ];
-  const setup = steps.every((x) => x[0]) ? '' : `<div class="card mb-16"><div class="card-h"><div class="grow"><h3 class="h2">Primeiros passos</h3><p>${steps.filter((x) => x[0]).length} de ${steps.length} prontos</p></div></div><div class="card-b tight"><div class="list">${steps.map(([ok, t, href]) => `<a class="li" href="${href}"><span class="net ${ok ? 'on' : ''}" style="${ok ? 'background:var(--ok-50);color:var(--ok)' : ''}">${ic(ok ? 'check' : 'plus', 'sm')}</span><div class="grow"><div class="t" style="${ok ? 'color:var(--muted);text-decoration:line-through' : ''}">${t}</div></div>${ok ? '' : ic('down', 'sm')}</a>`).join('')}</div></div></div>`;
+  const setup = steps.every((x) => x[0]) ? '' : `<div class="card glow-l mb-16"><div class="card-h"><div class="grow"><h3 class="h2">Primeiros passos</h3><p>${steps.filter((x) => x[0]).length} de ${steps.length} prontos</p></div></div><div class="card-b tight"><div class="list">${steps.map(([ok, t, href]) => `<a class="li" href="${href}"><span class="net ${ok ? 'okc' : ''}">${ic(ok ? 'check' : 'plus', 'sm')}</span><div class="grow"><div class="t" style="${ok ? 'color:var(--faint);text-decoration:line-through' : ''}">${t}</div></div></a>`).join('')}</div></div></div>`;
+  const profs = D.profiles || [];
+  const fSeries = profs.map((p, i) => ({ key: p.id, name: p.name, color: pcolor(i), total: p.total, delta7: p.delta7 }));
+  const lSeries = profs.map((p, i) => ({ key: p.id, name: p.name, color: pcolor(i) }));
+  const likes14 = (D.likesDaily || []).reduce((s, r) => s + lSeries.reduce((a, x) => a + (r[x.key] || 0), 0), 0);
   $('#view').innerHTML = `
     ${setup}
-    ${S.settings.paused ? `<div class="note warn mb-16">${ic('pause')}<span><b>A Nara está parada.</b> Nada é produzido nem postado até você clicar em Iniciar.</span></div>` : ''}
+    ${S.settings.paused ? `<div class="note warn mb-16">${ic('pause')}<span><b>O KatCod está parado.</b> Nada é produzido nem postado até você clicar em Iniciar.</span></div>` : ''}
     ${alerts ? `<div class="stack mb-16" style="gap:8px">${alerts}</div>` : ''}
     <div class="kpis">
-      ${kpi('users', 'Seguidores', compact(T.followers), `${delta(T.followers7)} em 7 dias`)}
-      ${kpi('eye', 'Visualizações', compact(T.views7), `7 dias · ${nf(T.posts7)} posts`)}
-      ${kpi('check', 'Publicados hoje', `${nf(T.todayDone)}<small>/${nf(T.todayTotal)}</small>`, 'da agenda de hoje')}
-      ${kpi('layers', 'Em produção', nf(T.queue), S.busy ? 'trabalhando agora' : 'fila livre')}
-      ${kpi('clock', 'Para aprovar', nf(T.waiting), T.waiting ? '<a href="#/conteudos?f=awaiting_approval">aprovar agora</a>' : 'nada pendente')}
-      ${kpi('wallet', 'Anúncios (mês)', brl(A.monthSpend || 0), A.monthlyCap ? `de ${brl(A.monthlyCap)} · ${nf(A.active || 0)} ativos` : '<a href="#/ajustes/anuncios">definir teto</a>')}
+      ${kpi('users', 'v', 'Seguidores', compact(T.followers), `${delta(T.followers7)} em 7 dias`, 'hero')}
+      ${kpi('heart', 'l', 'Curtidas', compact(D.likes30), 'posts dos últimos 30 dias')}
+      ${kpi('check', '', 'Publicados hoje', `${nf(T.todayDone)}<small> / ${nf(T.todayTotal)}</small>`, 'da agenda de hoje')}
+      ${kpi('layers', '', 'Na esteira', nf(T.queue), S.busy ? 'produzindo agora' : 'fila livre')}
+      ${kpi('clock', '', 'Para aprovar', nf(T.waiting), T.waiting ? '<a href="#/esteira?f=awaiting_approval">aprovar agora</a>' : 'nada pendente')}
+      ${kpi('wallet', '', 'Anúncios no mês', brl(A.monthSpend || 0), A.monthlyCap ? `de ${brl(A.monthlyCap)} · ${nf(A.active || 0)} ativos` : '<a href="#/ajustes/anuncios">definir teto</a>')}
     </div>
-    <div class="grid dash-main">
-      <div class="stack gap-16">
-        <div class="card"><div class="card-h"><div class="grow"><h3 class="h2">Crescimento de seguidores</h3><p>Todas as redes somadas, últimos 30 dias</p></div>
-          <div class="legend"><span><i style="background:#5146E5"></i>Total</span></div></div>
-          <div class="card-b">${lineChart(series, keys, colors)}</div></div>
-        <div class="grid cols-2">
-          <div class="card"><div class="card-h"><div class="grow"><h3 class="h2">Visualizações por dia</h3><p>Posts publicados nos últimos 14 dias</p></div></div><div class="card-b">${(D.daily || []).some((r) => r.views) ? barChart(D.daily || [], 'views', '#5146E5', 180) : `<div class="empty">${ic('eye')}<div>Sem visualizações ainda. Se já há posts, falta a permissão <b>instagram_manage_insights</b> no token da Meta.</div></div>`}</div></div>
-          <div class="card"><div class="card-h"><div class="grow"><h3 class="h2">Publicações por dia</h3><p>Últimos 14 dias</p></div></div><div class="card-b">${barChart(D.daily || [], 'posts', '#12B76A', 180, nf)}</div></div>
-        </div>
-        <div class="card"><div class="card-h"><div class="grow"><h3 class="h2">Perfis</h3><p>Resumo de cada canal</p></div><a class="btn sm" href="#/perfis">Ver todos</a></div>
-          <div class="tablewrap"><table class="table"><thead><tr><th>Perfil</th><th class="r">Seguidores</th><th class="r">7 dias</th><th class="r hide-sm">Posts 7d</th><th class="r hide-sm">Média views</th><th class="hide-sm">Próximo</th></tr></thead>
-          <tbody>${(D.profiles || []).map((p) => `<tr class="click" data-go="#/perfil/${esc(p.id)}"><td><div class="who">${avatar(p)}<div class="ellip"><b>${esc(p.name)}</b><div class="xs muted ellip">${p.enabled ? esc(p.handle ? '@' + p.handle : p.niche || '') : 'Pausado'}</div></div></div></td>
-            <td class="r num"><b>${compact(p.total)}</b></td><td class="r">${delta(p.delta7)}</td><td class="r num hide-sm">${nf(p.posts7)}</td><td class="r num hide-sm">${compact(p.avgViews)}</td>
-            <td class="hide-sm">${p.next ? `<span class="small">${esc(p.next.time)} · ${TYPE[p.next.type] || ''}</span>` : '<span class="faint small">—</span>'}</td></tr>`).join('') || `<tr><td colspan="6"><div class="empty">Nenhum perfil ainda. <a href="#/perfis">Criar o primeiro</a></div></td></tr>`}</tbody></table></div></div>
-      </div>
-      <div class="stack gap-16">
-        <div class="card"><div class="card-h"><div class="grow"><h3 class="h2">Agenda de hoje</h3><p>${nf(T.todayDone)} de ${nf(T.todayTotal)} publicados</p></div><a class="btn sm ghost" href="#/conteudos">Ver tudo</a></div>
-          <div class="card-b tight"><div class="list">${(S.today || []).map(slotRow).join('') || `<div class="empty">${ic('cal')}<div>Nada agendado para hoje.</div></div>`}</div></div></div>
-        <div class="card"><div class="card-h"><div class="grow"><h3 class="h2">Melhores posts da semana</h3><p>Por visualizações</p></div><a class="btn sm ghost" href="#/anuncios">Impulsionar</a></div>
-          <div class="card-b tight"><div class="list">${(D.top || []).map((t, i) => `<div class="li"><span class="time faint">${i + 1}</span><div class="grow"><div class="t ellip">${esc(t.title || 'Sem título')}</div><div class="s">${esc(t.profileName)} · ${TYPE[t.type] || ''}</div></div><div class="r small num"><b>${compact(t.views)}</b> <span class="muted">views</span><div class="xs muted">${nf(t.likes)} curtidas</div></div></div>`).join('') || `<div class="empty">${ic('trend')}<div>Os números chegam depois das primeiras publicações.</div></div>`}</div></div></div>
-        <div class="card"><div class="card-h"><div class="grow"><h3 class="h2">Produção recente</h3></div><a class="btn sm ghost" href="#/conteudos">Ver tudo</a></div>
-          <div class="card-b tight" id="recentJobs">${S.jobs.slice(0, 6).map((j) => jobRow(j, true)).join('') || '<div class="empty">Nenhum conteúdo ainda.</div>'}</div></div>
-      </div>
-    </div>`;
-  bindRows(); $$('#recentJobs .job').forEach((el) => (el.onclick = () => (location.hash = '#/conteudos')));
+    <div class="grid dash-main mb-16">
+      <div class="card glow-v"><div class="card-h"><div class="grow"><h3 class="h2">Crescimento de seguidores</h3><p>Uma linha por perfil · todas as redes somadas · últimos 30 dias</p></div></div>
+        <div class="card-b">${legendHtml(fSeries, (s) => ` <b>${compact(s.total)}</b> ${delta(s.delta7)}`)}<div class="mt-12">${lineChart(D.followersByProfile || [], fSeries)}</div></div></div>
+      <div class="card"><div class="card-h"><div class="grow"><h3 class="h2">Agenda de hoje</h3><p>${nf(T.todayDone)} de ${nf(T.todayTotal)} publicados · horário = hora de postar</p></div><a class="btn sm ghost" href="#/esteira">Esteira</a></div>
+        <div class="card-b tight"><div class="list" style="max-height:330px;overflow:auto">${(S.today || []).map(slotRow).join('') || `<div class="empty">${ic('cal')}<div>Nada agendado para hoje.</div></div>`}</div></div></div>
+    </div>
+    <div class="grid dash-main mb-16">
+      <div class="card"><div class="card-h"><div class="grow"><h3 class="h2">Curtidas por dia</h3><p>Curtidas dos posts publicados em cada dia, por perfil · ${nf(likes14)} nos últimos 14 dias</p></div></div>
+        <div class="card-b">${legendHtml(lSeries)}<div class="mt-12">${likes14 ? groupedBars(D.likesDaily || [], lSeries) : `<div class="empty">${ic('heart')}<div>Sem curtidas medidas ainda. Os números chegam algumas horas depois de cada post.</div></div>`}</div></div></div>
+      <div class="card glow-l"><div class="card-h"><div class="grow"><h3 class="h2">O que faz sucesso</h3><p>Média de curtidas por post · vídeo x carrossel · 30 dias</p></div></div>
+        <div class="card-b">${typePerf(D.byType || [])}</div></div>
+    </div>
+    <div class="grid cols-2 mb-16">
+      <div class="card"><div class="card-h"><div class="grow"><h3 class="h2">Mais curtidos</h3><p>Os 5 melhores dos últimos 30 dias</p></div><a class="btn sm ghost" href="#/anuncios">${ic('megaphone', 'sm')}Impulsionar</a></div>
+        <div class="card-b tight"><div class="list">${(D.best || []).map((t, i) => postItem(t, i, 'best')).join('') || `<div class="empty">${ic('trend')}<div>Os números chegam depois das primeiras publicações.</div></div>`}</div></div></div>
+      <div class="card"><div class="card-h"><div class="grow"><h3 class="h2">Menos curtidos</h3><p>O que não funcionou: evite repetir o formato</p></div></div>
+        <div class="card-b tight"><div class="list">${(D.worst || []).map((t, i) => postItem(t, i, 'worst')).join('') || `<div class="empty">${ic('info')}<div>Aparece quando houver mais de 5 posts medidos.</div></div>`}</div></div></div>
+    </div>
+    <div class="card"><div class="card-h"><div class="grow"><h3 class="h2">Perfis</h3><p>Resumo de cada canal</p></div><a class="btn sm" href="#/perfis">Ver todos</a></div>
+      <div class="tablewrap"><table class="table"><thead><tr><th>Perfil</th><th>Redes</th><th class="r">Seguidores</th><th class="r">7 dias</th><th class="r hide-sm">Posts 7 dias</th><th class="r hide-sm">Curtidas por post</th><th class="hide-sm">Próximo post</th></tr></thead>
+      <tbody>${profs.map((p, i) => `<tr class="click" data-go="#/perfil/${esc(p.id)}"><td><div class="who"><span style="width:4px;height:30px;border-radius:3px;background:${pcolor(i)};flex:none"></span>${avatar(p)}<div class="ellip"><b>${esc(p.name)}</b><div class="xs muted ellip">${p.enabled ? esc(p.handle ? '@' + p.handle : p.niche || '') : 'Pausado'}</div></div></div></td>
+        <td>${netBadges(p.networks)}</td><td class="r num"><b>${compact(p.total)}</b></td><td class="r">${delta(p.delta7)}</td><td class="r num hide-sm">${nf(p.posts7)}</td><td class="r num hide-sm">${nf(likesPerPost(p.id))}</td>
+        <td class="hide-sm">${p.next ? `<span class="small">${esc(p.next.time)} · ${TYPE[p.next.type] || ''}</span>` : '<span class="faint small">—</span>'}</td></tr>`).join('') || `<tr><td colspan="7"><div class="empty">Nenhum perfil ainda. <a href="#/perfis">Criar o primeiro</a></div></td></tr>`}</tbody></table></div></div>`;
+  bindRows();
   $('#bStats').onclick = (e) => busy(e.currentTarget, async () => { await api('/api/stats/refresh', { body: {} }); await refresh(); viewPainel(); toast('Números atualizados'); });
   $('#bNewContent').onclick = () => produceDialog();
 }
@@ -403,12 +440,12 @@ function produceDialog(profileId = '', type = 'video') {
     <div class="card-b fields">
       <label class="field"><span>Perfil</span><select id="mkP">${S.profiles.map((p) => `<option value="${esc(p.id)}" ${p.id === profileId ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
       <div class="field"><span>Tipo</span><div class="seg" id="mkT">${[['video', 'Vídeo'], ['carousel', 'Carrossel'], ['image', 'Imagem']].map(([k, t]) => `<button type="button" data-k="${k}" class="${k === type ? 'on' : ''}">${t}</button>`).join('')}</div></div>
-      <label class="field"><span>Tema (opcional)</span><input type="text" id="mkTopic" placeholder="Vazio = a Nara escolhe pelo engajamento e pelas notícias"></label>
+      <label class="field"><span>Tema (opcional)</span><input type="text" id="mkTopic" placeholder="Vazio = o KatCod escolhe pelo engajamento e pelas notícias"></label>
       <div class="note">${ic('info')}<span id="mkNote"></span></div>
     </div>
     <div class="card-f"><button class="btn" data-close>Cancelar</button><button class="btn pri" id="mkGo">Produzir</button></div>`);
   let t = type;
-  const note = () => { const p = profById($('#mkP').value); $('#mkNote').textContent = p && p.autoPost ? 'Este perfil posta sozinho: sai assim que ficar pronto (respeitando 20 min do último post).' : 'Vai esperar sua aprovação em Conteúdos.'; };
+  const note = () => { const p = profById($('#mkP').value); $('#mkNote').textContent = p && p.autoPost ? 'Este perfil posta sozinho: sai assim que ficar pronto (respeitando 20 min do último post).' : 'Vai esperar sua aprovação na Esteira.'; };
   note(); $('#mkP').onchange = note;
   $$('#mkT button').forEach((b) => (b.onclick = () => { $$('#mkT button').forEach((x) => x.classList.remove('on')); b.classList.add('on'); t = b.dataset.k; }));
   $('#mkGo').onclick = (ev) => busy(ev.currentTarget, async () => {
@@ -421,12 +458,12 @@ function produceDialog(profileId = '', type = 'video') {
 /* =====================================================================
    CONTEÚDOS
    ===================================================================== */
-function viewConteudos() {
+function viewEsteira() {
   const r = route();
   const f = r.q.get('f') || '';
   const pf = sessionStorage.getItem('jf') || '';
-  setHeader('Conteúdos', 'Tudo que a Nara produziu, está produzindo e vai postar', `<button class="btn pri" id="bNew">${ic('plus', 'sm')}Produzir</button>`);
-  const groups = [['', 'Todos'], ['live', 'Em andamento'], ['awaiting_approval', 'Aprovar'], ['done', 'Publicados'], ['failed', 'Falhas']];
+  setHeader('Esteira', 'Tudo que o KatCod produziu, está produzindo e vai postar', `<button class="btn pri" id="bNew">${ic('plus', 'sm')}Produzir</button>`);
+  const groups = [['', 'Todos'], ['live', 'Em produção'], ['awaiting_approval', 'Para aprovar'], ['done', 'Publicados'], ['failed', 'Falhas']];
   const match = (j) => (!pf || j.profileId === pf) && (!f || (f === 'live' ? ['queued', 'producing', 'ready', 'publishing'].includes(j.status) : j.status === f));
   const list = S.jobs.filter(match);
   const count = (k) => S.jobs.filter((j) => (!pf || j.profileId === pf) && (!k || (k === 'live' ? ['queued', 'producing', 'ready', 'publishing'].includes(j.status) : j.status === k))).length;
@@ -440,8 +477,8 @@ function viewConteudos() {
       <div class="card" style="align-self:start"><div class="card-h"><div class="grow"><h3 class="h2">Agenda de hoje</h3><p>Horário = hora de postar</p></div></div>
         <div class="card-b tight"><div class="list">${(S.today || []).filter((s) => !pf || s.profileId === pf).map(slotRow).join('') || `<div class="empty">${ic('cal')}<div>Nada agendado hoje.</div></div>`}</div></div></div>
     </div>`;
-  $$('#fseg button').forEach((b) => (b.onclick = () => (location.hash = '#/conteudos' + (b.dataset.f ? '?f=' + b.dataset.f : ''))));
-  $('#pf').onchange = (e) => { sessionStorage.setItem('jf', e.target.value); viewConteudos(); };
+  $$('#fseg button').forEach((b) => (b.onclick = () => (location.hash = '#/esteira' + (b.dataset.f ? '?f=' + b.dataset.f : ''))));
+  $('#pf').onchange = (e) => { sessionStorage.setItem('jf', e.target.value); viewEsteira(); };
   $('#bNew').onclick = () => produceDialog(pf);
   bindJobs($('#jobList'));
 }
@@ -450,13 +487,13 @@ function viewConteudos() {
    PERFIS
    ===================================================================== */
 function viewPerfis() {
-  setHeader('Perfis', 'Cada perfil é um canal com o próprio estilo, voz, agenda e redes', `<button class="btn pri" id="bNew">${ic('plus', 'sm')}Novo perfil</button>`);
+  setHeader('Perfis', 'Cada perfil é um canal com o próprio estilo, voz, agenda, edição de vídeo e redes', `<button class="btn pri" id="bNew">${ic('plus', 'sm')}Novo perfil</button>`);
   const dp = Object.fromEntries(((S.dash || {}).profiles || []).map((p) => [p.id, p]));
   $('#view').innerHTML = `<div class="pcards">${S.profiles.map((p) => {
     const d = dp[p.id] || { networks: {}, total: null, delta7: null, posts7: 0 };
-    return `<div class="card pcard" data-go="#/perfil/${esc(p.id)}">
+    return `<div class="card pcard glow-v" data-go="#/perfil/${esc(p.id)}">
       <div class="top">${avatar(p, 'lg')}<div class="grow ellip" style="flex:1"><b style="font-size:15px">${esc(p.name)}</b><div class="small muted ellip">${esc(p.niche || 'Sem nicho definido')}</div></div>${p.enabled ? '<span class="badge ok"><i class="dot"></i>Ativo</span>' : '<span class="badge warn"><i class="dot"></i>Pausado</span>'}</div>
-      <div class="stats"><div><b class="num">${compact(d.total)}</b><span>seguidores</span></div><div><b>${delta(d.delta7)}</b><span>em 7 dias</span></div><div><b class="num">${nf(d.posts7)}</b><span>posts 7d</span></div></div>
+      <div class="stats"><div><b class="num">${compact(d.total)}</b><span>seguidores</span></div><div><b>${delta(d.delta7)}</b><span>em 7 dias</span></div><div><b class="num">${nf(likesPerPost(p.id))}</b><span>curtidas/post</span></div></div>
       <div class="foot">${netBadges(d.networks)}<span class="grow" style="flex:1"></span><span>${nf(p.videosPerDay)} vídeo/dia · ${nf(p.carouselsPerDay)} carrossel/dia</span></div>
     </div>`;
   }).join('')}<button class="card pcard new" id="bNew2">${ic('plus', 'lg')}<b>Novo perfil</b><span class="small">Instagram, TikTok e YouTube</span></button></div>`;
@@ -485,8 +522,8 @@ function newProfile() {
 /* =====================================================================
    PERFIL
    ===================================================================== */
-const PTABS = [['geral', 'Visão geral', 'home'], ['identidade', 'Identidade', 'user'], ['video', 'Vídeo', 'film'], ['imagens', 'Imagens', 'image'], ['voz', 'Voz', 'wave'],
-  ['carrossel', 'Carrossel', 'copy'], ['edicao', 'Edição', 'scissors'], ['agenda', 'Agenda', 'cal'], ['redes', 'Redes', 'link'], ['anuncios', 'Anúncios', 'megaphone']];
+const PTABS = [['geral', 'Resumo', 'home'], ['identidade', 'Identidade', 'user'], ['video', 'Vídeo', 'film'], ['imagens', 'Imagens', 'image'], ['voz', 'Voz', 'wave'],
+  ['carrossel', 'Carrossel', 'copy'], ['edicao', 'Edição de vídeo', 'scissors'], ['agenda', 'Agenda', 'cal'], ['redes', 'Redes', 'link'], ['anuncios', 'Anúncios', 'megaphone']];
 const YT_CATS = [['1', 'Filmes e animação'], ['10', 'Música'], ['15', 'Animais'], ['17', 'Esportes'], ['19', 'Viagens'], ['20', 'Jogos'], ['22', 'Pessoas e blogs'], ['23', 'Comédia'], ['24', 'Entretenimento'], ['25', 'Notícias e política'], ['26', 'Estilo e dicas'], ['27', 'Educação'], ['28', 'Ciência e tecnologia']];
 
 function fld(label, f, type = 'text', x = {}) {
@@ -505,14 +542,15 @@ async function viewPerfil(id, tab = 'geral') {
   if (!p) { setHeader('Perfil'); $('#view').innerHTML = `<div class="empty">Perfil não encontrado. <a href="#/perfis">Voltar</a></div>`; return; }
   if (!PTABS.some((t) => t[0] === tab)) tab = 'geral';
   DRAFT = structuredClone(p);
-  setHeader('Perfil', `<a href="#/perfis">Perfis</a> / ${esc(p.name)}`,
-    `<button class="btn" id="bOrg">${ic('spark', 'sm')}<span class="hide-sm">Organizar com IA</span></button><button class="btn pri" id="bMake">${ic('plus', 'sm')}Produzir</button>`);
+  setHeader(p.name, `<a href="#/perfis">Perfis</a> / ${esc(p.name)}`,
+    `<button class="btn" id="bOrg">${ic('spark', 'sm')}<span class="hide-sm">Organizar com IA</span></button><button class="btn pri" id="bMake">${ic('plus', 'sm')}Produzir agora</button>`);
   const d = ((S.dash || {}).profiles || []).find((x) => x.id === p.id) || { networks: {} };
   $('#view').innerHTML = `
-    <div class="phead">${avatar(p, 'lg')}<div class="grow"><h2>${esc(p.name)}</h2><div class="small muted">${esc(p.niche || 'Sem nicho definido')}${p.audience ? ' · ' + esc(p.audience) : ''}</div></div>
-      ${netBadges(d.networks)}
-      <button class="btn ${p.enabled ? '' : 'pri'}" id="bPause">${ic(p.enabled ? 'pause' : 'play', 'sm')}${p.enabled ? 'Pausar perfil' : 'Retomar perfil'}</button>
-      <button class="btn icon danger" id="bDel" title="Excluir perfil">${ic('trash', 'sm')}</button></div>
+    <div class="card phero glow-v">${avatar(p, 'xl')}
+      <div class="grow"><div class="row">${p.enabled ? '<span class="badge ok"><i class="dot"></i>Ativo</span>' : `<span class="badge warn"><i class="dot"></i>Pausado${p.pausedUntil ? ' até ' + esc(fmtD(p.pausedUntil)) : ''}</span>`}${netBadges(d.networks)}</div>
+        <div class="small muted mt-8">${esc(p.niche || 'Sem nicho definido')}${p.audience ? ' · ' + esc(p.audience) : ''}</div>
+        <div class="stats"><div><b class="num">${compact(d.total)}</b><span>seguidores</span></div><div><b>${delta(d.delta7)}</b><span>em 7 dias</span></div><div><b class="num">${nf(d.posts7)}</b><span>posts em 7 dias</span></div><div><b class="num">${nf(likesPerPost(p.id))}</b><span>curtidas por post</span></div><div><b class="num">${nf(p.videosPerDay)} + ${nf(p.carouselsPerDay)}</b><span>vídeos + carrosséis/dia</span></div></div></div>
+      <div class="acts"><button class="btn ${p.enabled ? '' : 'pri'}" id="bPause">${ic(p.enabled ? 'pause' : 'play', 'sm')}${p.enabled ? 'Pausar perfil' : 'Retomar perfil'}</button><button class="btn icon danger" id="bDel" title="Excluir perfil">${ic('trash', 'sm')}</button></div></div>
     <nav class="tabs">${PTABS.map(([k, t, i]) => `<a href="#/perfil/${esc(p.id)}/${k}" class="${tab === k ? 'on' : ''}">${ic(i, 'sm')}${t}</a>`).join('')}</nav>
     <div id="pane"></div>`;
   $('#bOrg').onclick = () => organizeDialog(p);
@@ -556,7 +594,7 @@ async function saveProfile() {
 }
 function pauseDialog(p) {
   if (!p.enabled) return busy($('#bPause'), async () => { await api('/api/profiles', { body: { id: p.id, enabled: true, pausedUntil: '' } }); toast(`${p.name} voltou a produzir`); await refresh(); render(); });
-  modal(`<div class="card-h"><div class="grow"><h3 class="h2">Pausar ${esc(p.name)}</h3><p>Só este perfil para. A Nara e os outros perfis continuam.</p></div><button class="btn icon sm ghost" data-close>${ic('x', 'sm')}</button></div>
+  modal(`<div class="card-h"><div class="grow"><h3 class="h2">Pausar ${esc(p.name)}</h3><p>Só este perfil para. O KatCod e os outros perfis continuam.</p></div><button class="btn icon sm ghost" data-close>${ic('x', 'sm')}</button></div>
     <div class="card-b"><label class="field"><span>Voltar sozinho em (opcional)</span><input type="date" id="pauseUntil" min="${todayStr()}"><small>Vazio = fica pausado até você retomar.</small></label></div>
     <div class="card-f"><button class="btn" data-close>Cancelar</button><button class="btn pri" id="pauseGo">Pausar</button></div>`);
   $('#pauseGo').onclick = (ev) => busy(ev.currentTarget, async () => { const until = $('#pauseUntil').value || ''; await api('/api/profiles', { body: { id: p.id, enabled: false, pausedUntil: until } }); closeModal(); toast('Perfil pausado'); await refresh(); render(); });
@@ -587,17 +625,18 @@ function paneGeral(p, d) {
   const kpi = (icn, label, val, foot) => `<div class="card kpi"><div class="k-top"><span class="k-ic">${ic(icn, 'sm')}</span>${label}</div><div class="k-val num">${val}</div><div class="k-foot">${foot}</div></div>`;
   $('#pane').innerHTML = `
     ${(d.errors || []).map((e) => `<div class="note bad mb-16">${ic('alert')}<span>${esc(e.slice(0, 220))}</span></div>`).join('')}
-    <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+    <div class="kpis">
       ${kpi('ig', 'Instagram', compact(ig.followers), ig.posts != null ? `${nf(ig.posts)} posts` : 'não conectado')}
       ${kpi('tt', 'TikTok', compact(tt.followers), tt.likes != null ? `${compact(tt.likes)} curtidas` : 'não conectado')}
       ${kpi('yt', 'YouTube', compact(yt.followers), yt.posts != null ? `${nf(yt.posts)} vídeos` : 'não conectado')}
       ${kpi('trend', '7 dias', delta(d.delta7), 'seguidores')}
-      ${kpi('eye', 'Média de views', compact(d.avgViews), ig.avgLikes != null ? `${nf(ig.avgLikes)} curtidas por post` : 'por post')}
+      ${kpi('heart', 'Curtidas por post', nf(likesPerPost(p.id) ?? ig.avgLikes), 'média dos últimos 30 dias')}
     </div>
     <div class="grid dash-main">
       <div class="stack gap-16">
-        ${card('Crescimento', 'Seguidores somados, 30 dias', lineChart(rows, ['total'], ['#5146E5']), '', `<button class="btn sm" id="bRefStats">${ic('refresh', 'sm')}Atualizar</button>`)}
-        <div class="card"><div class="card-h"><div class="grow"><h3 class="h2">Produção</h3><p>Agora e últimos</p></div><a class="btn sm ghost" href="#/conteudos">Ver tudo</a></div><div class="card-b tight" id="pJobs">${jobs.map((j) => jobRow(j)).join('') || '<div class="empty">Nada ainda.</div>'}</div></div>
+        ${card('Crescimento de seguidores', 'Todas as redes somadas · 30 dias', lineChart(rows, [{ key: 'total', name: p.name, color: '#D0FF00' }]), 'glow-v', `<button class="btn sm" id="bRefStats">${ic('refresh', 'sm')}Atualizar</button>`)}
+        ${card('O que faz sucesso neste perfil', 'Média de curtidas por post · 30 dias', typePerf(((S.dash || {}).byType || []).filter((x) => x.id === p.id)))}
+        <div class="card"><div class="card-h"><div class="grow"><h3 class="h2">Esteira deste perfil</h3><p>Produzindo agora e últimos</p></div><a class="btn sm ghost" href="#/esteira">Ver tudo</a></div><div class="card-b tight" id="pJobs">${jobs.map((j) => jobRow(j)).join('') || '<div class="empty">Nada ainda.</div>'}</div></div>
       </div>
       <div class="stack gap-16">
         <div class="card"><div class="card-h"><div class="grow"><h3 class="h2">Hoje</h3><p>${p.enabled ? `${slots.length} post(s)` : 'Perfil pausado'}</p></div></div><div class="card-b tight"><div class="list">${slots.map(slotRow).join('') || '<div class="empty">Nada para hoje.</div>'}</div></div></div>
@@ -624,7 +663,7 @@ async function paneIdentidade(p) {
       ${card('Logo', 'Aparece no fim dos vídeos e no painel', `${dropzone('logo', p.logoImage, 'PNG com fundo transparente')}<div class="fields mt-16">${fld('Mostrar a logo no fim dos vídeos', 'endCard', 'switch')}${fld('Frase do final', 'endCardText', 'text', { ph: 'Siga para mais!' })}</div>`)}
       ${card('Cores do perfil', 'Usadas nas legendas, edições e anúncios', `<div class="row">${[0, 1, 2].map((i) => `<input type="color" data-pal="${i}" value="${esc((p.palette || [])[i] || '#000000')}">`).join('')}</div>`)}
     </div>
-    ${card('Fila de temas', 'Um por linha. Estes saem primeiro; depois a Nara usa o banco de temas.', fld('', '__topics', 'textarea', { rows: 5 }))}
+    ${card('Fila de temas', 'Um por linha. Estes saem primeiro; depois o KatCod usa o banco de temas.', fld('', '__topics', 'textarea', { rows: 5 }))}
     ${card('Banco de temas', 'A Claude pesquisa uns 12 temas de uma vez e nunca repete o que já saiu', '<div id="topicBox" class="muted small">Carregando…</div>', '', `<button class="btn sm" id="bNewTopics">Trocar por novos</button>`)}
   </div>`;
   $('[data-f="__topics"]').value = (DRAFT.topics || []).join('\n');
@@ -703,28 +742,52 @@ async function paneImagens(p) {
   $('#pane').innerHTML = `<div class="grid cols-2">
     ${card('De onde vêm as imagens', '', `<div class="fields">
       ${fld('Fonte das imagens', 'imageSource', 'select', { opts: [['web', 'Fotos reais da internet'], ['ai', 'Só imagens por IA'], ['mix', 'Fotos reais + IA']] })}
-      ${fld('Vídeo', 'videoMode', 'select', { opts: [['misto', 'Animação + imagens IA'], ['animacao', 'Só animação']], help: 'A animação é sempre feita pela Nara. No misto, as imagens IA entram animadas em camadas.' })}
+      ${fld('Vídeo', 'videoMode', 'select', { opts: [['misto', 'Animação + imagens IA'], ['animacao', 'Só animação']], help: 'A animação é sempre feita pelo KatCod. No misto, as imagens IA entram animadas em camadas.' })}
       ${fld('Imagens IA por vídeo', 'aiImages', 'number', { min: 0, max: 14, help: '0 = automático. Cada imagem custa menos de 1 centavo de dólar.' })}
       <div class="note warn">${ic('alert')}<span>Nunca use IA para retratar pessoas reais de casos reais. Em true crime, use fotos reais.</span></div></div>`)}
     ${card('Estilo das imagens', 'Vale para todas as imagens IA deste perfil (em inglês funciona melhor)', fld('', 'imagePrompt', 'textarea', { rows: 7, ph: 'Ex.: cinematic 3D LEGO render, volumetric lighting, 4K' }))}
     ${card('Regras para escrever cada prompt de imagem', 'Ambientação, luz, câmera, qualidade e o que nunca fazer', fld('', 'imageRules', 'textarea', { code: true }), 'full')}
   </div>`;
 }
+const voiceOpt = (v, cur) => `<div class="opt ${v.name === cur ? 'on' : ''}" data-v="${esc(v.name)}" data-g="${esc(v.gender)}" data-s="${esc((v.label + ' ' + (v.desc || '')).toLowerCase())}"><b class="ellip">${esc(v.label)}</b><small>${esc(v.gender)}${v.desc ? ' · ' + esc(v.desc) : ''}${v.langs ? ' · ' + esc(v.langs) : ''}</small>${v.sample ? `<div class="mt-8"><button type="button" class="btn sm vplay" data-src="${esc(v.sample)}">${ic('play', 'sm')}Ouvir amostra</button></div>` : ''}</div>`;
 async function paneVoz(p) {
   if (!VOICES) VOICES = await api('/api/voices').catch(() => ({ narration: [], nara: [] }));
   const vl = VOICES.narration || [];
-  $('#pane').innerHTML = card('Voz da narração', 'Vozes do Fish Audio em português (só narradores; sem imitações de pessoas reais). Ouça a amostra e clique para escolher.', `
-    <div class="row mb-16"><input type="text" id="vSearch" placeholder="Buscar voz (terror, grave, mulher…)" style="flex:1;min-width:200px"><div class="seg" id="vGender"><button class="on" data-g="">Todas</button><button data-g="Feminina">Femininas</button><button data-g="Masculina">Masculinas</button></div></div>
-    <div class="voices" id="voices">${vl.map((v) => `<div class="opt ${v.name === p.voice ? 'on' : ''}" data-v="${esc(v.name)}" data-g="${esc(v.gender)}" data-s="${esc((v.label + ' ' + v.desc).toLowerCase())}"><b>${esc(v.label)}</b><small>${esc(v.gender)} · ${esc(v.desc || '')}</small>${v.sample ? `<div class="mt-8"><button type="button" class="btn sm vplay" data-src="${esc(v.sample)}">${ic('play', 'sm')}Amostra</button></div>` : ''}</div>`).join('') || '<div class="empty">Cole a chave do Fish Audio em Ajustes para ver as vozes.</div>'}</div>
-    <div class="fields f2 mt-16"><label class="field"><span>Ou cole o ID de outra voz do Fish</span><input type="text" id="vCustom" placeholder="32 letras do link da voz" value="${vl.some((v) => v.name === p.voice) ? '' : esc(p.voice)}"></label>
-      <div class="field"><span>Testar com o seu texto (custa centavos)</span><div class="row nowrap"><input type="text" id="vText" placeholder="Frase de teste"><button class="btn" id="bPrev">${ic('play', 'sm')}Ouvir</button></div></div></div>`);
-  let audio = null;
-  $$('#voices .opt').forEach((v) => (v.onclick = (e) => { if (e.target.closest('.vplay')) return; $$('#voices .opt').forEach((x) => x.classList.remove('on')); v.classList.add('on'); DRAFT.voice = v.dataset.v; $('#vCustom').value = ''; setDirty(true, saveProfile); }));
-  $$('.vplay').forEach((b) => (b.onclick = () => { if (audio) audio.pause(); audio = new Audio(b.dataset.src); audio.play().catch(() => toast('Não consegui tocar a amostra', true)); }));
+  $('#pane').innerHTML = `<div class="stack gap-16">
+    ${card('Voz da narração', `Escolhida agora: <b>${esc((vl.find((v) => v.name === p.voice) || {}).label || p.voice || 'padrão')}</b>. Ouça a amostra e clique no cartão para escolher.`, `
+    <div class="row mb-16"><input type="text" id="vSearch" placeholder="Filtrar as recomendadas (terror, grave, mulher…)" style="flex:1;min-width:200px"><div class="seg" id="vGender"><button class="on" data-g="">Todas</button><button data-g="Feminina">Femininas</button><button data-g="Masculina">Masculinas</button></div></div>
+    <div class="eyebrow">Recomendadas para narração (${vl.length})</div>
+    <div class="voices" id="voices">${vl.map((v) => voiceOpt(v, p.voice)).join('') || '<div class="empty">Cole a chave do Fish Audio em Ajustes para ver as vozes.</div>'}</div>`)}
+    ${card('Buscar no catálogo completo', 'Mais de mil vozes do Fish Audio. Pesquise pelo nome ou estilo (em português ou inglês). Imitações de pessoas reais e personagens ficam de fora.', `
+      <form class="row mb-16" id="fForm"><input type="text" id="fq" placeholder="Ex.: narrador, documentário, terror, calm, deep…" style="flex:1;min-width:200px"><select id="flang" style="width:auto;min-width:160px"><option value="pt">Português</option><option value="">Todas as línguas</option><option value="en">Inglês</option><option value="es">Espanhol</option></select><button class="btn pri">${ic('target', 'sm')}Buscar</button></form>
+      <div class="voices" id="fres"><div class="empty">${ic('wave')}<div>Digite um termo e clique em Buscar.</div></div></div><div class="row mt-12" id="fmore"></div>`)}
+    ${card('Outras opções', '', `<div class="fields f2"><label class="field"><span>Ou cole o ID de uma voz do Fish</span><input type="text" id="vCustom" placeholder="32 letras do link da voz" value="${vl.some((v) => v.name === p.voice) ? '' : esc(p.voice)}"></label>
+      <div class="field"><span>Testar a voz escolhida com o seu texto (custa centavos)</span><div class="row nowrap"><input type="text" id="vText" placeholder="Frase de teste"><button class="btn" id="bPrev">${ic('play', 'sm')}Ouvir</button></div></div></div>`)}
+  </div>`;
+  let audio = null, page = 1;
+  $('#pane').addEventListener('click', (e) => {
+    const pl = e.target.closest('.vplay');
+    if (pl) { if (audio) audio.pause(); audio = new Audio(pl.dataset.src); audio.play().catch(() => toast('Não consegui tocar a amostra', true)); return; }
+    const o = e.target.closest('.opt[data-v]');
+    if (o) { $$('#pane .opt').forEach((x) => x.classList.remove('on')); o.classList.add('on'); DRAFT.voice = o.dataset.v; $('#vCustom').value = ''; setDirty(true, saveProfile); }
+  });
   const filt = () => { const q = $('#vSearch').value.trim().toLowerCase(), g = ($('#vGender .on') || {}).dataset.g || ''; $$('#voices .opt').forEach((v) => (v.style.display = (!q || v.dataset.s.includes(q)) && (!g || v.dataset.g === g) ? '' : 'none')); };
   $('#vSearch').oninput = filt;
   $$('#vGender button').forEach((b) => (b.onclick = () => { $$('#vGender button').forEach((x) => x.classList.remove('on')); b.classList.add('on'); filt(); }));
-  $('#vCustom').oninput = () => { const m = $('#vCustom').value.match(/[0-9a-f]{32}/i); if (!m) return; $$('#voices .opt').forEach((x) => x.classList.remove('on')); DRAFT.voice = m[0].toLowerCase(); setDirty(true, saveProfile); };
+  const search = async (more) => {
+    page = more ? page + 1 : 1;
+    const box = $('#fres');
+    if (!more) box.innerHTML = '<div class="empty">Buscando…</div>';
+    try {
+      const r = await api(`/api/voices/search?q=${encodeURIComponent($('#fq').value.trim())}&lang=${encodeURIComponent($('#flang').value)}&page=${page}`);
+      const html = r.voices.map((v) => voiceOpt(v, DRAFT.voice)).join('');
+      if (more) box.insertAdjacentHTML('beforeend', html); else box.innerHTML = html || '<div class="empty">Nada encontrado. Tente outro termo ou “Todas as línguas”.</div>';
+      $('#fmore').innerHTML = r.total > page * 40 ? `<span class="small muted">${nf(r.total)} vozes encontradas</span><button type="button" class="btn sm" id="fMoreBtn">Carregar mais</button>` : (r.total ? `<span class="small muted">${nf(r.total)} vozes encontradas</span>` : '');
+      if ($('#fMoreBtn')) $('#fMoreBtn').onclick = () => search(true);
+    } catch (e) { box.innerHTML = `<div class="note bad">${ic('alert')}<span>${esc(e.message)}</span></div>`; }
+  };
+  $('#fForm').onsubmit = (e) => { e.preventDefault(); search(false); };
+  $('#vCustom').oninput = () => { const m = $('#vCustom').value.match(/[0-9a-f]{32}/i); if (!m) return; $$('#pane .opt').forEach((x) => x.classList.remove('on')); DRAFT.voice = m[0].toLowerCase(); setDirty(true, saveProfile); };
   $('#bPrev').onclick = (e) => busy(e.currentTarget, async () => { const r = await api('/api/voice/preview', { body: { voice: DRAFT.voice, text: $('#vText').value }, raw: true }); await new Audio(URL.createObjectURL(await r.blob())).play(); });
 }
 async function paneCarrossel(p) {
@@ -766,11 +829,11 @@ async function paneEdicao(p) {
   try { r = await api('/api/edits/' + p.id); } catch (e) { toast(e.message, true); }
   $('#pane').innerHTML = `<div class="grid cols-2">
     ${card('Como funciona', '', `<div class="stack small">
-      <div class="note">${ic('info')}<span>Grave você falando e coloque o arquivo na <b>pasta de gravações</b> (ou envie por aqui). A Nara corta os silêncios, cria as animações por cima seguindo o <b>vídeo de referência</b> e as cores do perfil, põe legenda e capa e entrega em <b>1080p</b>.</span></div>
-      <div class="note">${ic('wallet')}<span>A Claude não vê o vídeo em 4K: ela lê o texto da fala e 4 fotos pequenas. Por isso a resolução não aumenta o gasto. Um vídeo de 1 a 2 min gasta menos que um vídeo animado da Nara.</span></div></div>`)}
+      <div class="note">${ic('info')}<span>Grave você falando e coloque o arquivo na <b>pasta de gravações</b> (ou envie por aqui). O KatCod corta os silêncios, cria as animações por cima seguindo o <b>vídeo de referência</b> e as cores do perfil, põe legenda e capa e entrega em <b>1080p</b>.</span></div>
+      <div class="note">${ic('wallet')}<span>A Claude não vê o vídeo em 4K: ela lê o texto da fala e 4 fotos pequenas. Por isso a resolução não aumenta o gasto. Um vídeo de 1 a 2 min gasta menos que um vídeo animado do KatCod.</span></div></div>`)}
     ${card('Opções da edição', '', `<div class="fields">
-      ${fld('Editar sozinha o que cair na pasta', 'edit.watch', 'switch', { help: 'A Nara confere a pasta a cada 2 minutos.' })}
-      ${fld('Postar sozinha quando ficar pronto', 'edit.autoPost', 'switch', { help: 'Desligado = espera sua aprovação em Conteúdos.' })}
+      ${fld('Editar sozinho o que cair na pasta', 'edit.watch', 'switch', { help: 'O KatCod confere a pasta a cada 2 minutos.' })}
+      ${fld('Postar sozinho quando ficar pronto', 'edit.autoPost', 'switch', { help: 'Desligado = espera sua aprovação na Esteira.' })}
       ${fld('Cortar silêncios e pausas', 'edit.cutSilences', 'switch')}
       ${fld('Imagens por IA em janelas', 'edit.aiImages', 'switch', { help: 'Só se o perfil usa imagens IA (aba Imagens).' })}
       ${fld('Música de fundo baixinha', 'edit.music', 'switch')}
@@ -780,12 +843,14 @@ async function paneEdicao(p) {
       <label class="drop" id="recDrop"><div>${ic('upload')}<div class="mt-8"><b>Enviar vídeo gravado</b></div><div class="xs">MP4 ou MOV, qualquer resolução (4K ok)</div></div><input type="file" accept="video/*" hidden></label>
       <div id="recProg" class="mt-8"></div>
       <div class="list mt-12">${r.files.map((f) => `<div class="li"><span class="net">${ic('film', 'sm')}</span><div class="grow"><div class="t ellip">${esc(f.name)}</div><div class="s">${(f.size / 1048576).toFixed(0)} MB · ${fmtDT(f.at)}</div></div>${f.job ? '<span class="badge brand">na produção</span>' : '<span class="badge">aguardando</span>'}</div>`).join('') || '<div class="empty">Nenhuma gravação ainda.</div>'}</div>`)}
-    ${card('Vídeo de referência da edição', 'A Nara estuda o estilo (não copia logo nem cores)', `<div class="path"><code title="${esc(r.refDir)}">${esc(r.refDir)}</code><button class="btn sm" id="bOpenRef">${ic('folder', 'sm')}Abrir pasta</button></div>
+    ${card('Edições deste perfil', 'Vídeos gravados que o KatCod editou ou está editando', `<div id="editJobs">${S.jobs.filter((j) => j.type === 'edit' && j.profileId === p.id).map((j) => jobRow(j)).join('') || `<div class="empty">${ic('scissors')}<div>Nenhuma edição ainda.</div></div>`}</div>`, 'full')}
+    ${card('Vídeo de referência da edição', 'O KatCod estuda o estilo (não copia logo nem cores)', `<div class="path"><code title="${esc(r.refDir)}">${esc(r.refDir)}</code><button class="btn sm" id="bOpenRef">${ic('folder', 'sm')}Abrir pasta</button></div>
       <div class="list">${r.refs.map((f) => `<div class="li"><span class="net on" style="background:var(--brand-50);color:var(--brand)">${ic('film', 'sm')}</span><div class="grow"><div class="t ellip">${esc(f)}</div></div></div>`).join('') || '<div class="empty">Coloque 1 ou 2 vídeos de referência nesta pasta.</div>'}</div>`)}
   </div>`;
   $('#bOpenRec').onclick = (e) => busy(e.currentTarget, () => api(`/api/edits/${p.id}/open`, { body: {} }));
   $('#bOpenRef').onclick = (e) => busy(e.currentTarget, () => api(`/api/edits/${p.id}/openref`, { body: {} }));
   bindRecDrop(p.id, () => render());
+  bindJobs($('#editJobs'));
 }
 function bindRecDrop(profileId, done) {
   const d = $('#recDrop'); if (!d) return;
@@ -816,9 +881,9 @@ async function paneAgenda(p) {
       <div class="field"><span>Dias da semana</span><div class="days" id="days">${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((d, i) => `<button type="button" data-d="${i}" class="${(p.days || []).includes(i) ? 'on' : ''}" title="${['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][i]}">${d}</button>`).join('')}</div></div>
       <div class="fields f2">${fld('Começa às', 'windowStart', 'time')}${fld('Termina às', 'windowEnd', 'time')}</div>
       <div class="fields f2">${fld('Horários fixos dos vídeos', 'customTimes', 'text', { ph: '09:00, 19:00', help: 'Hora de postar. Vazio = espalha no intervalo.' })}${fld('Horários fixos dos carrosséis', 'carouselTimes', 'text', { ph: '12:00, 18:30', help: 'Hora de postar.' })}</div>
-      <div class="note">${ic('info')}<span>A Nara começa a produzir antes da hora e nunca posta 2 conteúdos do mesmo perfil com menos de 20 minutos de intervalo.</span></div></div>`)}
+      <div class="note">${ic('info')}<span>O KatCod começa a produzir antes da hora e nunca posta 2 conteúdos do mesmo perfil com menos de 20 minutos de intervalo.</span></div></div>`)}
     <div class="stack gap-16">
-      ${card('Publicação', '', `<div class="fields">${fld('Postar sozinha', 'autoPost', 'switch', { help: 'Desligado = espera sua aprovação.' })}${fld('Seguir o engajamento', 'learnFromResults', 'switch', { help: 'Assuntos que dão mais views viram prioridade (sempre dentro do nicho).' })}</div>`)}
+      ${card('Publicação', '', `<div class="fields">${fld('Postar sozinho', 'autoPost', 'switch', { help: 'Desligado = espera sua aprovação.' })}${fld('Seguir o engajamento', 'learnFromResults', 'switch', { help: 'Assuntos que dão mais views viram prioridade (sempre dentro do nicho).' })}</div>`)}
       ${card('Prévia de hoje', '', '<div class="list" id="schedPrev"><div class="empty">Clique em atualizar.</div></div>', '', `<button class="btn sm" id="bPrevSched">${ic('refresh', 'sm')}Atualizar</button>`)}
     </div></div>`;
   $$('#days button').forEach((b) => (b.onclick = () => { b.classList.toggle('on'); DRAFT.days = $$('#days button.on').map((x) => Number(x.dataset.d)); setDirty(true, saveProfile); }));
@@ -860,27 +925,28 @@ async function paneRedes(p) {
   $('#bTkCon').onclick = (e) => busy(e.currentTarget, async () => { if (dirty) await saveProfile(); const r = await api('/api/tiktok/auth/' + p.id); window.open(r.url, '_blank'); toast('Autorize na aba do TikTok que abriu'); });
   if ($('#bTkOff')) $('#bTkOff').onclick = async () => { if (!(await ask('Desconectar o TikTok deste perfil?', 'Desconectar', 'Cancelar', true))) return; await api(`/api/tiktok/${p.id}/disconnect`, { body: {} }); await refresh(); render(); };
   $('#bTkPaste').onclick = () => {
-    modal(`<div class="card-h"><div class="grow"><h3 class="h2">Colar endereço de retorno do TikTok</h3><p>Se a Nara não abriu sozinha depois de autorizar, copie o endereço da página e cole aqui</p></div><button class="btn icon sm ghost" data-close>${ic('x', 'sm')}</button></div>
+    modal(`<div class="card-h"><div class="grow"><h3 class="h2">Colar endereço de retorno do TikTok</h3><p>Se o KatCod não abriu sozinho depois de autorizar, copie o endereço da página e cole aqui</p></div><button class="btn icon sm ghost" data-close>${ic('x', 'sm')}</button></div>
       <div class="card-b"><input type="text" id="tkUrl" placeholder="https://…?code=…&state=…"></div><div class="card-f"><button class="btn" data-close>Cancelar</button><button class="btn pri" id="tkGo">Conectar</button></div>`);
     $('#tkGo').onclick = (ev) => busy(ev.currentTarget, async () => { const r = await api('/api/tiktok/code', { body: { code: $('#tkUrl').value.trim(), profileId: p.id } }); closeModal(); toast('TikTok conectado' + (r.username ? ': @' + r.username : '')); await refresh(); render(); });
   };
   if (tkOn) {
     // o TikTok exige mostrar a conta e deixar o dono escolher a privacidade (sem padrão)
     api(`/api/tiktok/${p.id}/creator`).then((c) => {
+      if (!$('#tkCreator')) return;
       const opts = c.privacy_level_options || [];
       $('#tkCreator').innerHTML = `<div class="note">${ic('user')}<span>Conta: <b>${esc(c.creator_nickname || c.creator_username || '')}</b>${c.max_video_post_duration_sec ? ` · vídeos até ${Math.round(c.max_video_post_duration_sec / 60)} min` : ''}${opts.length === 1 && opts[0] === 'SELF_ONLY' ? '<br>App ainda não aprovado pelo TikTok: os posts saem como “Só eu”.' : ''}</span></div>
         <label class="field mt-12"><span>Quem pode ver os vídeos</span><select data-f="tiktok.privacy"><option value="" ${!tk.privacy ? 'selected' : ''} disabled>Escolha…</option>${opts.map((o) => `<option value="${esc(o)}" ${tk.privacy === o ? 'selected' : ''}>${esc((c.labels || {})[o] || o)}</option>`).join('')}</select></label>`;
       if (c.comment_disabled) $('[data-f="tiktok.allowComment"]').disabled = true;
       if (c.duet_disabled) $('[data-f="tiktok.allowDuet"]').disabled = true;
       if (c.stitch_disabled) $('[data-f="tiktok.allowStitch"]').disabled = true;
-    }).catch((e) => { $('#tkCreator').innerHTML = `<div class="note bad">${ic('alert')}<span>${esc(e.message)}</span></div>`; });
+    }).catch((e) => { if ($('#tkCreator')) $('#tkCreator').innerHTML = `<div class="note bad">${ic('alert')}<span>${esc(e.message)}</span></div>`; });
   }
 }
 async function paneAnuncios(p) {
   const a = p.ads || {};
   $('#pane').innerHTML = `<div class="grid cols-2">
     ${card('Conta de anúncios', 'Onde a Meta cobra os anúncios deste perfil', `<div class="fields">
-      ${fld('Ativar anúncios neste perfil', 'ads.enabled', 'switch', { help: 'A Nara sugere os posts que vale impulsionar. Nada é gasto sem você aprovar.' })}
+      ${fld('Ativar anúncios neste perfil', 'ads.enabled', 'switch', { help: 'O KatCod sugere os posts que vale impulsionar. Nada é gasto sem você aprovar.' })}
       <div id="adDisc" class="small muted">Buscando contas…</div>
       ${fld('Conta de anúncios (número)', 'ads.adAccountId', 'text', { ph: 'ex.: 1234567890' })}
       ${fld('Página do Facebook ligada ao Instagram (ID)', 'ads.pageId', 'text', { ph: 'ex.: 1029384756' })}
@@ -888,43 +954,17 @@ async function paneAnuncios(p) {
       ${fld('Token só para anúncios (opcional)', 'ads.accessToken', 'secret', { ph: 'vazio = usa o token do Instagram', help: 'Precisa das permissões ads_management, ads_read, pages_show_list e business_management.' })}</div>`)}
     ${card('Como funciona', '', `<div class="stack small">
       <div class="note">${ic('target')}<span>Você escolhe só o <b>valor</b> e os <b>dias</b>. A IA monta o público (idade, região e interesses) a partir do nicho e do post.</span></div>
-      <div class="note">${ic('wallet')}<span>O teto de gasto por mês fica em Ajustes → Anúncios. A Nara nunca passa dele.</span></div>
+      <div class="note">${ic('wallet')}<span>O teto de gasto por mês fica em Ajustes → Anúncios. O KatCod nunca passa dele.</span></div>
       <div class="note">${ic('megaphone')}<span>Para impulsionar, vá em <a href="#/anuncios">Anúncios</a> ou clique no megafone de um post publicado.</span></div></div>`)}
   </div>`;
   api('/api/ads/discover/' + p.id).then((d) => {
+    if (!$('#adDisc')) return;
     const acc = d.adAccounts || [], pages = d.pages || [];
     $('#adDisc').innerHTML = (acc.length ? `Contas: ${acc.map((x) => `<button class="linkbtn" data-acc="${esc(x.id)}">${esc(x.name)} (${esc(x.id)})</button>`).join(', ')}` : `<span style="color:var(--bad)">Nenhuma conta de anúncios encontrada com este token.</span>`) +
       (pages.length ? `<br>Páginas: ${pages.map((x) => `<button class="linkbtn" data-page="${esc(x.id)}">${esc(x.name)}${x.instagram ? ' · @' + esc(x.instagram) : ''}</button>`).join(', ')}` : '<br><span style="color:var(--bad)">Nenhuma página encontrada (falta a permissão pages_show_list).</span>');
     $$('[data-acc]').forEach((b) => (b.onclick = () => { $('[data-f="ads.adAccountId"]').value = b.dataset.acc; $('[data-f="ads.adAccountId"]').dispatchEvent(new Event('input', { bubbles: true })); }));
     $$('[data-page]').forEach((b) => (b.onclick = () => { $('[data-f="ads.pageId"]').value = b.dataset.page; $('[data-f="ads.pageId"]').dispatchEvent(new Event('input', { bubbles: true })); }));
-  }).catch((e) => { $('#adDisc').textContent = e.message; });
-}
-
-/* =====================================================================
-   EDIÇÃO DE VÍDEOS (todas as gravações)
-   ===================================================================== */
-async function viewGravacoes() {
-  setHeader('Edição de vídeos', 'Você grava, a Nara edita com animações e posta');
-  const sel = sessionStorage.getItem('recP') || (S.profiles[0] || {}).id || '';
-  const edits = S.jobs.filter((j) => j.type === 'edit');
-  $('#view').innerHTML = `<div class="grid dash-main">
-    <div class="stack gap-16">
-      <div class="card"><div class="card-h"><div class="grow"><h3 class="h2">Enviar gravação</h3><p>Escolha o perfil e envie o vídeo (qualquer resolução)</p></div></div><div class="card-b stack">
-        <label class="field"><span>Perfil</span><select id="recP">${S.profiles.map((p) => `<option value="${esc(p.id)}" ${p.id === sel ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
-        <label class="drop" id="recDrop"><div>${ic('upload')}<div class="mt-8"><b>Arraste o vídeo ou clique</b></div><div class="xs">MP4 ou MOV, até 4K</div></div><input type="file" accept="video/*" hidden></label>
-        <div id="recProg"></div>
-        <div class="note">${ic('folder')}<span>Também dá para copiar o vídeo direto na pasta de gravações do perfil (Perfil → Edição). A Nara confere a cada 2 minutos.</span></div></div></div>
-      <div class="card"><div class="card-h"><div class="grow"><h3 class="h2">Edições</h3><p>Vídeos gravados que a Nara editou ou está editando</p></div></div><div class="card-b tight" id="editJobs">${edits.map((j) => jobRow(j)).join('') || `<div class="empty">${ic('scissors')}<div>Nenhuma edição ainda.</div></div>`}</div></div>
-    </div>
-    <div class="stack gap-16">
-      ${card('O que a Nara faz', '', `<div class="list small">${[['scissors', 'Corta silêncios e pausas'], ['spark', 'Cria animações por cima (títulos, palavras-chave, números, setas)'], ['film', 'Segue o estilo do vídeo de referência, com as cores do perfil'], ['type', 'Legenda palavra por palavra'], ['image', 'Capa com você e chamada forte'], ['upload', 'Entrega em 1080p e posta nas redes']].map(([i, t]) => `<div class="li">${ic(i, 'sm')}<div class="grow">${t}</div></div>`).join('')}</div>`)}
-      ${card('Gasto', '', '<div class="small muted">A Claude lê só o texto da fala e 4 fotos pequenas do vídeo. 4K ou 1080p custam o mesmo. Um vídeo de 1 a 2 minutos gasta menos do que um vídeo animado feito do zero.</div>')}
-    </div></div>`;
-  $('#recP').onchange = (e) => sessionStorage.setItem('recP', e.target.value);
-  bindRecDrop(sel, () => viewGravacoes());
-  $('#recDrop input').onchange = (e) => e.target.files[0] && uploadRecording($('#recP').value, e.target.files[0], () => viewGravacoes());
-  $('#recDrop').ondrop = (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) uploadRecording($('#recP').value, f, () => viewGravacoes()); };
-  bindJobs($('#editJobs'));
+  }).catch((e) => { if ($('#adDisc')) $('#adDisc').textContent = e.message; });
 }
 
 /* =====================================================================
@@ -956,7 +996,7 @@ async function viewAnuncios() {
           <td class="r"><span class="row nowrap end">${a.status === 'ativo' ? `<button class="btn sm" data-ad="${esc(a.id)}" data-a="pausar">Pausar</button>` : ''}${a.status === 'pausado' ? `<button class="btn sm" data-ad="${esc(a.id)}" data-a="retomar">Retomar</button>` : ''}${['ativo', 'pausado'].includes(a.status) ? `<button class="btn sm danger" data-ad="${esc(a.id)}" data-a="cancelar">Encerrar</button>` : ''}</span></td></tr>`).join('') || `<tr><td colspan="7"><div class="empty">${ic('megaphone')}<div>Nenhum anúncio ainda.</div></div></td></tr>`}
         </tbody></table></div></div>
       <div class="stack gap-16">
-        <div class="card"><div class="card-h"><div class="grow"><h3 class="h2">Sugestões da Nara</h3><p>Posts da semana acima da média</p></div></div><div class="card-b tight"><div class="list">
+        <div class="card"><div class="card-h"><div class="grow"><h3 class="h2">Sugestões do KatCod</h3><p>Posts da semana acima da média</p></div></div><div class="card-b tight"><div class="list">
           ${A.suggestions.map((s) => `<div class="li"><div class="grow"><div class="t ellip">${esc(s.title)}</div><div class="s">${esc(s.profileName)} · ${compact(s.score)} pontos (média ${compact(s.avg)})</div></div><button class="btn sm pri" data-boost="${esc(s.jobId)}">Impulsionar</button></div>`).join('') || `<div class="empty">Sem sugestões agora. Ative anúncios no perfil (Perfil → Anúncios).</div>`}</div></div></div>
         <div class="card"><div class="card-h"><div class="grow"><h3 class="h2">Impulsionar um post</h3><p>Últimos publicados no Instagram</p></div></div><div class="card-b tight"><div class="list">
           ${posted.map((j) => `<div class="li"><div class="grow"><div class="t ellip">${esc(j.title || '')}</div><div class="s">${esc(j.profileName)} · ${TYPE[j.type]} · ${fmtDT(j.postedAt || j.createdAt)}</div></div><button class="btn sm" data-boost="${esc(j.id)}">${ic('megaphone', 'sm')}</button></div>`).join('') || '<div class="empty">Nenhum post publicado ainda.</div>'}</div></div></div>
@@ -1016,17 +1056,17 @@ async function viewAssistente() {
   if (!VOICES) VOICES = await api('/api/voices').catch(() => ({ narration: [], nara: [] }));
   SDRAFT = {};
   const n = S.settings.nara, x = S.system.xiaozhi || {};
-  setHeader('Assistente', 'Converse com a Nara por aqui ou pelo Atom. Ela muda qualquer configuração.', `<button class="btn" id="bBrief">${ic('mic', 'sm')}Resumo falado</button>`);
+  setHeader('Assistente', 'Converse com o KatCod por aqui ou pelo Atom. Ele muda qualquer configuração.', `<button class="btn" id="bBrief">${ic('mic', 'sm')}Resumo falado</button>`);
   $('#view').innerHTML = `<div class="grid dash-main">
     <div class="card" style="display:flex;flex-direction:column"><div class="chat" id="chat"></div>
       <div class="sugs">${['Como estão os perfis hoje?', 'Qual post foi melhor essa semana?', 'Posta um carrossel extra às 20:00', 'Pausa tudo até amanhã'].map((t) => `<button class="sug" data-sug="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-      <form class="composer" id="chatForm"><input id="chatIn" type="text" placeholder="Escreva para a Nara…" autocomplete="off"><button class="btn pri icon" aria-label="Enviar">${ic('send', 'sm')}</button></form></div>
+      <form class="composer" id="chatForm"><input id="chatIn" type="text" placeholder="Escreva para o KatCod…" autocomplete="off"><button class="btn pri icon" aria-label="Enviar">${ic('send', 'sm')}</button></form></div>
     <div class="stack gap-16">
-      ${card('Voz e jeito da Nara', 'Voz grátis da Microsoft', `<div class="fields">
+      ${card('Voz e jeito do assistente', 'Voz grátis da Microsoft', `<div class="fields">
         <label class="field"><span>Voz</span><select data-s="nara.voice">${(VOICES.nara || []).map((v) => `<option value="${esc(v.name)}" ${v.name === n.voice ? 'selected' : ''}>${esc(v.label)} · ${esc(v.gender)}</option>`).join('')}</select></label>
         <label class="switch"><span><b>Falar pelas caixas de som do PC</b></span><input type="checkbox" data-s="nara.speakOnPhone" ${n.speakOnPhone ? 'checked' : ''}></label>
         <label class="field"><span>Resumo automático todo dia às</span><input type="time" data-s="nara.briefingTime" value="${esc(n.briefingTime || '')}"></label>
-        <label class="field"><span>Como ela te chama</span><input type="text" data-s="nara.ownerName" value="${esc(n.ownerName || '')}"></label>
+        <label class="field"><span>Como ele te chama</span><input type="text" data-s="nara.ownerName" value="${esc(n.ownerName || '')}"></label>
         <label class="field"><span>Personalidade</span><textarea data-s="nara.persona" rows="3" placeholder="Vazio = despojada e bem-humorada">${esc(n.persona || '')}</textarea></label>
         <button class="btn" id="bVoice">${ic('play', 'sm')}Ouvir a voz</button></div>`)}
       ${card('Atom (xiaozhi)', x.status === 'conectado' ? '<span class="badge ok"><i class="dot"></i>conectado</span>' : esc(x.status || 'desligado'), `<div class="fields">
@@ -1046,7 +1086,7 @@ async function viewAssistente() {
     await refresh(); renderChat();
   };
   $('#bBrief').onclick = (e) => busy(e.currentTarget, async () => { await api('/api/nara/briefing', { body: {} }); await refresh(); renderChat(); });
-  $('#bVoice').onclick = (e) => busy(e.currentTarget, async () => { if (dirty) await saveSettings(); await api('/api/nara/test-voice', { body: {} }); toast('Ela falou pelas caixas de som'); });
+  $('#bVoice').onclick = (e) => busy(e.currentTarget, async () => { if (dirty) await saveSettings(); await api('/api/nara/test-voice', { body: {} }); toast('Ele falou pelas caixas de som'); });
   bindSettings();
 }
 
@@ -1065,19 +1105,19 @@ async function viewAjustes(tab = 'integracoes') {
   if (!ATABS.some((t) => t[0] === tab)) tab = 'integracoes';
   SDRAFT = {};
   const s = S.settings;
-  setHeader('Ajustes', 'Configure uma vez. A Nara roda neste computador 24 h, mesmo com o painel fechado.', `<button class="btn pri" id="bTest">${ic('check', 'sm')}Testar chaves</button>`);
+  setHeader('Ajustes', 'Configure uma vez. O KatCod roda neste computador 24 h, mesmo com o painel fechado.', `<button class="btn pri" id="bTest">${ic('check', 'sm')}Testar chaves</button>`);
   const tabs = `<nav class="tabs">${ATABS.map(([k, t, i]) => `<a href="#/ajustes/${k}" class="${tab === k ? 'on' : ''}">${ic(i, 'sm')}${t}</a>`).join('')}</nav><div id="testOut"></div>`;
   let body = '';
   if (tab === 'integracoes') body = `<div class="grid cols-2">
     ${card('Claude (motor)', s.anthropicKey ? 'Usando chave de API' : 'Usando a assinatura Claude deste computador', `<div class="fields">${key('Chave de API da Claude (opcional)', 'anthropicKey', 'vazio = assinatura deste PC', 'Para clientes, use a chave de API (console.anthropic.com).')}
       <label class="field"><span>Capricho</span><select data-s="claudeEffort">${[['low', 'Rápido'], ['medium', 'Equilibrado'], ['high', 'Caprichado']].map(([k, t]) => `<option value="${k}" ${s.claudeEffort === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       <label class="switch"><span><b>Pesquisar atualidades na internet</b><small>Antes de escolher cada tema.</small></span><input type="checkbox" data-s="webTrends" ${s.webTrends !== false ? 'checked' : ''}></label></div>`)}
-    ${card('Voz, imagens e escuta', '', `<div class="fields">${key('Fish Audio (narração)', 'fishKey', 'sk-…', 'fish.audio → API Keys')}${key('fal.ai (imagens por IA)', 'falKey', 'fal_sk_…', 'fal.ai → Keys')}${key('Groq (legendas, edição e voz do Atom)', 'groqKey', 'gsk_…', 'console.groq.com → API Keys (grátis)')}${key('DeepSeek (conversa da Nara, opcional)', 'deepseekKey', 'sk-…')}</div>`)}
+    ${card('Voz, imagens e escuta', '', `<div class="fields">${key('Fish Audio (narração)', 'fishKey', 'sk-…', 'fish.audio → API Keys')}${key('fal.ai (imagens por IA)', 'falKey', 'fal_sk_…', 'fal.ai → Keys')}${key('Groq (legendas, edição e voz do Atom)', 'groqKey', 'gsk_…', 'console.groq.com → API Keys (grátis)')}${key('DeepSeek (conversa do KatCod, opcional)', 'deepseekKey', 'sk-…')}</div>`)}
     ${card('TikTok', 'App do TikTok for Developers (Content Posting API)', `<div class="fields">${plain('Client Key', 'tiktokClientKey', 'aw…')}${key('Client Secret', 'tiktokClientSecret', '…')}${plain('Redirect URI', 'tiktokRedirectUri', 'https://…/tiktok-retorno.html', 'O mesmo endereço cadastrado no app do TikTok.')}</div>`)}
     ${card('YouTube', 'App do Google Cloud (YouTube Data API v3)', `<div class="fields">${plain('Client ID', 'youtubeClientId', '…apps.googleusercontent.com')}${key('Client Secret', 'youtubeClientSecret', 'GOCSPX-…')}</div>`)}
   </div>`;
   if (tab === 'anuncios') body = `<div class="grid cols-2">
-    ${card('Teto de gasto', 'Somando todos os perfis, por mês', `<div class="fields"><label class="field"><span>Máximo por mês (R$)</span><input type="number" min="0" step="10" data-s="ads.monthlyCap" value="${esc((s.ads || {}).monthlyCap || 0)}"><small>0 = anúncios desligados. A Nara recusa qualquer anúncio que passe deste valor.</small></label></div>`)}
+    ${card('Teto de gasto', 'Somando todos os perfis, por mês', `<div class="fields"><label class="field"><span>Máximo por mês (R$)</span><input type="number" min="0" step="10" data-s="ads.monthlyCap" value="${esc((s.ads || {}).monthlyCap || 0)}"><small>0 = anúncios desligados. O KatCod recusa qualquer anúncio que passe deste valor.</small></label></div>`)}
     ${card('Como liberar', '', `<div class="stack small"><div class="note">${ic('info')}<span>1) Crie uma conta de anúncios no Gerenciador de Negócios da Meta e cadastre o cartão.<br>2) Gere o token com as permissões ads_management, ads_read, pages_show_list, pages_read_engagement e business_management.<br>3) Em cada perfil, aba Anúncios, escolha a conta e a página.</span></div></div>`)}
   </div>`;
   if (tab === 'geral') body = `<div class="grid cols-2">
@@ -1088,7 +1128,7 @@ async function viewAjustes(tab = 'integracoes') {
     <div class="row between"><small class="help">Também aceita só os nomes: “Inter, Oswald”.</small><button class="btn pri" id="fontAdd">Baixar fontes</button></div>
     <div class="chips">${FONTLIB.map((f) => `<span class="chip" style="font-family:'nf-${esc(f.file)}'">${esc(f.label)}<button type="button" data-delfont="${esc(f.file)}" title="Remover">${ic('x', 'sm')}</button></span>`).join('')}</div></div>`); }
   if (tab === 'sistema') body = `<div class="grid cols-2">
-    ${card('Acesso', '', `<div class="stack small"><div>Neste PC: <code class="mono">http://localhost:${S.system.port}</code></div>${(S.system.addresses || []).map((a) => `<div>Na rede: <code class="mono">http://${esc(a)}:${S.system.port}</code></div>`).join('')}<div class="muted">Ligada há ${Math.floor(S.system.uptime / 3600)} h · Node ${esc(S.system.node)} · ${nf(S.system.freeMem)} MB livres</div></div>`)}
+    ${card('Acesso', '', `<div class="stack small"><div>Neste PC: <code class="mono">http://localhost:${S.system.port}</code></div>${(S.system.addresses || []).map((a) => `<div>Na rede: <code class="mono">http://${esc(a)}:${S.system.port}</code></div>`).join('')}<div class="muted">Ligado há ${Math.floor(S.system.uptime / 3600)} h · Node ${esc(S.system.node)} · ${nf(S.system.freeMem)} MB livres</div></div>`)}
     ${card('Registro', 'Últimos eventos', `<div class="logs" id="logs">${(S.logs || []).map(esc).join('\n')}</div>`, 'full')}
   </div>`;
   $('#view').innerHTML = tabs + body;
@@ -1137,7 +1177,7 @@ async function start() {
     try {
       await refresh();
       const busyUi = document.querySelector('.job.open, video, #chatIn:focus, #modal, input:focus, textarea:focus');
-      if (['painel', 'conteudos', 'gravacoes'].includes(v) && !busyUi && !dirty) render();
+      if (['painel', 'esteira', 'conteudos'].includes(v) && !busyUi && !dirty) render();
       else if (v === 'assistente') renderChat();
     } catch (_) {}
   }, 15000);

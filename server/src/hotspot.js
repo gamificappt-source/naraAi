@@ -1,5 +1,5 @@
-// Mantém ligada a rede Wi-Fi própria da Nara (Hotspot móvel do Windows) para o Atom S3R.
-// O Windows desliga o hotspot quando fica um tempo sem aparelhos; a Nara religa a cada 2 minutos.
+// Mantém ligada a rede Wi-Fi própria do KatCod (Hotspot móvel do Windows) para o Atom S3R.
+// O Windows desliga o hotspot quando fica um tempo sem aparelhos; o KatCod religa a cada 2 minutos.
 const path = require('path');
 const config = require('./config');
 const { run, ROOT, logger } = require('./util');
@@ -28,10 +28,10 @@ async function keep() {
   try {
     const before = last.state;
     const r = await call('start');
-    if (!r.ok) logger.warn('Rede da Nara (hotspot):', r.error);
-    else if (before !== 'On') logger.info(`Rede Wi-Fi da Nara ligada: ${r.ssid} (endereço do PC nela: 192.168.137.1)`);
+    if (!r.ok) logger.warn('Rede do KatCod (hotspot):', r.error);
+    else if (before !== 'On') logger.info(`Rede Wi-Fi do KatCod ligada: ${r.ssid} (endereço do PC nela: 192.168.137.1)`);
   } catch (e) {
-    logger.warn('Rede da Nara (hotspot):', e.message.slice(0, 200));
+    logger.warn('Rede do KatCod (hotspot):', e.message.slice(0, 200));
   } finally {
     busy = false;
   }

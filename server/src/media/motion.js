@@ -1,7 +1,7 @@
-// Motor de VÍDEO animado da Nara (padrão "motion design"):
+// Motor de VÍDEO animado do KatCod (padrão "motion design"):
 //  1) tempos exatos de cada palavra da narração (Groq Whisper)
 //  2) a Claude cria as cenas animadas em HTML/CSS (polaroids, fichas, mapas, carimbos…), cada uma no tempo da fala
-//  3) a Nara põe por cima a legenda sincronizada palavra por palavra (e a chamada final com a logo)
+//  3) o KatCod põe por cima a legenda sincronizada palavra por palavra (e a chamada final com a logo)
 //  4) o Edge renderiza quadro a quadro (o tempo é controlado: as animações CSS são "pausadas" e posicionadas em cada quadro)
 //  5) o ffmpeg junta com a narração e a música
 const fs = require('fs');
@@ -112,9 +112,9 @@ VÍDEO MISTO (ANIMAÇÃO + IMAGENS IA) — NÃO É SLIDESHOW:
 const MOTION_RULES = `
 COMO FAZER AS CENAS (obrigatório):
 - Palco de ${W}x${H} px (vídeo vertical). Cada cena é <section class="scene" data-start="S" data-end="E"> (use EXATAMENTE os tempos dados), position:absolute; inset:0.
-- A Nara mostra/esconde cada cena no tempo certo e coloca a LEGENDA por cima: deixe os ÚLTIMOS 260 px de baixo livres de texto importante.
+- O KatCod mostra/esconde cada cena no tempo certo e coloca a LEGENDA por cima: deixe os ÚLTIMOS 260 px de baixo livres de texto importante.
 - ANIMAÇÃO SÓ COM CSS @keyframes (nada de JavaScript, nada de transition). Toda animação de um elemento da cena deve usar
-  animation-delay: calc(var(--s) + Xs)  (o --s é o início da cena, a Nara define) e animation-fill-mode: both.
+  animation-delay: calc(var(--s) + Xs)  (o --s é o início da cena, o KatCod define) e animation-fill-mode: both.
 - Cada cena precisa de MOVIMENTO o tempo todo: um "zoom de câmera" lento no conteúdo (ex.: scale 1→1.07 durante a cena inteira) + entradas
   animadas dos elementos (cair/deslizar com leve rotação, aparecer polaroid, carimbo batendo com escala 1.4→1, texto datilografado com steps(),
   círculo de marcador se desenhando com stroke-dashoffset, linha do tempo crescendo, rota pontilhada no mapa, ficha sendo preenchida).
@@ -169,7 +169,7 @@ async function scenesHtml({ profile, script, times, photos, refImages = [], dire
   return m[0];
 }
 
-// ---------- 3) camada da Nara: controle do tempo, legenda e chamada final ----------
+// ---------- 3) camada do KatCod: controle do tempo, legenda e chamada final ----------
 function overlay({ groups, sub, endT, endDur, logo, endText, cover = null, coverEnd = 0 }) {
   const capFont = fonts.resolve(sub.font || 'Anton', 'Anton Regular');
   const fam = (fonts.list().find((f) => f.name === capFont) || {}).family || 'Anton';

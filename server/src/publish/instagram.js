@@ -264,7 +264,7 @@ async function mediaStats(p, id) {
   return { likes: d.like_count || 0, comments: d.comments_count || 0, views };
 }
 
-/** Média dos últimos posts da conta (inclusive os que não foram feitos pela Nara) */
+/** Média dos últimos posts da conta (inclusive os que não foram feitos pelo KatCod) */
 async function recentAverages(p, n = 12) {
   await check(p);
   const d = await api(p, 'GET', `/${p.instagram.userId}/media`, { fields: 'id,like_count,comments_count,timestamp', limit: String(n) });

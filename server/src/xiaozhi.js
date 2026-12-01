@@ -1,8 +1,8 @@
-// Ponte Nara ↔ xiaozhi.me (MCP).
+// Ponte KatCod ↔ xiaozhi.me (MCP).
 // O Atom S3R roda o xiaozhi original (rápido e grátis). No xiaozhi.me, o agente tem um "MCP 接入点"
 // (endereço wss://api.xiaozhi.me/mcp/?token=...). Este PC se conecta nesse endereço e oferece
-// "ferramentas" da Nara; quando você pede algo pela voz, o xiaozhi chama a ferramenta aqui,
-// a Nara executa e devolve um texto curto que o xiaozhi fala com a voz dele.
+// "ferramentas" do KatCod; quando você pede algo pela voz, o xiaozhi chama a ferramenta aqui,
+// o KatCod executa e devolve um texto curto que o xiaozhi fala com a voz dele.
 const config = require('./config');
 const jobs = require('./jobs');
 const analytics = require('./analytics');
@@ -28,7 +28,7 @@ const TOOLS = [
   },
   {
     name: 'nara_perfis',
-    description: 'Lista os perfis cadastrados na Nara e as configurações principais de cada um (nicho, vídeos e carrosséis por dia, duração, voz, se posta sozinha, redes ativas).',
+    description: 'Lista os perfis cadastrados no KatCod e as configurações principais de cada um (nicho, vídeos e carrosséis por dia, duração, voz, se posta sozinha, redes ativas).',
     inputSchema: { type: 'object', properties: {} },
     run: () => config.load().profiles.map((p) =>
       `${p.name}: nicho "${p.niche || '-'}", ${p.enabled ? 'ativo' : 'pausado'}, ${p.videosPerDay} vídeo(s)/dia de ${Math.round(p.videoSeconds)}s, ${p.carouselsPerDay} carrossel/dia, voz ${p.voice}, ` +
@@ -36,12 +36,12 @@ const TOOLS = [
   },
   {
     name: 'nara_producao',
-    description: 'Mostra o que a Nara está produzindo ou produziu por último (vídeos/carrosséis), com a situação de cada um e erros.',
+    description: 'Mostra o que o KatCod está produzindo ou produziu por último (vídeos/carrosséis), com a situação de cada um e erros.',
     inputSchema: { type: 'object', properties: {} },
     run: () => {
       const st = { queued: 'na fila', producing: 'produzindo', ready: 'pronto para postar', publishing: 'postando', done: 'publicado', failed: 'falhou', awaiting_approval: 'esperando aprovação' };
       const list = jobs.list().slice(-6).reverse().map((j) => `${j.profileName}: ${j.type} "${j.title || j.topic || 'sem tema ainda'}" — ${st[j.status] || j.status}${j.error ? ` (erro: ${j.error.slice(0, 120)})` : ''}`);
-      return (config.load().settings.paused ? 'A Nara está PARADA.\n' : '') + (list.join('\n') || 'Nada produzido ainda.');
+      return (config.load().settings.paused ? 'O KatCod está PARADO.\n' : '') + (list.join('\n') || 'Nada produzido ainda.');
     },
   },
   {
@@ -50,27 +50,27 @@ const TOOLS = [
       'NUNCA use para mudar horário, adiar ou reorganizar a agenda (para isso é nara_mudar_horario). Chame uma vez só por pedido.',
     inputSchema: {
       type: 'object',
-      properties: { perfil: PERFIL, tipo: { type: 'string', enum: ['video', 'carousel', 'image'], description: 'video, carousel (carrossel) ou image' }, tema: P('Tema (opcional). Vazio = a Nara escolhe.'), quantidade: { type: 'number', description: '1 a 5' }, hora: P('HH:MM para postar (opcional). Vazio = assim que ficar pronto.') },
+      properties: { perfil: PERFIL, tipo: { type: 'string', enum: ['video', 'carousel', 'image'], description: 'video, carousel (carrossel) ou image' }, tema: P('Tema (opcional). Vazio = o KatCod escolhe.'), quantidade: { type: 'number', description: '1 a 5' }, hora: P('HH:MM para postar (opcional). Vazio = assim que ficar pronto.') },
       required: ['perfil'],
     },
     run: (a) => nara.execute({ type: 'extra_post', profile: a.perfil, content: a.tipo || 'video', topic: a.tema || '', count: a.quantidade || 1, at: a.hora || '' })
-      .then((r) => r + (config.load().settings.paused ? ' (atenção: a Nara está parada, só vai produzir quando voltar)' : '')),
+      .then((r) => r + (config.load().settings.paused ? ' (atenção: o KatCod está parado, só vai produzir quando voltar)' : '')),
   },
   {
     name: 'nara_pausar',
-    description: 'Pausa a Nara inteira (nada é produzido nem postado) ou só um perfil.',
+    description: 'Pausa o KatCod inteira (nada é produzido nem postado) ou só um perfil.',
     inputSchema: { type: 'object', properties: { perfil: P('Opcional: só este perfil. Vazio = pausa tudo.') } },
-    run: (a) => nara.execute({ type: 'pause', profile: a.perfil || null }).then(() => (a.perfil ? `Perfil ${a.perfil} pausado.` : 'Nara pausada: nada sai até mandar voltar.')),
+    run: (a) => nara.execute({ type: 'pause', profile: a.perfil || null }).then(() => (a.perfil ? `Perfil ${a.perfil} pausado.` : 'KatCod pausado: nada sai até mandar voltar.')),
   },
   {
     name: 'nara_retomar',
-    description: 'Faz a Nara voltar a produzir e postar (tudo ou só um perfil).',
+    description: 'Faz o KatCod voltar a produzir e postar (tudo ou só um perfil).',
     inputSchema: { type: 'object', properties: { perfil: P('Opcional: só este perfil. Vazio = volta tudo.') } },
-    run: (a) => nara.execute({ type: 'resume', profile: a.perfil || null }).then(() => (a.perfil ? `Perfil ${a.perfil} voltou.` : 'Nara de volta: agenda rodando.')),
+    run: (a) => nara.execute({ type: 'resume', profile: a.perfil || null }).then(() => (a.perfil ? `Perfil ${a.perfil} voltou.` : 'KatCod de volta: agenda rodando.')),
   },
   {
     name: 'nara_anotar_tema',
-    description: 'Anota um tema na fila de um perfil (ele será usado antes dos temas que a Nara pesquisa sozinha).',
+    description: 'Anota um tema na fila de um perfil (ele será usado antes dos temas que o KatCod pesquisa sozinha).',
     inputSchema: { type: 'object', properties: { perfil: PERFIL, tema: P('O tema') }, required: ['perfil', 'tema'] },
     run: (a) => nara.execute({ type: 'add_topic', profile: a.perfil, topic: a.tema }),
   },
@@ -182,7 +182,7 @@ function connect() {
   sock.onopen = () => {
     retry = 0;
     state = { ...state, status: 'conectado', since: new Date().toISOString(), error: '' };
-    logger.info('Conectada ao xiaozhi.me (MCP): as ferramentas da Nara estão disponíveis para o Atom');
+    logger.info('Conectada ao xiaozhi.me (MCP): as ferramentas do KatCod estão disponíveis para o Atom');
     clearInterval(pingTimer);
     pingTimer = setInterval(() => send({ jsonrpc: '2.0', method: 'notifications/ping' }), 60000);
   };

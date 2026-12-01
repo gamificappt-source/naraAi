@@ -1,5 +1,5 @@
 // Imagens por IA (fal.ai) — modelo padrão: Z-Image Turbo (rápido e barato, ~US$ 0,005 por imagem de vídeo)
-// Só a IMAGEM: textos, títulos e legendas são colocados depois pela Nara (nunca escritos pela IA na imagem).
+// Só a IMAGEM: textos, títulos e legendas são colocados depois pelo KatCod (nunca escritos pela IA na imagem).
 const fs = require('fs');
 const path = require('path');
 const config = require('../config');

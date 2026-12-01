@@ -4,7 +4,7 @@
 // IMPORTANTE (regras do TikTok):
 // - Enquanto o app do TikTok não for APROVADO na auditoria, todo post sai como "Só eu" (privado) e só 5 contas podem postar por dia.
 // - O nível de privacidade precisa ser um dos que o TikTok devolve para a conta (creator_info) — o dono escolhe no perfil.
-// - Carrossel no TikTok exige link de um domínio verificado; por isso a Nara transforma o carrossel em VÍDEO (slides animados) e posta como vídeo.
+// - Carrossel no TikTok exige link de um domínio verificado; por isso o KatCod transforma o carrossel em VÍDEO (slides animados) e posta como vídeo.
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -64,7 +64,7 @@ function saveTokens(p, d) {
 async function exchangeCode(state, code) {
   if (!code) throw new Error('Faltou o código do TikTok');
   const profileId = String(state || '').split('.')[0];
-  if (state && states.size && !states.has(state)) logger.warn('TikTok: state desconhecido (login iniciado antes de reiniciar a Nara?)');
+  if (state && states.size && !states.has(state)) logger.warn('TikTok: state desconhecido (login iniciado antes de reiniciar o KatCod?)');
   states.delete(state);
   const p = config.getProfile(profileId);
   if (!p) throw new Error('Perfil não encontrado (abra o login do TikTok pela página do perfil)');

@@ -1,10 +1,10 @@
-// Organiza um perfil sozinho a partir da descrição do dono (usado pela página e pela Nara)
+// Organiza um perfil sozinho a partir da descrição do dono (usado pela página e pelo KatCod)
 const config = require('./config');
 const writer = require('./ai/writer');
 const topics = require('./topics');
 const { logger } = require('./util');
 
-/** Pede à IA para organizar os campos do perfil e salva (só campos conhecidos). Usado pela página e pela Nara. */
+/** Pede à IA para organizar os campos do perfil e salva (só campos conhecidos). Usado pela página e pelo KatCod. */
 async function organizeProfile(id, description) {
   const prof = config.getProfile(id);
   if (!prof) throw new Error('Perfil não encontrado');

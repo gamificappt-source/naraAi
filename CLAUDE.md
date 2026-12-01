@@ -72,7 +72,7 @@ Ele quer qualidade profissional (design de agência) e economia de tokens da ass
 ## Produto para clientes (dez/2026)
 - O dono vai VENDER a Nara: instalar em PCs de clientes. Instalador `install/instalar.ps1` (1 comando: `irm …/install/instalar.ps1 | iex`;
   `.bat` chama o mesmo). Nenhuma chave vai no repositório (repo PÚBLICO; `server/data` no .gitignore). Cliente cola as chaves no painel.
-- Guia PDF do passo a passo (Meta com usuário do sistema, TikTok, YouTube, perfis): `docs/Guia-Nara-Instalacao.pdf` (fonte `docs/guia/guia-nara.html`,
+- Guia PDF do passo a passo (Meta com usuário do sistema, TikTok, YouTube, perfis): `docs/Guia-KatCod-Instalacao.pdf` (fonte `docs/guia/guia-katcod.html`,
   gerado pelo Edge com puppeteer). Páginas públicas para Meta/TikTok em `docs/` (privacidade, termos, tiktok-retorno) → GitHub Pages da pasta /docs.
 - Painel novo (dez/2026): `web/index.html` + `web/app.css` + `web/app.js` (SPA vanilla, ícones SVG de traço, sem emojis, responsivo).
   Rotas: #/painel #/conteudos #/perfis #/perfil/<id>/<aba> #/gravacoes #/anuncios #/assistente #/ajustes/<aba>. Números do painel: `server/src/dashboard.js` (em state.dash).
@@ -102,3 +102,10 @@ Ele quer qualidade profissional (design de agência) e economia de tokens da ass
 - Bash do Claude Code colapsa `\\` em heredoc: para editar arquivos com barras invertidas use Write/Edit ou script Python salvo em arquivo.
 - O navegador Edge autopreenche a senha da página nos campos de chave — o servidor recusa chave igual ao adminToken.
 - Commits terminam com `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+
+## Marca KatCod (dez/2026)
+- O produto agora se chama **KatCod** (antes Nara). Textos do painel, mensagens do servidor, páginas em `docs/` e instalador já usam KatCod. Nomes internos ficaram (pasta `C:\NARA`, `nara.js`, `x-nara-token`, `Nara.vbs`, regra de firewall `Nara 8080`, rede `Nara-Atom`, palavra de ativação do Atom "nara") para não quebrar instalações.
+- Painel (`web/`): tema escuro com vidro, paleta #FEFFFC / #D0FF00 / #8116E0, menu central flutuante (embaixo no celular). Logo em `web/logo.svg`, ícone (gatinho) em `web/icon.svg`. Rodapé: © KatCod™ · by @carlosjuniioh.
+- Menu: Visão geral, Perfis, Anúncios, Esteira (antiga "Conteúdos", rota `#/esteira`), Assistente, Ajustes. Edição de vídeo fica só dentro do perfil (`#/gravacoes` redireciona).
+- Visão geral (`dashboard.js`): seguidores por perfil (com rótulos), curtidas por dia por perfil, "o que faz sucesso" (curtidas médias por post de vídeo x carrossel x imagem, 30 dias), mais e menos curtidos. Visualizações por dia saiu (a Meta não entrega sem instagram_manage_insights).
+- Vozes: além das recomendadas, `GET /api/voices/search?q=&lang=&page=` busca no catálogo inteiro do Fish (filtra imitações de pessoas reais e personagens).

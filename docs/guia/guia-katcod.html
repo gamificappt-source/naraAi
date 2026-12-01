@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Nara — Guia de instalação e configuração do cliente</title>
+<title>KatCod — Guia de instalação e configuração do cliente</title>
 <style>
   @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
   :root { --ink:#101828; --muted:#5b6474; --line:#e4e7ec; --brand:#5146E5; --soft:#f4f5ff; --warn:#fff7e6; --warnb:#f5c46b; --ok:#ecfdf3; --okb:#7bd3a3; }
@@ -42,14 +42,14 @@
 <div class="cover">
   <div>
     <div class="mark"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17V7l10 10V7"/></svg></div>
-    <p class="label" style="margin-top:14mm">Nara · Automação de conteúdo</p>
+    <p class="label" style="margin-top:14mm">KatCod · Automação de conteúdo</p>
     <h1>Guia de instalação e configuração do cliente</h1>
-    <p class="muted" style="font-size:12pt;max-width:150mm">Passo a passo para instalar a Nara no computador de um cliente, conectar o Instagram, o TikTok, o YouTube e os anúncios da Meta, e deixar tudo publicando sozinho.</p>
+    <p class="muted" style="font-size:12pt;max-width:150mm">Passo a passo para instalar o KatCod no computador de um cliente, conectar o Instagram, o TikTok, o YouTube e os anúncios da Meta, e deixar tudo publicando sozinho.</p>
   </div>
   <div>
     <ol class="toc">
       <li>Antes de começar (o que o cliente precisa ter)</li>
-      <li>Instalar a Nara (1 comando)</li>
+      <li>Instalar o KatCod (1 comando)</li>
       <li>Primeiro acesso e chaves de IA</li>
       <li>Meta: Instagram e anúncios (token que não expira)</li>
       <li>TikTok</li>
@@ -69,7 +69,7 @@
   <p>Peça ao cliente para separar estas contas e acessos. Sem eles a instalação para no meio.</p>
   <table>
     <tr><th style="width:38%">O que</th><th>Para quê</th></tr>
-    <tr><td><b>Computador Windows 10 ou 11</b>, ligado na tomada 24 h, com internet</td><td>A Nara roda nele o tempo todo, em segundo plano (o painel e o app do Claude podem ficar fechados).</td></tr>
+    <tr><td><b>Computador Windows 10 ou 11</b>, ligado na tomada 24 h, com internet</td><td>O KatCod roda nele o tempo todo, em segundo plano (o painel e o app do Claude podem ficar fechados).</td></tr>
     <tr><td><b>Instagram profissional</b> ligado a uma <b>Página do Facebook</b></td><td>Publicar Reels e carrosséis e ler os números.</td></tr>
     <tr><td><b>Portfólio empresarial da Meta</b> (business.facebook.com) com <b>conta de anúncios e cartão</b></td><td>Token que não expira e anúncios (tráfego pago).</td></tr>
     <tr><td><b>Conta do TikTok</b> (pode ser pessoal ou empresa)</td><td>Publicar vídeos (o carrossel vira vídeo de slides).</td></tr>
@@ -85,12 +85,12 @@
 </section>
 
 <section>
-  <h2><span class="num">2</span>Instalar a Nara</h2>
-  <p>Escolha <b>um</b> dos três jeitos. Todos fazem a mesma coisa: instalam os programas necessários (Git, Node.js, ffmpeg, Python, voz grátis), baixam a Nara em <code>C:\NARA\naraAi</code>, criam as pastas e deixam a Nara ligando sozinha com o Windows.</p>
+  <h2><span class="num">2</span>Instalar o KatCod</h2>
+  <p>Escolha <b>um</b> dos três jeitos. Todos fazem a mesma coisa: instalam os programas necessários (Git, Node.js, ffmpeg, Python, voz grátis), baixam o KatCod em <code>C:\NARA\naraAi</code>, criam as pastas e deixam o KatCod ligando sozinha com o Windows.</p>
 
   <h3>Jeito A — pedir para o Claude do cliente (mais fácil)</h3>
   <p>No computador do cliente, abra o <b>Claude</b> (aba Code) numa pasta qualquer e cole este pedido:</p>
-  <pre>Instale a Nara neste computador. Rode no PowerShell exatamente este comando e espere terminar:
+  <pre>Instale o KatCod neste computador. Rode no PowerShell exatamente este comando e espere terminar:
 irm https://raw.githubusercontent.com/gamificappt-source/naraAi/claude/nara-content-automation-vuhcas/install/instalar.ps1 | iex
 Quando terminar, me diga a SENHA DO PAINEL que apareceu no final e abra http://localhost:8080.
 Não coloque nenhuma chave em lugar nenhum: eu mesmo colo as chaves no painel.</pre>
@@ -105,10 +105,10 @@ Não coloque nenhuma chave em lugar nenhum: eu mesmo colo as chaves no painel.</
   <div class="box tip"><div class="label">Durante a instalação</div>
     <ul><li>Se o Windows perguntar "Deseja permitir…", clique <b>Sim</b> (é a instalação dos programas e a liberação da porta 8080).</li>
     <li>Leva de 5 a 15 minutos. No final aparece a <b>SENHA DO PAINEL</b> e o navegador abre em <code>http://localhost:8080</code>.</li>
-    <li>Para <b>atualizar</b> a Nara depois, rode o mesmo comando de novo (as chaves e os perfis do cliente são mantidos).</li></ul></div>
+    <li>Para <b>atualizar</b> o KatCod depois, rode o mesmo comando de novo (as chaves e os perfis do cliente são mantidos).</li></ul></div>
 
   <div class="box ok"><div class="label">Roda sozinha, em segundo plano</div>
-    <p>A Nara liga junto com o Windows, sem janela, e se cair ela mesma reinicia em 5 segundos. O painel no navegador e o app do Claude podem ficar fechados: ela continua produzindo e postando.</p></div>
+    <p>O KatCod liga junto com o Windows, sem janela, e se cair ela mesma reinicia em 5 segundos. O painel no navegador e o app do Claude podem ficar fechados: ela continua produzindo e postando.</p></div>
 </section>
 
 <section>
@@ -125,7 +125,7 @@ Não coloque nenhuma chave em lugar nenhum: eu mesmo colo as chaves no painel.</
     <tr><td><b>Fish Audio</b></td><td>fish.audio → entrar → <b>API Keys</b> → criar. Colocar créditos (narração).</td></tr>
     <tr><td><b>Groq</b></td><td>console.groq.com → <b>API Keys</b> → Create API Key (grátis).</td></tr>
     <tr><td><b>fal.ai</b></td><td>fal.ai → Dashboard → <b>Keys</b> → Add key. Só se o perfil usar imagens por IA.</td></tr>
-    <tr><td><b>DeepSeek</b> (opcional)</td><td>platform.deepseek.com → API keys. Deixa a conversa com a Nara mais barata.</td></tr>
+    <tr><td><b>DeepSeek</b> (opcional)</td><td>platform.deepseek.com → API keys. Deixa a conversa com o KatCod mais barata.</td></tr>
   </table>
   <div class="box tip"><p>O painel mostra uma lista de <b>Primeiros passos</b> na Visão geral: ela some sozinha quando tudo estiver configurado.</p></div>
 </section>
@@ -146,23 +146,23 @@ Não coloque nenhuma chave em lugar nenhum: eu mesmo colo as chaves no painel.</
 
   <h3>4.3 App da Meta</h3>
   <ol><li>Acesse <b>developers.facebook.com → Meus apps → Criar app</b>.</li>
-    <li>Caso de uso: <b>Outro</b> → tipo <b>Empresa</b> → nome "Nara" → escolha o <b>portfólio do cliente</b>.</li>
+    <li>Caso de uso: <b>Outro</b> → tipo <b>Empresa</b> → nome "KatCod" → escolha o <b>portfólio do cliente</b>.</li>
     <li>No painel do app, adicione os produtos <b>Instagram</b> (API do Instagram com login do Facebook) e <b>API de Marketing</b>.</li>
     <li>Em <b>Configurações do app → Básico</b>, coloque a URL da Política de Privacidade:<br><code>https://gamificappt-source.github.io/naraAi/privacidade.html</code></li></ol>
   <div class="box tip"><p>O app pode ficar em modo <b>Desenvolvimento</b>: como o app, a Página, o Instagram e a conta de anúncios são do mesmo portfólio, tudo funciona sem análise da Meta.</p></div>
 
   <h3>4.4 Usuário do sistema e token</h3>
-  <ol><li>business.facebook.com → <b>Configurações → Usuários → Usuários do sistema → Adicionar</b> → nome "Nara", função <b>Administrador</b>.</li>
-    <li>Clique em <b>Atribuir ativos</b>: Página (controle total), conta do Instagram (controle total), conta de anúncios (gerenciar), o app Nara (controle total).</li>
-    <li>Clique em <b>Gerar novo token</b> → escolha o app <b>Nara</b> → validade <b>Nunca</b> → marque estas permissões:</li></ol>
+  <ol><li>business.facebook.com → <b>Configurações → Usuários → Usuários do sistema → Adicionar</b> → nome "KatCod", função <b>Administrador</b>.</li>
+    <li>Clique em <b>Atribuir ativos</b>: Página (controle total), conta do Instagram (controle total), conta de anúncios (gerenciar), o app KatCod (controle total).</li>
+    <li>Clique em <b>Gerar novo token</b> → escolha o app <b>KatCod</b> → validade <b>Nunca</b> → marque estas permissões:</li></ol>
   <pre>instagram_basic, instagram_content_publish, instagram_manage_insights, instagram_manage_comments,
 pages_show_list, pages_read_engagement, business_management, ads_management, ads_read</pre>
   <ol start="4"><li>Copie o token (começa com <b>EAA</b>). Ele aparece uma vez só.</li></ol>
-  <div class="box warn"><p><b>instagram_manage_insights</b> é a permissão que deixa a Nara ler as visualizações. Sem ela, o painel mostra 0 views.</p></div>
+  <div class="box warn"><p><b>instagram_manage_insights</b> é a permissão que deixa o KatCod ler as visualizações. Sem ela, o painel mostra 0 views.</p></div>
 
-  <h3>4.5 Na Nara</h3>
+  <h3>4.5 No KatCod</h3>
   <ol><li><span class="path">Perfil → Redes → Instagram</span>: cole o token em <b>Token da Meta</b>, ligue "Postar no Instagram", clique <b>Salvar</b> e depois <b>Testar conexão</b>.</li>
-    <li><span class="path">Perfil → Anúncios</span>: ligue os anúncios e clique na conta de anúncios e na Página que aparecem (a Nara descobre sozinha).</li>
+    <li><span class="path">Perfil → Anúncios</span>: ligue os anúncios e clique na conta de anúncios e na Página que aparecem (o KatCod descobre sozinha).</li>
     <li><span class="path">Ajustes → Anúncios</span>: defina o <b>teto de gasto por mês</b>. Com 0, os anúncios ficam desligados.</li></ol>
 </section>
 
@@ -170,25 +170,25 @@ pages_show_list, pages_read_engagement, business_management, ads_management, ads
   <h2><span class="num">5</span>TikTok</h2>
   <p>O app do TikTok é <b>um só, seu</b> (do revendedor), e cada cliente só autoriza a conta dele. Crie uma vez (seção 11) e depois, em cada cliente:</p>
   <ol><li><span class="path">Ajustes → Integrações → TikTok</span>: cole o <b>Client Key</b>, o <b>Client Secret</b> e o <b>Redirect URI</b> do seu app:<br><code>https://gamificappt-source.github.io/naraAi/tiktok-retorno.html</code></li>
-    <li><span class="path">Perfil → Redes → TikTok → Conectar TikTok</span>. Abre o TikTok: o cliente entra e clica em <b>Autorizar</b>. A página de retorno manda de volta para a Nara sozinha (se não mandar, use "Colar endereço de retorno").</li>
+    <li><span class="path">Perfil → Redes → TikTok → Conectar TikTok</span>. Abre o TikTok: o cliente entra e clica em <b>Autorizar</b>. A página de retorno manda de volta para o KatCod sozinha (se não mandar, use "Colar endereço de retorno").</li>
     <li>Escolha <b>Quem pode ver os vídeos</b> (o TikTok exige que o dono escolha) e as opções de comentários, dueto e stitch.</li>
     <li>Ligue "Postar no TikTok" e salve.</li></ol>
   <table>
     <tr><th style="width:35%">Regra do TikTok</th><th>O que acontece</th></tr>
     <tr><td>App ainda não aprovado</td><td>Todo post sai como <b>Só eu</b> (privado) e no máximo 5 contas postam por dia. Depois da aprovação, sai público.</td></tr>
-    <tr><td>Formato</td><td>Vídeo MP4 vertical. Carrossel vira vídeo de slides (a Nara monta sozinha).</td></tr>
-    <tr><td>Limite</td><td>Cerca de 15 posts por dia por conta. A Nara espera 20 min entre posts do mesmo perfil.</td></tr>
+    <tr><td>Formato</td><td>Vídeo MP4 vertical. Carrossel vira vídeo de slides (o KatCod monta sozinha).</td></tr>
+    <tr><td>Limite</td><td>Cerca de 15 posts por dia por conta. O KatCod espera 20 min entre posts do mesmo perfil.</td></tr>
     <tr><td>Marca e IA</td><td>Se o perfil divulga a própria marca ou é parceria paga, ligue a opção no perfil. Vídeos com imagens IA saem marcados como gerados por IA.</td></tr>
   </table>
 </section>
 
 <section class="nobreak">
   <h2><span class="num">6</span>YouTube</h2>
-  <ol><li><b>console.cloud.google.com</b> → crie o projeto "Nara" → <b>APIs e serviços → Biblioteca → YouTube Data API v3 → Ativar</b>.</li>
-    <li><b>Tela de consentimento OAuth</b>: Externo, nome "Nara", e-mail do cliente → em <b>Público-alvo</b> clique <b>Publicar app</b>.</li>
+  <ol><li><b>console.cloud.google.com</b> → crie o projeto "KatCod" → <b>APIs e serviços → Biblioteca → YouTube Data API v3 → Ativar</b>.</li>
+    <li><b>Tela de consentimento OAuth</b>: Externo, nome "KatCod", e-mail do cliente → em <b>Público-alvo</b> clique <b>Publicar app</b>.</li>
     <li><b>Credenciais → Criar credenciais → ID do cliente OAuth</b> → tipo <b>App para computador</b>.</li>
     <li>Cole o <b>Client ID</b> e o <b>Client Secret</b> em <span class="path">Ajustes → Integrações → YouTube</span>.</li>
-    <li><span class="path">Perfil → Redes → YouTube → Conectar canal</span>. No aviso "app não verificado": <b>Avançado → Acessar Nara</b>.</li></ol>
+    <li><span class="path">Perfil → Redes → YouTube → Conectar canal</span>. No aviso "app não verificado": <b>Avançado → Acessar KatCod</b>.</li></ol>
   <p class="muted">Vídeos de apps novos ficam privados até o Google aprovar a auditoria (formulário grátis em support.google.com/youtube/contact/yt_api_form).</p>
 </section>
 
@@ -196,29 +196,29 @@ pages_show_list, pages_read_engagement, business_management, ads_management, ads
   <h2><span class="num">7</span>Criar e organizar o primeiro perfil</h2>
   <ol><li><span class="path">Perfis → Novo perfil</span>: dê o nome e <b>descreva o perfil com as palavras do cliente</b> (assunto, público, estilo, o que evitar). A IA monta nicho, público, tom, prompts e estilo das imagens.</li>
     <li><span class="path">Identidade</span>: envie a <b>logo</b> (PNG transparente) e escolha as <b>cores</b> do perfil.</li>
-    <li><span class="path">Vídeo</span> e <span class="path">Carrossel</span>: coloque imagens de <b>referência</b> do estilo desejado (a Nara usa uma diferente a cada post e analisa cada uma só uma vez).</li>
+    <li><span class="path">Vídeo</span> e <span class="path">Carrossel</span>: coloque imagens de <b>referência</b> do estilo desejado (o KatCod usa uma diferente a cada post e analisa cada uma só uma vez).</li>
     <li><span class="path">Voz</span>: ouça as amostras e escolha a voz do narrador.</li>
     <li><span class="path">Agenda</span>: quantos vídeos e carrosséis por dia, dias da semana e horários fixos (hora de <b>postar</b>). Ligue <b>Postar sozinha</b> ou deixe para aprovar no painel.</li></ol>
-  <div class="box tip"><p>Se algo não sair como o cliente quer, abra <b>Organizar com IA</b> de novo e escreva o ajuste ("menos texto na tela", "mais imagens"). Também dá para pedir para a Nara no <b>Assistente</b>: "muda os carrosséis para 12:00 e 18:30".</p></div>
+  <div class="box tip"><p>Se algo não sair como o cliente quer, abra <b>Organizar com IA</b> de novo e escreva o ajuste ("menos texto na tela", "mais imagens"). Também dá para pedir para o KatCod no <b>Assistente</b>: "muda os carrosséis para 12:00 e 18:30".</p></div>
 </section>
 
 <section class="nobreak">
   <h2><span class="num">8</span>Edição de vídeos gravados</h2>
   <ol><li>O cliente grava ele mesmo falando (celular ou câmera; 4K funciona).</li>
-    <li>Coloca o arquivo na pasta <code>C:\NARA\Gravacoes\&lt;nome do perfil&gt;</code> ou envia em <span class="path">Edição de vídeos</span> no painel.</li>
-    <li>Na pasta <code>C:\NARA\Referencias\&lt;perfil&gt;\Edicao</code> ficam 1 ou 2 <b>vídeos de referência</b> de edição. A Nara estuda o estilo (não copia logos nem cores: usa as cores do perfil).</li>
-    <li>A Nara corta os silêncios, cria as animações por cima, coloca legenda e capa, entrega em 1080p e espera aprovação (ou posta sozinha, se ligado em <span class="path">Perfil → Edição</span>).</li></ol>
+    <li>Coloca o arquivo na pasta <code>C:\NARA\Gravacoes\&lt;nome do perfil&gt;</code> ou envia em <span class="path">Perfis → (perfil) → Edição de vídeo</span> no painel.</li>
+    <li>Na pasta <code>C:\NARA\Referencias\&lt;perfil&gt;\Edicao</code> ficam 1 ou 2 <b>vídeos de referência</b> de edição. O KatCod estuda o estilo (não copia logos nem cores: usa as cores do perfil).</li>
+    <li>O KatCod corta os silêncios, cria as animações por cima, coloca legenda e capa, entrega em 1080p e espera aprovação (ou posta sozinha, se ligado em <span class="path">Perfil → Edição</span>).</li></ol>
   <p class="muted">Gasto: a Claude lê só o texto da fala e 4 fotos pequenas do vídeo. A resolução não muda o custo; um vídeo de 1 a 2 minutos gasta menos do que um vídeo animado feito do zero.</p>
 </section>
 
 <section>
   <h2><span class="num">9</span>Anúncios com segurança</h2>
-  <ul><li>Em <span class="path">Anúncios</span>, a Nara sugere os posts da semana que foram melhor que a média.</li>
+  <ul><li>Em <span class="path">Anúncios</span>, o KatCod sugere os posts da semana que foram melhor que a média.</li>
     <li>Clique em <b>Impulsionar</b>, escolha o <b>valor total</b>, os <b>dias</b> e o objetivo (alcance, visualizações ou engajamento).</li>
     <li>Clique em <b>Ver o público que a IA montou</b> para conferir idade, região e interesses.</li>
     <li>Marque <b>Confirmo o valor</b> e crie. A Meta cobra na conta de anúncios do cliente.</li>
     <li>Pause, retome ou encerre na mesma tela. Os números (gasto, alcance, resultado) atualizam 2 vezes por dia.</li></ul>
-  <div class="box warn"><p>A Nara <b>nunca</b> cria anúncio sozinha e recusa qualquer anúncio que passe do <b>teto mensal</b> definido em Ajustes. A Meta pede no mínimo cerca de R$ 6 por dia.</p></div>
+  <div class="box warn"><p>O KatCod <b>nunca</b> cria anúncio sozinha e recusa qualquer anúncio que passe do <b>teto mensal</b> definido em Ajustes. A Meta pede no mínimo cerca de R$ 6 por dia.</p></div>
 </section>
 
 <section class="nobreak">
@@ -230,9 +230,9 @@ pages_show_list, pages_read_engagement, business_management, ads_management, ads
     <tr><td>TikTok: "não permite … para esta conta"</td><td>Escolha outra opção em "Quem pode ver". Antes da aprovação do app, só "Só eu".</td></tr>
     <tr><td>TikTok pede para reconectar</td><td>A autorização vence em alguns meses: <span class="path">Perfil → Redes → Reconectar</span>.</td></tr>
     <tr><td>"limite de uso da Claude"</td><td>Coloque créditos em console.anthropic.com (Billing).</td></tr>
-    <tr><td>Nada sai</td><td>Confira se a Nara não está <b>Parada</b> (canto inferior esquerdo) e se o perfil não está pausado.</td></tr>
-    <tr><td>O PC reiniciou</td><td>Nada a fazer: a Nara liga sozinha com o Windows.</td></tr>
-    <tr><td>Atualizar a Nara</td><td>Rode o comando de instalação de novo.</td></tr>
+    <tr><td>Nada sai</td><td>Confira se o KatCod não está <b>Parada</b> (canto inferior esquerdo) e se o perfil não está pausado.</td></tr>
+    <tr><td>O PC reiniciou</td><td>Nada a fazer: o KatCod liga sozinha com o Windows.</td></tr>
+    <tr><td>Atualizar o KatCod</td><td>Rode o comando de instalação de novo.</td></tr>
   </table>
 </section>
 

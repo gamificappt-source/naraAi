@@ -1,5 +1,5 @@
 // Pastas de referências por perfil:  C:\NARA\Referencias\<Perfil>\Video  e  \Carrossel
-// Você joga várias imagens lá; a cada post a Nara usa uma DIFERENTE (rodízio).
+// Você joga várias imagens lá; a cada post o KatCod usa uma DIFERENTE (rodízio).
 // Cada imagem é analisada pela Claude UMA vez só (o resultado fica guardado → economiza).
 const fs = require('fs');
 const path = require('path');

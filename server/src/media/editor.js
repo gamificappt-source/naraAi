@@ -4,7 +4,7 @@
 //   - 4 fotos pequenas (270 px) tiradas do vídeo, para saber onde está o rosto,
 //   - a descrição do estilo do VÍDEO DE REFERÊNCIA (analisado UMA vez e guardado).
 // Com isso ela cria uma camada TRANSPARENTE de animações (títulos, palavras-chave, setas, números, imagens IA em janelas,
-// zoom de câmera). A Nara desenha essa camada e junta por cima do vídeo original, entregando em 1080p.
+// zoom de câmera). O KatCod desenha essa camada e junta por cima do vídeo original, entregando em 1080p.
 // A resolução do vídeo (4K, 1080p…) não muda o gasto de tokens: só muda o tempo de processamento no PC.
 const fs = require('fs');
 const path = require('path');
@@ -162,7 +162,7 @@ REGRAS DA CAMADA DE EDIÇÃO (obrigatório):
 - Você NÃO desenha o vídeo: cria só uma CAMADA TRANSPARENTE que vai POR CIMA da pessoa falando. Palco ${W}x${H} px.
   html, body e #stage com background: transparent. NUNCA pinte o fundo inteiro (a pessoa precisa aparecer o tempo todo).
 - Veja as fotos do vídeo: NUNCA cubra o ROSTO da pessoa. Use as laterais, o topo, o espaço acima da cabeça e os cantos.
-- Os ÚLTIMOS ${Math.round(H * 0.22)} px de baixo são da LEGENDA (a Nara coloca): não ponha nada importante ali.
+- Os ÚLTIMOS ${Math.round(H * 0.22)} px de baixo são da LEGENDA (o KatCod coloca): não ponha nada importante ali.
 - Cada elemento fica numa <section class="scene" data-start="S" data-end="E"> (segundos do vídeo editado), position:absolute; inset:0; pointer-events:none.
   Pode haver momentos SEM nenhuma cena (só a pessoa). Ritmo: algo novo a cada 2–5 s, mais forte nos momentos-chave.
 - ANIMAÇÃO SÓ COM CSS @keyframes; todo elemento usa animation-delay: calc(var(--s) + Xs) e animation-fill-mode: both (o --s é o início da cena).

@@ -50,7 +50,7 @@ function enqueue({ profileId, type = 'video', topic = '', reason = 'agenda', slo
   return job;
 }
 
-// Nara parada pela página: a produção em andamento para na próxima etapa
+// KatCod parado pela página: a produção em andamento para na próxima etapa
 const PAUSED = 'NARA_PAUSADA';
 let pauseRequested = false;
 function pauseCurrent() {
@@ -227,7 +227,7 @@ async function produceVideo(job, p) {
   throw new Error('O vídeo não foi feito (nada foi postado): ' + (lastErr ? lastErr.message : 'erro desconhecido'));
 }
 
-/** Vídeo GRAVADO pelo dono: a Nara edita (cortes, animações, legenda, capa) e devolve em 1080p */
+/** Vídeo GRAVADO pelo dono: o KatCod edita (cortes, animações, legenda, capa) e devolve em 1080p */
 async function produceEdit(job, p) {
   if (!job.source || !fs.existsSync(job.source)) throw new Error('O arquivo do vídeo gravado não foi encontrado: ' + (job.source || ''));
   const dir = ensureDir(path.join(JOBS_DIR, job.id));
@@ -416,7 +416,7 @@ async function work() {
   busy = true;
   try {
     for (;;) {
-      if (config.load().settings.paused) break; // Nara parada: nada novo começa
+      if (config.load().settings.paused) break; // KatCod parado: nada novo começa
       const job = jobs.find((j) => j.status === 'queued');
       if (!job) break;
       try {
@@ -428,7 +428,7 @@ async function work() {
           logger.info(`[${job.profileName}] produção cancelada`);
         } else if (e.message === PAUSED) {
           job.status = 'queued';
-          job.steps.push(`${new Date().toLocaleTimeString('pt-BR')} Nara parada — continua quando você clicar em Iniciar.`);
+          job.steps.push(`${new Date().toLocaleTimeString('pt-BR')} KatCod parado — continua quando você clicar em Iniciar.`);
           logger.info(`[${job.profileName}] produção pausada; volta para a fila`);
         } else {
           job.status = 'failed';

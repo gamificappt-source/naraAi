@@ -1,4 +1,4 @@
-// Nara — servidor principal (roda 24h neste PC; a página pode ficar fechada)
+// KatCod — servidor principal (roda 24h neste PC; a página pode ficar fechada)
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -27,7 +27,7 @@ const editor = require('./media/editor');
 const dashboard = require('./dashboard');
 
 const PORT = Number(process.env.PORT) || 8080;
-let lastDevice = null; // última vez que o Atom S3R falou com a Nara
+let lastDevice = null; // última vez que o Atom S3R falou com o KatCod
 const MIME = { '.ttf': 'font/ttf', '.otf': 'font/otf', '.woff2': 'font/woff2', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.mp4': 'video/mp4', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
 
 function send(res, code, body, headers = {}) {
@@ -104,7 +104,7 @@ function state() {
   };
 }
 
-const okPage = (msg) => `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><body style="font-family:sans-serif;background:#0d1117;color:#e6edf3;display:grid;place-items:center;height:100vh;margin:0;text-align:center;padding:16px"><div><h2>${msg}</h2><p><a style="color:#7ee0c3" href="/">Voltar para a Nara</a></p></div>`;
+const okPage = (msg) => `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><body style="font-family:sans-serif;background:#0d1117;color:#e6edf3;display:grid;place-items:center;height:100vh;margin:0;text-align:center;padding:16px"><div><h2>${msg}</h2><p><a style="color:#7ee0c3" href="/">Voltar para o KatCod</a></p></div>`;
 
 async function route(req, res) {
   const url = new URL(req.url, 'http://x');
@@ -118,7 +118,7 @@ async function route(req, res) {
 
   // ---------- páginas ----------
   if (m === 'GET' && (p === '/' || p === '/index.html')) return serveFile(res, path.join(WEB_DIR, 'index.html'), req);
-  if (m === 'GET' && p === '/api/ping') return send(res, 200, { ok: true, name: 'Nara' });
+  if (m === 'GET' && p === '/api/ping') return send(res, 200, { ok: true, name: 'KatCod' });
   // fontes da página (Anton, Bebas, Poppins...) — mesmas das legendas
   if (m === 'GET' && p.startsWith('/assets/fonts/')) {
     const file = path.join(FONTS_DIR, path.basename(decodeURIComponent(p)));
@@ -207,10 +207,10 @@ async function route(req, res) {
     const s = config.load().settings;
     if (body.paused === true && !wasPaused) {
       jobs.pauseCurrent(); // a produção em andamento para na próxima etapa e volta para a fila
-      logger.info('Nara PARADA pela página (agenda, produção e tarefas automáticas)');
+      logger.info('KatCod PARADO pela página (agenda, produção e tarefas automáticas)');
     }
     if (body.paused === false && wasPaused) {
-      logger.info('Nara INICIADA pela página');
+      logger.info('KatCod INICIADO pela página');
       setImmediate(jobs.work);
     }
     if (body.xiaozhi) xiaozhi.restart();
@@ -300,6 +300,9 @@ async function route(req, res) {
   if (m === 'GET' && p === '/api/voices') {
     return send(res, 200, { narration: await llm.voices(), nara: voice.NARA_VOICES });
   }
+  if (m === 'GET' && p === '/api/voices/search') {
+    try { return send(res, 200, await llm.searchVoices(String(url.searchParams.get("q") || '').slice(0, 60), url.searchParams.get("lang") || "", Number(url.searchParams.get("page")) || 1)); } catch (e) { return send(res, 400, { error: e.message }); }
+  }
   if (m === 'GET' && p === '/api/fonts') return send(res, 200, { fonts: fonts.list() });
   if (m === 'POST' && p === '/api/fonts') {
     const b = await json(req);
@@ -356,7 +359,7 @@ async function route(req, res) {
     const b = await json(req);
     return send(res, 200, { today: scheduler.editSlot(b.key, { time: b.time, skip: !!b.skip }) });
   }
-  // imagem por IA avulsa (pedido do dono pela página ou pela Nara)
+  // imagem por IA avulsa (pedido do dono pela página ou pelo KatCod)
   if (p === '/api/ai-image' && m === 'POST') {
     const b = await json(req);
     const prof = b.profileId ? config.getProfile(b.profileId) : null;
@@ -412,7 +415,7 @@ async function route(req, res) {
     config.save();
     return send(res, 200, { ok: true });
   }
-  // ---------- vídeos gravados para a Nara editar ----------
+  // ---------- vídeos gravados para o KatCod editar ----------
   if ((mm = p.match(/^\/api\/edits\/([\w-]+)$/)) && m === 'GET') {
     const prof = config.getProfile(mm[1]);
     if (!prof) return send(res, 404, { error: 'perfil não encontrado' });
@@ -487,12 +490,12 @@ async function route(req, res) {
     await t('DeepSeek (cérebro)', s.deepseekKey, () => llm.deepseekChat([{ role: 'user', content: 'Responda só: ok' }], { maxTokens: 5 }));
     await t(s.anthropicKey ? 'Claude (motor, chave API)' : 'Claude (motor, assinatura neste PC)', llm.claudeAvailable(), () => llm.claudeAsk('Responda curto.', 'Responda só: ok', { maxTokens: 2000 }));
     await t('Fish Audio (narração dos vídeos)', llm.fishKey(), async () => { const pcm = await llm.tts('Oi.', llm.DEFAULT_VOICE); if (!pcm.length) throw new Error('sem áudio'); });
-    await t('Voz da Nara (grátis)', true, async () => { if (!(await voice.synth('Olá, eu sou a Nara.'))) throw new Error('sem voz — rode de novo o instalador'); });
+    await t('Voz do assistente (grátis)', true, async () => { if (!(await voice.synth('Olá, eu sou a assistente do KatCod.'))) throw new Error('sem voz — rode de novo o instalador'); });
     await t('Groq (ouvir o Atom)', s.groqKey, async () => { const r = await voice.transcribe(llm.pcmToWav(Buffer.alloc(32000))); if (r == null) throw new Error('sem chave'); });
     return send(res, 200, out);
   }
   if (m === 'POST' && p === '/api/nara/test-voice') {
-    await nara.speak('Oi! Eu sou a Nara. Estou pronta para trabalhar.');
+    await nara.speak('Oi! Eu sou a assistente do KatCod. Estou pronta para trabalhar.');
     return send(res, 200, { ok: true });
   }
   if (m === 'GET' && p === '/api/schedule/preview') {

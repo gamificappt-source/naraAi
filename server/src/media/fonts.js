@@ -1,6 +1,6 @@
 // Biblioteca de fontes: você cola o código de incorporação do Google Fonts
 // (<link href="https://fonts.googleapis.com/css2?family=...">, @import ou só o link)
-// e a Nara baixa cada variação (peso/itálico) em .ttf para usar nos vídeos e carrosséis.
+// e o KatCod baixa cada variação (peso/itálico) em .ttf para usar nos vídeos e carrosséis.
 const fs = require('fs');
 const path = require('path');
 const { DATA_DIR, ensureDir, readJSON, writeJSON, logger } = require('../util');

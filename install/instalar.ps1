@@ -3,8 +3,8 @@
 #  Uso (PowerShell):  irm https://raw.githubusercontent.com/gamificappt-source/naraAi/claude/nara-content-automation-vuhcas/install/instalar.ps1 | iex
 #  ou dois cliques em INSTALAR-NARA-WINDOWS.bat
 #
-#  Instala: Git, Node.js, ffmpeg, Python + voz grátis; baixa a Nara em C:\NARA\naraAi;
-#  cria as pastas de referências e gravações; libera a porta 8080; deixa a Nara ligando sozinha
+#  Instala: Git, Node.js, ffmpeg, Python + voz grátis; baixa o KatCod em C:\NARA\naraAi;
+#  cria as pastas de referências e gravações; libera a porta 8080; deixa o KatCod ligando sozinha
 #  com o Windows (em segundo plano, sem janela, sem precisar do app do Claude aberto).
 #  NENHUMA chave vem junto: cada cliente cola as próprias chaves no painel (Ajustes → Integrações).
 #
@@ -50,7 +50,7 @@ if (-not (Test-Path "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.
   winget install --id Microsoft.Edge -e --silent --accept-source-agreements --accept-package-agreements | Out-Null
 }
 
-Passo "Baixando a Nara em $Dir"
+Passo "Baixando o KatCod em $Dir"
 New-Item -ItemType Directory -Force -Path $Base | Out-Null
 if (Test-Path (Join-Path $Dir '.git')) {
   git -C $Dir fetch origin $Branch
@@ -67,12 +67,12 @@ if (Test-Path (Join-Path $Dir '.git')) {
     git clone --branch $Branch $Repo $Dir
   }
 }
-if (-not (Test-Path (Join-Path $Dir 'server\src\index.js'))) { Write-Host 'Nao consegui baixar a Nara.' -ForegroundColor Red; return }
+if (-not (Test-Path (Join-Path $Dir 'server\src\index.js'))) { Write-Host 'Nao consegui baixar o KatCod.' -ForegroundColor Red; return }
 
 Passo 'Instalando as dependências do servidor'
 Push-Location (Join-Path $Dir 'server'); npm install --omit=dev --no-audit --no-fund; Pop-Location
 
-Passo 'Instalando a voz grátis da Nara (Edge TTS)'
+Passo 'Instalando a voz grátis do KatCod (Edge TTS)'
 python -m pip install --upgrade --quiet edge-tts
 RefreshPath
 $scripts = python -c "import sysconfig;print(sysconfig.get_path('scripts'))"
@@ -103,7 +103,7 @@ $cmd = Join-Path $Dir 'install\run-nara-windows.cmd'
 $vbs = Join-Path ([Environment]::GetFolderPath('Startup')) 'Nara.vbs'
 Set-Content -Path $vbs -Encoding ASCII -Value "CreateObject(""WScript.Shell"").Run """"""$cmd"""""", 0, False"
 
-Passo 'Ligando a Nara'
+Passo 'Ligando o KatCod'
 Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -like '*src\index.js*' -or $_.CommandLine -like '*src/index.js*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
 Start-Process wscript.exe -ArgumentList "`"$vbs`""
 $cfg = Join-Path $Dir 'server\data\config.json'
@@ -113,7 +113,7 @@ $ip = (Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Wher
 
 Write-Host ''
 Write-Host '=============================================================' -ForegroundColor Green
-Write-Host ' PRONTO! A Nara está rodando em segundo plano.' -ForegroundColor Green
+Write-Host ' PRONTO! O KatCod está rodando em segundo plano.' -ForegroundColor Green
 Write-Host '  Painel neste PC:   http://localhost:8080'
 if ($ip) { Write-Host "  No celular:        http://$($ip):8080" }
 Write-Host "  SENHA DO PAINEL:   $senha" -ForegroundColor Yellow

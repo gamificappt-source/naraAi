@@ -72,6 +72,39 @@ function build() {
     };
   });
 
+  // curtidas por dia de publicação, separado por perfil (14 dias)
+  const ymd = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: c.settings.timezone });
+  const likesDaily = daily.map((d) => {
+    const row = { date: d.date };
+    for (const p of c.profiles) row[p.id] = all.filter((j) => j.profileId === p.id && j.status === 'done' && j.postedAt && ymd(j.postedAt) === d.date).reduce((s, j) => s + likesOf(j.metrics), 0);
+    return row;
+  });
+
+  // seguidores por perfil (30 dias), para o gráfico com uma linha por perfil
+  const followersByProfile = days.slice(-30).map((d) => {
+    const row = { date: d };
+    for (const p of c.profiles) { const f = sumF(followersAt(hist[d], p.id)); row[p.id] = f == null ? null : f; }
+    return row;
+  });
+
+  // o que faz sucesso: curtidas médias por tipo de post, em cada perfil (últimos 30 dias)
+  const since30 = Date.now() - 30 * 86400000;
+  const done30 = all.filter((j) => j.status === 'done' && j.postedAt && new Date(j.postedAt).getTime() > since30);
+  const kindOf = (j) => (j.type === 'edit' ? 'video' : j.type);
+  const byType = c.profiles.map((p) => {
+    const row = { id: p.id, name: p.name };
+    for (const k of ['video', 'carousel', 'image']) {
+      const js = done30.filter((j) => j.profileId === p.id && kindOf(j) === k && j.metrics);
+      const likes = js.reduce((s, j) => s + likesOf(j.metrics), 0);
+      row[k] = { posts: js.length, likes, avg: js.length ? Math.round(likes / js.length) : null, comments: js.reduce((s, j) => s + commentsOf(j.metrics), 0) };
+    }
+    return row;
+  });
+  const postRow = (j) => ({ id: j.id, title: j.title, profileId: j.profileId, profileName: j.profileName, type: kindOf(j), postedAt: j.postedAt, views: viewsOf(j.metrics), likes: likesOf(j.metrics), comments: commentsOf(j.metrics), results: j.results, files: j.files });
+  const measured = done30.filter((j) => j.metrics).map(postRow);
+  const best = [...measured].sort((a, b) => b.likes - a.likes || b.comments - a.comments).slice(0, 5);
+  const worst = measured.length > 5 ? [...measured].sort((a, b) => a.likes - b.likes || a.comments - b.comments).slice(0, 5) : [];
+
   const top = recent
     .map((j) => ({ id: j.id, title: j.title, profileId: j.profileId, profileName: j.profileName, type: j.type, postedAt: j.postedAt, views: viewsOf(j.metrics), likes: likesOf(j.metrics), comments: commentsOf(j.metrics), results: j.results }))
     .sort((a, b) => b.views - a.views || b.likes - a.likes)
@@ -79,9 +112,9 @@ function build() {
 
   const alerts = [];
   const fails = all.filter((j) => j.status === 'failed' && (j.updatedAt || j.createdAt) > new Date(Date.now() - 86400000).toISOString());
-  if (fails.length) alerts.push({ level: 'error', text: `${fails.length} ${fails.length === 1 ? 'conteúdo falhou' : 'conteúdos falharam'} nas últimas 24 h`, link: '#/conteudos?f=failed' });
+  if (fails.length) alerts.push({ level: 'error', text: `${fails.length} ${fails.length === 1 ? 'conteúdo falhou' : 'conteúdos falharam'} nas últimas 24 h`, link: '#/esteira?f=failed' });
   const waiting = all.filter((j) => j.status === 'awaiting_approval').length;
-  if (waiting) alerts.push({ level: 'warn', text: `${waiting} ${waiting === 1 ? 'conteúdo espera' : 'conteúdos esperam'} sua aprovação`, link: '#/conteudos?f=awaiting_approval' });
+  if (waiting) alerts.push({ level: 'warn', text: `${waiting} ${waiting === 1 ? 'conteúdo espera' : 'conteúdos esperam'} sua aprovação`, link: '#/esteira?f=awaiting_approval' });
   for (const p of c.profiles) {
     if (p.tiktok && p.tiktok.refreshExpiresAt && new Date(p.tiktok.refreshExpiresAt).getTime() - Date.now() < 10 * 86400000) alerts.push({ level: 'warn', text: `TikTok de ${p.name}: reconecte nos próximos dias (a autorização vence)`, link: `#/perfil/${p.id}/redes` });
   }
@@ -99,7 +132,8 @@ function build() {
       queue: all.filter((j) => ['queued', 'producing', 'ready', 'publishing'].includes(j.status)).length,
       waiting,
     },
-    series, daily, profiles, top, alerts,
+    series, daily, likesDaily, followersByProfile, byType, best, worst, profiles, top, alerts,
+    likes30: measured.reduce((t, j) => t + j.likes, 0),
   };
 }
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nara — conectando o TikTok</title>
+<title>KatCod — conectando o TikTok</title>
 <style>
   :root{color-scheme:light dark}
   body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#0f1115;color:#e8eaed}
@@ -16,16 +16,16 @@
 </head>
 <body>
 <div class="card">
-  <h1 id="t">Conectando o TikTok à Nara…</h1>
-  <p id="m">Aguarde, você será levado de volta para a Nara neste computador.</p>
+  <h1 id="t">Conectando o TikTok à KatCod…</h1>
+  <p id="m">Aguarde, você será levado de volta para o KatCod neste computador.</p>
   <div id="manual" hidden>
-    <p>Se a Nara não abriu sozinha, copie o endereço abaixo e cole na Nara em <b>Perfil → Redes → TikTok → "Colar endereço de retorno"</b>.</p>
+    <p>Se o KatCod não abriu sozinho, copie o endereço abaixo e cole no KatCod em <b>Perfil → Redes → TikTok → "Colar endereço de retorno"</b>.</p>
     <code id="u"></code>
     <button id="c">Copiar endereço</button>
   </div>
 </div>
 <script>
-  // Esta página só repassa o código do login para a Nara que roda no computador (http://localhost:8080).
+  // Esta página só repassa o código do login para o KatCod que roda no computador (http://localhost:8080).
   // Nada é guardado aqui.
   var q = location.search;
   var err = new URLSearchParams(q).get('error');
@@ -39,7 +39,7 @@
     location.replace('http://localhost:8080/oauth/tiktok/callback' + q);
   } else {
     document.getElementById('t').textContent = 'Página de retorno do login do TikTok';
-    document.getElementById('m').textContent = 'Use o botão "Conectar TikTok" na página do perfil, dentro da Nara.';
+    document.getElementById('m').textContent = 'Use o botão "Conectar TikTok" na página do perfil, dentro do KatCod.';
   }
 </script>
 </body>

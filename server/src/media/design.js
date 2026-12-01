@@ -1,4 +1,4 @@
-// Motor de DESIGN da Nara: a Claude diagrama (HTML/CSS) e o Edge sem janela renderiza.
+// Motor de DESIGN do KatCod: a Claude diagrama (HTML/CSS) e o Edge sem janela renderiza.
 // Carrossel: cada slide é uma <section class="slide"> de 1080x1350 → PNG nítido.
 // (Vídeo: a mesma ideia com animação no tempo — ver renderAnimation.)
 const fs = require('fs');
@@ -38,7 +38,7 @@ async function browser() {
 async function commonsSearch(query, n = 4) {
   const u = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=' + n * 3 +
     '&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=1400&gsrsearch=' + encodeURIComponent(query);
-  const res = await fetchRetry(u, { headers: { 'User-Agent': 'NaraBot/1.0 (conteudo pessoal)' } }, { tries: 2, timeoutMs: 20000 });
+  const res = await fetchRetry(u, { headers: { 'User-Agent': 'KatCodBot/1.0 (conteudo pessoal)' } }, { tries: 2, timeoutMs: 20000 });
   const d = await res.json().catch(() => ({}));
   const pages = Object.values((d.query && d.query.pages) || {});
   return pages
@@ -52,7 +52,7 @@ async function commonsSearch(query, n = 4) {
 const JUNK = /(logo|icon|flag|bandeira|commons|wiki|edit|question|symbol|stub|portal|padlock|crystal|nuvola|disambig|ambox|button|arrow|signature|assinatura|wappen|coat[_ ]of[_ ]arms|brasao|brasão|escudo|relief|location[_ ]map|locator|blank[_ ]map|karte[_ ])/i;
 async function wikiApi(lang, params) {
   const u = `https://${lang}.wikipedia.org/w/api.php?format=json&origin=*&` + new URLSearchParams(params);
-  const r = await fetchRetry(u, { headers: { 'User-Agent': 'NaraBot/1.0 (conteudo pessoal)' } }, { tries: 2, timeoutMs: 20000 });
+  const r = await fetchRetry(u, { headers: { 'User-Agent': 'KatCodBot/1.0 (conteudo pessoal)' } }, { tries: 2, timeoutMs: 20000 });
   return r.json().catch(() => ({}));
 }
 async function wikiImages(query, lang, n = 6) {
@@ -106,13 +106,13 @@ async function newsImages(query, lang = 'pt', n = 4) {
 
 // ---------- Openverse (fotos com licença livre) e Biblioteca do Congresso dos EUA (domínio público) ----------
 async function openverseImages(query, n = 3) {
-  const r = await fetchRetry(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(query)}&page_size=12&mature=false`, { headers: { 'User-Agent': 'NaraBot/1.0' } }, { tries: 2, timeoutMs: 20000 });
+  const r = await fetchRetry(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(query)}&page_size=12&mature=false`, { headers: { 'User-Agent': 'KatCodBot/1.0' } }, { tries: 2, timeoutMs: 20000 });
   const d = await r.json().catch(() => ({}));
   return (d.results || []).filter((x) => (x.width || 0) >= 700 && (x.height || 0) >= 500).slice(0, n)
     .map((x) => ({ url: x.url, title: x.title || query, width: Math.min(x.width, 1400), height: Math.round(x.height * Math.min(1, 1400 / x.width)), credit: x.source ? `${x.creator || ''} / ${x.source}`.replace(/^ \/ /, '').slice(0, 40) : '' }));
 }
 async function locImages(query, n = 3) {
-  const r = await fetchRetry(`https://www.loc.gov/photos/?q=${encodeURIComponent(query)}&fo=json&c=10`, { headers: { 'User-Agent': 'NaraBot/1.0' } }, { tries: 2, timeoutMs: 20000 });
+  const r = await fetchRetry(`https://www.loc.gov/photos/?q=${encodeURIComponent(query)}&fo=json&c=10`, { headers: { 'User-Agent': 'KatCodBot/1.0' } }, { tries: 2, timeoutMs: 20000 });
   const d = await r.json().catch(() => ({}));
   return (d.results || []).map((x) => {
     const urls = (x.image_url || []).filter((u) => /\.jpg/i.test(u));
@@ -155,7 +155,7 @@ async function gatherImages(queries, dir, perQuery = 2, want = 10) {
       seen.add(img.url);
       seen.add(key);
       try {
-        const r = await fetchRetry(img.url, { headers: { 'User-Agent': 'NaraBot/1.0' } }, { tries: 2, timeoutMs: 30000 });
+        const r = await fetchRetry(img.url, { headers: { 'User-Agent': 'KatCodBot/1.0' } }, { tries: 2, timeoutMs: 30000 });
         if (!r.ok) continue;
         const buf = Buffer.from(await r.arrayBuffer());
         // a mesma foto às vezes aparece com outro nome em outra Wikipédia: compara o conteúdo (e o tamanho)

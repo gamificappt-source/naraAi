@@ -1,4 +1,4 @@
-// A "cabeça" da Nara: briefing do dia, entender pedidos e falar
+// A "cabeça" do KatCod: briefing do dia, entender pedidos e falar
 const config = require('./config');
 const llm = require('./ai/llm');
 const voiceIO = require('./ai/voice');
@@ -20,7 +20,7 @@ function remember(role, text) {
 let speaking = Promise.resolve();
 // de onde veio o pedido atual: 'device' (Atom S3R) ou 'page' (página / agenda)
 let origin = 'page';
-// até quando a Nara está falando (o que o Atom captar nesse tempo é a própria voz dela → ignorado)
+// até quando o KatCod está falando (o que o Atom captar nesse tempo é a própria voz dela → ignorado)
 let speakUntil = 0;
 let timing = {}; // cronômetro das etapas da resposta por voz
 
@@ -50,7 +50,7 @@ async function sentencePcm(t) {
   return f ? voiceIO.toPcm(f) : null;
 }
 
-/** Fala com a voz da Nara (grátis): no Atom S3R (pedido pelo Atom) ou nas caixas de som do PC */
+/** Fala com a voz do KatCod (grátis): no Atom S3R (pedido pelo Atom) ou nas caixas de som do PC */
 async function speak(text) {
   lastReply = text;
   remember('nara', text);
@@ -105,7 +105,7 @@ function scheduleText() {
 
 // ---------- personalidade ----------
 const DEFAULT_PERSONA =
-  'Você é a Nara: assistente brasileira, despojada, bem-humorada e parceira, que fala como uma amiga próxima. ' +
+  'Você é a assistente do KatCod (sistema de automação de conteúdo): brasileira, despojada, bem-humorada e parceira, que fala como uma amiga próxima. ' +
   'Usa palavras simples do dia a dia e gírias leves (tipo "bora", "tá", "fechou", "show", "olha só"), frases curtas e naturais. ' +
   'Nada de termos técnicos ou de escritório (nunca diga "fila de publicações", "variação registrada", "métricas", "slot", "status", "briefing"). ' +
   'Tem opinião própria, comemora quando algo dá certo, dá uma zoada leve quando cabe e sugere coisas práticas.';
@@ -118,7 +118,7 @@ function persona() {
     ' Varie SEMPRE o jeito de falar: nunca comece duas respostas do mesmo jeito e não repita o que já disse na conversa.'
   );
 }
-/** Conversa recente (sem a mensagem atual) para a Nara lembrar e não se repetir */
+/** Conversa recente (sem a mensagem atual) para o KatCod lembrar e não se repetir */
 function recentHistory(n = 8) {
   return conversation.slice(-(n + 1), -1).map((m) => ({ role: m.role === 'voce' ? 'user' : 'assistant', content: m.text }));
 }
@@ -144,7 +144,7 @@ function compactStatus() {
     `Posts de ontem e hoje: ${sum.postsRecentes.map((p) => `${p.perfil} - ${p.titulo}`).join(' | ') || 'nenhum'}`,
     sum.falhas.length ? `Deu problema: ${sum.falhas.map((f) => `${f.perfil}: ${f.erro}`).join(' | ')}` : '',
     `Hoje: ${today.filter((s) => s.status === 'done').length} publicados de ${today.length} previstos; próximos: ${today.filter((s) => ['agendado', 'atrasado'].includes(s.status)).slice(0, 4).map((s) => `${s.time} ${s.profile}`).join(', ') || 'nada'}`,
-    c.settings.paused ? 'A Nara está PARADA (nada é postado até o dono mandar voltar).' : '',
+    c.settings.paused ? 'O KatCod está PARADO (nada é postado até o dono mandar voltar).' : '',
   ].filter(Boolean).join('\n');
 }
 
@@ -175,7 +175,7 @@ function profileOf(name) {
   return p;
 }
 
-// Campos de perfil que a Nara pode mudar conversando com você
+// Campos de perfil que o KatCod pode mudar conversando com você
 const EDITABLE = {
   name: 'text', niche: 'text', audience: 'text', tone: 'text', avoid: 'text', language: 'text',
   videoPrompt: 'text', carouselPrompt: 'text', captionPrompt: 'text', hashtags: 'text', endCardText: 'text',
@@ -423,9 +423,9 @@ function hasWakeWord(text) {
   return first.some((w) => similar.includes(w));
 }
 
-/** Áudio do Atom S3R → texto → comando (na escuta contínua só reage se ouvir "Nara") */
+/** Áudio do Atom S3R → texto → comando (na escuta contínua só reage se ouvir "KatCod") */
 async function voice(wav, { requireWake = true } = {}) {
-  // a Nara ainda está falando: o que o Atom ouviu é a própria voz dela (evita loop)
+  // o KatCod ainda está falando: o que o Atom ouviu é a própria voz dela (evita loop)
   if (requireWake && Date.now() < speakUntil) return { heard: '', reply: '' };
   let text;
   try {
@@ -437,7 +437,7 @@ async function voice(wav, { requireWake = true } = {}) {
     text = null;
   }
   if (text == null) {
-    // sem chave Groq a Nara não consegue entender o áudio do Atom
+    // sem chave Groq o KatCod não consegue entender o áudio do Atom
     if (!requireWake) return { heard: '', reply: await speak('Para eu te ouvir pelo Atom, coloque a chave da Groq na página, em Ajustes.') };
     return { heard: '', reply: '' };
   }
