@@ -69,6 +69,24 @@ Ele quer qualidade profissional (design de agência) e economia de tokens da ass
   nara_organizar_perfil, nara_imagem_ia).
 - Página do perfil: 3 colunas (abas | configuração | lateral com agenda de hoje, produção e imagem IA); estatísticas na aba Resultados.
 
+## Produto para clientes (dez/2026)
+- O dono vai VENDER a Nara: instalar em PCs de clientes. Instalador `install/instalar.ps1` (1 comando: `irm …/install/instalar.ps1 | iex`;
+  `.bat` chama o mesmo). Nenhuma chave vai no repositório (repo PÚBLICO; `server/data` no .gitignore). Cliente cola as chaves no painel.
+- Guia PDF do passo a passo (Meta com usuário do sistema, TikTok, YouTube, perfis): `docs/Guia-Nara-Instalacao.pdf` (fonte `docs/guia/guia-nara.html`,
+  gerado pelo Edge com puppeteer). Páginas públicas para Meta/TikTok em `docs/` (privacidade, termos, tiktok-retorno) → GitHub Pages da pasta /docs.
+- Painel novo (dez/2026): `web/index.html` + `web/app.css` + `web/app.js` (SPA vanilla, ícones SVG de traço, sem emojis, responsivo).
+  Rotas: #/painel #/conteudos #/perfis #/perfil/<id>/<aba> #/gravacoes #/anuncios #/assistente #/ajustes/<aba>. Números do painel: `server/src/dashboard.js` (em state.dash).
+- TikTok: `publish/tiktok.js` (Content Posting API, FILE_UPLOAD em partes, creator_info, privacidade escolhida pelo dono, carrossel → vídeo de slides).
+  Redirect https = página-ponte `docs/tiktok-retorno.html` que repassa para `http://localhost:8080/oauth/tiktok/callback`. App não auditado = posts "Só eu".
+- Anúncios Meta: `ads.js` (campanha ODAX → conjunto com público da IA → criativo do post do IG → anúncio). Só com aprovação na página (confirm:true),
+  teto mensal `settings.ads.monthlyCap` (0 = desligado). Registro em `data/ads.json`, números 07:00 e 22:00.
+- Token da Meta do dono NÃO tem instagram_manage_insights (por isso views = 0) nem pages_show_list (anúncios precisam). Gerar de novo com as permissões do guia.
+- Edição de vídeo gravado: `media/editor.js` (job type `edit`). Pasta `C:\NARA\Gravacoes\<perfil>` (vigiada a cada 2 min) ou upload na página;
+  referência de edição em `C:\NARA\Referencias\<perfil>\Edicao` (analisada 1x, cache `refcache-edicao.json`). Groq transcreve → corta silêncios →
+  base 1080p → Claude cria camada TRANSPARENTE (vê só texto + 4 fotos de 270 px) → PNGs com alpha → ffmpeg sobrepõe (+ zoom punch-in). ~7 min por 40 s.
+  `compose()` refaz só a montagem a partir de `edicao.html`/`edicao.json` sem chamar a Claude.
+- A Nara NÃO depende do app Claude aberto: roda pelo atalho Nara.vbs e o Claude Code usa o login salvo em ~/.claude (verificado).
+
 ## Pausas
 - Pausa geral: Ajustes (settings.paused). Pausa de UM perfil: botão "Pausar perfil" na página do perfil → `enabled:false` +
   `pausedUntil` (AAAA-MM-DD opcional); o scheduler religa sozinho quando a data chega.

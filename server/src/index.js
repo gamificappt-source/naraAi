@@ -12,6 +12,7 @@ const llm = require('./ai/llm');
 const voice = require('./ai/voice');
 const youtube = require('./publish/youtube');
 const instagram = require('./publish/instagram');
+const tiktok = require('./publish/tiktok');
 const { DATA_DIR, WEB_DIR, logger, nowInTz, uid } = require('./util');
 const { FONTS_DIR } = require('./media/fonts');
 const fonts = require('./media/fonts');
@@ -21,6 +22,9 @@ const hotspot = require('./hotspot');
 const xiaozhi = require('./xiaozhi');
 const aiimages = require('./media/aiimages');
 const { organizeProfile } = require('./profileSetup');
+const ads = require('./ads');
+const editor = require('./media/editor');
+const dashboard = require('./dashboard');
 
 const PORT = Number(process.env.PORT) || 8080;
 let lastDevice = null; // última vez que o Atom S3R falou com a Nara
@@ -91,10 +95,12 @@ function state() {
     jobs: jobs.list().slice(-80).reverse(),
     busy: jobs.isBusy(),
     stats: analytics.summary(),
+    dash: (() => { try { return dashboard.build(); } catch (e) { return { error: e.message }; } })(),
+    ads: (() => { try { const v = ads.view(); return { monthSpend: v.monthSpend, monthlyCap: v.monthlyCap, active: v.list.filter((a) => a.status === 'ativo').length }; } catch (_) { return {}; } })(),
     statsHistory: analytics.all(),
     conversation: nara.conversation().slice(-30),
     logs: logger.recent().slice(-120),
-    system: { addresses: lanAddresses(), port: PORT, uptime: Math.round(process.uptime()), node: process.version, freeMem: Math.round(os.freemem() / 1048576), device: lastDevice, hotspot: hotspot.status(), xiaozhi: xiaozhi.status() },
+    system: { claude: llm.claudeAvailable(), addresses: lanAddresses(), port: PORT, uptime: Math.round(process.uptime()), node: process.version, freeMem: Math.round(os.freemem() / 1048576), device: lastDevice, hotspot: hotspot.status(), xiaozhi: xiaozhi.status() },
   };
 }
 
@@ -126,6 +132,17 @@ async function route(req, res) {
       return send(res, 200, okPage(`✅ YouTube conectado ao perfil “${prof.name}” (${prof.youtube.channelTitle || 'canal'})`));
     } catch (e) {
       return send(res, 400, okPage('❌ ' + e.message));
+    }
+  }
+
+  // retorno do login do TikTok (quando o Redirect URI aponta para a página-ponte, ela manda o navegador para cá)
+  if (m === 'GET' && p === '/oauth/tiktok/callback') {
+    try {
+      if (url.searchParams.get('error')) throw new Error(url.searchParams.get('error_description') || url.searchParams.get('error'));
+      const prof = await tiktok.exchangeCode(url.searchParams.get('state'), url.searchParams.get('code'));
+      return send(res, 200, okPage(`TikTok conectado ao perfil “${prof.name}”${prof.tiktok.username ? ` (@${prof.tiktok.username})` : ''}`));
+    } catch (e) {
+      return send(res, 400, okPage('Não conectou: ' + e.message));
     }
   }
 
@@ -367,6 +384,82 @@ async function route(req, res) {
     const prof = await youtube.exchangeCode(profileId, code);
     return send(res, 200, { ok: true, channel: prof.youtube.channelTitle });
   }
+  // ---------- TikTok ----------
+  if ((mm = p.match(/^\/api\/tiktok\/auth\/([\w-]+)$/)) && m === 'GET') return send(res, 200, { url: tiktok.authUrl(mm[1]) });
+  if (m === 'POST' && p === '/api/tiktok/code') {
+    // o dono cola o endereço inteiro que apareceu depois do login (ou só o código)
+    const b = await json(req);
+    let code = String(b.code || '').trim();
+    let state = b.state || b.profileId;
+    if (/^https?:\/\//.test(code)) {
+      const u = new URL(code);
+      state = u.searchParams.get('state') || state;
+      code = u.searchParams.get('code');
+    }
+    const prof = await tiktok.exchangeCode(state, code);
+    return send(res, 200, { ok: true, username: prof.tiktok.username });
+  }
+  if ((mm = p.match(/^\/api\/tiktok\/([\w-]+)\/creator$/)) && m === 'GET') {
+    const prof = config.getProfile(mm[1]);
+    if (!prof) return send(res, 404, { error: 'perfil não encontrado' });
+    const info = await tiktok.creatorInfo(prof);
+    return send(res, 200, { ...info, labels: tiktok.PRIVACY_LABEL });
+  }
+  if ((mm = p.match(/^\/api\/tiktok\/([\w-]+)\/disconnect$/)) && m === 'POST') {
+    const prof = config.getProfile(mm[1]);
+    if (!prof) return send(res, 404, { error: 'perfil não encontrado' });
+    Object.assign(prof.tiktok, { enabled: false, accessToken: '', refreshToken: '', expiresAt: '', refreshExpiresAt: '', openId: '', username: '', nickname: '' });
+    config.save();
+    return send(res, 200, { ok: true });
+  }
+  // ---------- vídeos gravados para a Nara editar ----------
+  if ((mm = p.match(/^\/api\/edits\/([\w-]+)$/)) && m === 'GET') {
+    const prof = config.getProfile(mm[1]);
+    if (!prof) return send(res, 404, { error: 'perfil não encontrado' });
+    return send(res, 200, editor.listRecordings(prof));
+  }
+  // envio do vídeo pela página (arquivo grande: vai direto para o disco, sem limite de tamanho)
+  if ((mm = p.match(/^\/api\/edits\/([\w-]+)\/upload$/)) && m === 'POST') {
+    const prof = config.getProfile(mm[1]);
+    if (!prof) return send(res, 404, { error: 'perfil não encontrado' });
+    const name = path.basename(String(url.searchParams.get('name') || 'video.mp4')).replace(/[^\w.\- ]/g, '_');
+    if (!editor.VIDEO.test(name)) return send(res, 400, { error: 'Envie um vídeo (MP4, MOV, MKV, WEBM)' });
+    const dir = editor.inboxDir(prof);
+    let out = path.join(dir, name);
+    for (let i = 2; fs.existsSync(out); i++) out = path.join(dir, name.replace(/(\.\w+)$/, `-${i}$1`));
+    await new Promise((resolve, reject) => {
+      const ws = fs.createWriteStream(out);
+      req.pipe(ws);
+      ws.on('finish', resolve);
+      ws.on('error', reject);
+      req.on('error', reject);
+    });
+    const job = jobs.enqueue({ profileId: prof.id, type: 'edit', topic: path.basename(out), reason: 'vídeo enviado pela página', source: out });
+    editor.markSeen(`${out}|${fs.statSync(out).size}`, job.id);
+    return send(res, 200, { job });
+  }
+  if ((mm = p.match(/^\/api\/edits\/([\w-]+)\/(open|openref)$/)) && m === 'POST') {
+    const prof = config.getProfile(mm[1]);
+    if (!prof) return send(res, 404, { error: 'perfil não encontrado' });
+    const dir = mm[2] === 'open' ? editor.inboxDir(prof) : editor.refDir(prof);
+    require('child_process').spawn(process.platform === 'win32' ? 'explorer.exe' : 'xdg-open', [dir], { detached: true, stdio: 'ignore' }).unref();
+    return send(res, 200, { dir });
+  }
+  // ---------- anúncios (Meta) ----------
+  if (m === 'GET' && p === '/api/ads') return send(res, 200, ads.view());
+  if ((mm = p.match(/^\/api\/ads\/discover\/([\w-]+)$/)) && m === 'GET') {
+    const prof = config.getProfile(mm[1]);
+    if (!prof) return send(res, 404, { error: 'perfil não encontrado' });
+    return send(res, 200, await ads.discover(prof));
+  }
+  if (m === 'POST' && p === '/api/ads/preview') return send(res, 200, await ads.preview(await json(req)));
+  if (m === 'POST' && p === '/api/ads') {
+    const b = await json(req);
+    if (b.confirm !== true) return send(res, 400, { error: 'Confirme o valor antes de criar o anúncio' });
+    return send(res, 200, { ad: await ads.create(b), ...ads.view() });
+  }
+  if ((mm = p.match(/^\/api\/ads\/([\w-]+)\/(pausar|retomar|cancelar)$/)) && m === 'POST') return send(res, 200, { ad: await ads.setStatus(mm[1], mm[2]), ...ads.view() });
+  if (m === 'POST' && p === '/api/ads/refresh') { await ads.refresh(); return send(res, 200, ads.view()); }
   if (m === 'POST' && p === '/api/instagram/test') {
     const b = await json(req);
     const prof = config.getProfile(b.profileId);
@@ -421,6 +514,8 @@ scheduler.daily('estatisticas-manha', '06:30', () => analytics.snapshot());
 scheduler.daily('estatisticas-tarde', '14:30', () => analytics.snapshot(), 120);
 scheduler.daily('estatisticas-noite', '23:45', () => analytics.snapshot(), 14);
 scheduler.daily('limpeza', '03:10', () => jobs.cleanup());
+scheduler.daily('anuncios-manha', '07:00', () => ads.refresh());
+scheduler.daily('anuncios-noite', '22:00', () => ads.refresh(), 60);
 scheduler.daily('token-instagram', '04:20', async () => {
   for (const prof of config.load().profiles) await instagram.refreshToken(prof);
 });

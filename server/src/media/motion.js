@@ -377,4 +377,4 @@ async function makeVideo({ dir, profile, script, audio, logo = null, refImages =
   return { file: final, credit: design.creditLine(html, photos) };
 }
 
-module.exports = { overlayForTest: ({ groups, total }) => overlay({ groups, sub: { font: "Anton", highlight: "#E53935" }, endT: total + 0.1, endDur: 0, logo: null, endText: "" }), makeVideo, wordTimes, alignScript, sceneTimes, captionGroups, renderFrames, W, H };
+module.exports = { overlay, overlayForTest: ({ groups, total }) => overlay({ groups, sub: { font: "Anton", highlight: "#E53935" }, endT: total + 0.1, endDur: 0, logo: null, endText: "" }), makeVideo, wordTimes, alignScript, sceneTimes, captionGroups, renderFrames, W, H };

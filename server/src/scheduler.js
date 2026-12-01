@@ -86,7 +86,24 @@ function daily(name, timeFn, fn, maxLateMin = 1440) {
   dailyTasks.push({ name, timeFn, fn, maxLateMin });
 }
 
+let lastInbox = 0;
+function checkRecordings() {
+  if (Date.now() - lastInbox < 120000) return;
+  lastInbox = Date.now();
+  const editor = require('./media/editor');
+  for (const p of config.load().profiles) {
+    if (!p.enabled || (p.edit && p.edit.watch === false)) continue;
+    try {
+      for (const r of editor.pendingRecordings(p)) {
+        const job = jobs.enqueue({ profileId: p.id, type: 'edit', topic: r.name, reason: 'vídeo gravado', source: r.file });
+        editor.markSeen(r.key, job.id);
+      }
+    } catch (e) { require('./util').logger.warn('Pasta de gravações:', e.message); }
+  }
+}
+
 async function tick() {
+  try { checkRecordings(); } catch (_) {}
   const c = config.load();
   const now = nowInTz(c.settings.timezone);
   // perfil pausado com data para voltar: religa sozinho quando a data chega

@@ -7,11 +7,13 @@ const writer = require('./ai/writer');
 const music = require('./media/music');
 const youtube = require('./publish/youtube');
 const instagram = require('./publish/instagram');
+const tiktok = require('./publish/tiktok');
 const topics = require('./topics');
 const refs = require('./media/refs');
 const design = require('./media/design');
 const motion = require('./media/motion');
 const aiimages = require('./media/aiimages');
+const editor = require('./media/editor');
 const { DATA_DIR, ensureDir, readJSON, writeJSON, uid, logger, nowInTz } = require('./util');
 
 const JOBS_FILE = path.join(DATA_DIR, 'jobs.json');
@@ -34,11 +36,11 @@ function get(id) {
   return jobs.find((j) => j.id === id);
 }
 
-function enqueue({ profileId, type = 'video', topic = '', reason = 'agenda', slotKey = '', publishAt = '' }) {
+function enqueue({ profileId, type = 'video', topic = '', reason = 'agenda', slotKey = '', publishAt = '', source = '' }) {
   const p = config.getProfile(profileId);
   if (!p) throw new Error('Perfil não encontrado');
   const job = {
-    id: uid('j_'), profileId, profileName: p.name, type, topic, reason, slotKey, publishAt: publishAt || undefined,
+    id: uid('j_'), profileId, profileName: p.name, type, topic, reason, slotKey, publishAt: publishAt || undefined, source: source || undefined,
     status: 'queued', createdAt: new Date().toISOString(), steps: [], files: [], results: {},
   };
   jobs.push(job);
@@ -225,6 +227,20 @@ async function produceVideo(job, p) {
   throw new Error('O vídeo não foi feito (nada foi postado): ' + (lastErr ? lastErr.message : 'erro desconhecido'));
 }
 
+/** Vídeo GRAVADO pelo dono: a Nara edita (cortes, animações, legenda, capa) e devolve em 1080p */
+async function produceEdit(job, p) {
+  if (!job.source || !fs.existsSync(job.source)) throw new Error('O arquivo do vídeo gravado não foi encontrado: ' + (job.source || ''));
+  const dir = ensureDir(path.join(JOBS_DIR, job.id));
+  const logo = p.logoImage && fs.existsSync(path.join(REFS_DIR, p.logoImage)) ? path.join(REFS_DIR, p.logoImage) : null;
+  const r = await editor.editVideo({ src: job.source, dir, profile: p, logo, music: p.edit && p.edit.music ? music.pick(p) : null, onStep: (m) => step(job, m) });
+  job.title = r.meta.title || path.basename(job.source);
+  job.script = { title: job.title, caption: r.meta.caption, hashtags: r.meta.hashtags || [], description: r.meta.caption };
+  job.files = [path.relative(DATA_DIR, r.file)];
+  job.caption = captionFor(p, job.script);
+  job.description = `${r.meta.caption || ''}\n\n${(r.meta.hashtags || []).join(' ')}`;
+  step(job, `Edição pronta: ${Math.round(r.total)} s${r.cut > 0.5 ? ` (${r.cut.toFixed(0)} s de silêncio cortados)` : ''}`);
+}
+
 async function produceImages(job, p) {
   const dir = ensureDir(path.join(JOBS_DIR, job.id));
   const n = job.type === 'image' ? 1 : Math.min(10, Math.max(2, Number(p.carouselSlides) || 6));
@@ -286,7 +302,8 @@ async function publishJob(job) {
   persist();
   const files = job.files.map((f) => path.join(DATA_DIR, f));
   const errors = [];
-  if (job.type === 'video') {
+  const isVideo = job.type === 'video' || job.type === 'edit';
+  if (isVideo) {
     if (p.youtube.enabled && p.youtube.refreshToken && !job.results.youtube) {
       try {
         step(job, 'Postando no YouTube…');
@@ -304,6 +321,20 @@ async function publishJob(job) {
       step(job, 'Postando no Instagram…');
       job.results.instagram = await instagram.postImages(p, files, job.caption);
     } catch (e) { errors.push('Instagram: ' + e.message); }
+  }
+  // TikTok: vídeo direto; carrossel vira vídeo de slides
+  const tk = p.tiktok || {};
+  if (tk.enabled && tk.refreshToken && !job.results.tiktok && (isVideo ? tk.videos !== false : tk.carousels !== false)) {
+    try {
+      let file = files[0];
+      if (!isVideo) {
+        step(job, 'Montando o vídeo de slides para o TikTok…');
+        file = path.join(JOBS_DIR, job.id, 'tiktok.mp4');
+        if (!fs.existsSync(file)) await tiktok.slidesToVideo(files, file, music.pick(p));
+      }
+      step(job, 'Postando no TikTok…');
+      job.results.tiktok = await tiktok.postVideo(p, file, job.caption, { aigc: p.imageSource === 'ai' });
+    } catch (e) { errors.push('TikTok: ' + e.message); }
   }
   const posted = Object.keys(job.results).length;
   if (!posted && !errors.length) errors.push('Nenhuma rede ativada/conectada para este perfil — o conteúdo ficou salvo');
@@ -323,6 +354,14 @@ async function runJob(job) {
   job.status = 'producing';
   job.error = '';
   persist();
+  if (job.type === 'edit') {
+    await produceEdit(job, p);
+    const auto = p.edit && p.edit.autoPost;
+    job.status = auto ? 'ready' : 'awaiting_approval';
+    step(job, auto ? 'Pronto! Vai ser postado.' : 'Pronto! Confira e aprove na página para postar.');
+    if (auto) setImmediate(publishDue);
+    return;
+  }
   await ensureStyle(p);
   const kind = job.type === 'video' ? 'video' : 'carousel';
   let bankTopic = null;

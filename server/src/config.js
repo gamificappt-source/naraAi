@@ -23,6 +23,12 @@ const DEFAULT_SETTINGS = {
   pexelsKey: '', // opcional: mais imagens/fotos grátis
   youtubeClientId: '',
   youtubeClientSecret: '',
+  tiktokClientKey: '', // app do TikTok (developers.tiktok.com)
+  tiktokClientSecret: '',
+  tiktokRedirectUri: '', // endereço https cadastrado no app do TikTok (página de retorno)
+  metaAppId: '', // app da Meta (anúncios)
+  metaAppSecret: '',
+  ads: { monthlyCap: 0, currency: 'BRL' }, // teto de gasto por mês somando todos os perfis (0 = sem anúncios)
   publicUrl: '', // ex.: http://100.x.x.x:8080 (Tailscale) — só informativo
   hotspot: { enabled: false, ssid: 'Nara-Atom', pass: '' }, // rede Wi-Fi própria da Nara para o Atom S3R
   xiaozhi: { enabled: false, endpoint: '' }, // ponte com o xiaozhi.me (MCP 接入点: wss://api.xiaozhi.me/mcp/?token=...)
@@ -110,6 +116,15 @@ const DEFAULT_PROFILE = () => ({
   learnFromResults: true, // segue os assuntos que dão mais engajamento
   youtube: { enabled: false, privacy: 'public', categoryId: '24', madeForKids: false, rules: '', refreshToken: '', channelTitle: '', channelId: '' },
   instagram: { enabled: false, reels: true, carousels: true, images: true, shareToFeed: true, rules: '', userId: '', accessToken: '', username: '', tokenRefreshedAt: '' },
+  tiktok: {
+    enabled: false, videos: true, carousels: true, // carrossel vira vídeo de slides no TikTok
+    privacy: '', // PUBLIC_TO_EVERYONE | MUTUAL_FOLLOW_FRIENDS | FOLLOWER_OF_CREATOR | SELF_ONLY (o TikTok exige que o dono escolha)
+    allowComment: true, allowDuet: true, allowStitch: true,
+    brandOrganic: false, brandContent: false, // divulgação comercial (marca própria / parceria paga)
+    accessToken: '', refreshToken: '', expiresAt: '', refreshExpiresAt: '', openId: '', username: '', nickname: '', scope: '',
+  },
+  ads: { enabled: false, adAccountId: '', pageId: '', accessToken: '', placements: 'instagram' }, // anúncios (Meta)
+  edit: { watch: true, autoPost: false, cutSilences: true, music: false, aiImages: true, format: 'vertical', prompt: '' }, // edição de vídeos gravados (pasta Gravacoes)
   boost: { extraVideos: 0, until: '' }, // "Nara, foca no perfil X"
 });
 
@@ -155,7 +170,7 @@ function deepMerge(base, extra) {
   return base;
 }
 
-const SECRET_FIELDS = ['deepseekKey', 'anthropicKey', 'groqKey', 'fishKey', 'falKey', 'pexelsKey', 'youtubeClientSecret'];
+const SECRET_FIELDS = ['deepseekKey', 'anthropicKey', 'groqKey', 'fishKey', 'falKey', 'pexelsKey', 'youtubeClientSecret', 'tiktokClientSecret', 'metaAppSecret'];
 function mask(v) {
   if (!v) return '';
   return v.length <= 8 ? '••••' : v.slice(0, 4) + '••••' + v.slice(-4);
@@ -172,6 +187,9 @@ function publicView() {
     const q = structuredClone(p);
     q.youtube.refreshToken = p.youtube.refreshToken ? 'conectado' : '';
     q.instagram.accessToken = mask(p.instagram.accessToken);
+    q.tiktok.accessToken = '';
+    q.tiktok.refreshToken = p.tiktok.refreshToken ? 'conectado' : '';
+    q.ads.accessToken = mask(p.ads.accessToken);
     return q;
   });
   return { settings: s, profiles };
@@ -212,6 +230,8 @@ function upsertProfile(p) {
     p.instagram.tokenRefreshedAt = '';
   }
   if (p.youtube) delete p.youtube.refreshToken; // só o OAuth altera
+  if (p.tiktok) for (const k of ['accessToken', 'refreshToken', 'expiresAt', 'refreshExpiresAt', 'openId', 'scope']) delete p.tiktok[k];
+  if (p.ads && typeof p.ads.accessToken === 'string' && p.ads.accessToken.includes('••')) delete p.ads.accessToken;
   let existing = c.profiles.find((x) => x.id === p.id);
   if (!existing) {
     existing = DEFAULT_PROFILE();

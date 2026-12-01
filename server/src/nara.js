@@ -185,6 +185,7 @@ const EDITABLE = {
   imagePrompt: 'text', aiImages: 'num', imageRules: 'text', videoMode: 'text',
   autoPost: 'bool', enabled: 'bool', music: 'bool', endCard: 'bool', watermark: 'bool', learnFromResults: 'bool',
   'youtube.enabled': 'bool', 'youtube.privacy': 'text', 'youtube.rules': 'text', 'youtube.madeForKids': 'bool',
+  'tiktok.enabled': 'bool', 'tiktok.videos': 'bool', 'tiktok.carousels': 'bool', 'edit.autoPost': 'bool', 'edit.watch': 'bool', 'edit.cutSilences': 'bool', 'edit.prompt': 'text', 'ads.enabled': 'bool',
   'instagram.enabled': 'bool', 'instagram.rules': 'text', 'instagram.reels': 'bool', 'instagram.carousels': 'bool', 'instagram.images': 'bool',
   'subtitle.font': 'text', 'subtitle.color': 'text', 'subtitle.highlight': 'text', 'subtitle.position': 'text', 'subtitle.wordsPerLine': 'num',
 };

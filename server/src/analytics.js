@@ -4,6 +4,7 @@ const config = require('./config');
 const jobs = require('./jobs');
 const youtube = require('./publish/youtube');
 const instagram = require('./publish/instagram');
+const tiktok = require('./publish/tiktok');
 const { DATA_DIR, readJSON, writeJSON, nowInTz, addDays, logger } = require('./util');
 
 const STATS_FILE = path.join(DATA_DIR, 'stats.json');
@@ -23,6 +24,9 @@ async function profileStats(p) {
       s.instagram = await instagram.accountStats(p);
       try { Object.assign(s.instagram, await instagram.recentAverages(p)); } catch (e) { logger.warn('Média do Instagram:', e.message.slice(0, 150)); }
     } catch (e) { s.instagramError = e.message; }
+  }
+  if (p.tiktok && p.tiktok.refreshToken) {
+    try { s.tiktok = await tiktok.accountStats(p); } catch (e) { s.tiktokError = e.message; }
   }
   return s;
 }
@@ -64,6 +68,13 @@ async function snapshot() {
         try { j.metrics.instagram = await instagram.mediaStats(p, j.results.instagram.id); } catch (_) {}
       }
     }
+    const tkIds = js.map((j) => j.results.tiktok && j.results.tiktok.id).filter((id) => id && /^\d+$/.test(id));
+    if (tkIds.length && p.tiktok && p.tiktok.refreshToken) {
+      try {
+        const tk = await tiktok.videosStats(p, tkIds);
+        for (const j of js) if (j.results.tiktok && tk[j.results.tiktok.id]) j.metrics.tiktok = tk[j.results.tiktok.id];
+      } catch (_) {}
+    }
   }
   jobs.persist();
   // guarda só 120 dias
@@ -90,6 +101,7 @@ function summary() {
     const row = { profile: p.name };
     if (a.youtube) row.youtube = { inscritos: a.youtube.followers, variacao: b.youtube ? a.youtube.followers - b.youtube.followers : null, views_total: a.youtube.views };
     if (a.instagram) row.instagram = { seguidores: a.instagram.followers, variacao: b.instagram ? a.instagram.followers - b.instagram.followers : null };
+    if (a.tiktok) row.tiktok = { seguidores: a.tiktok.followers, variacao: b.tiktok ? a.tiktok.followers - b.tiktok.followers : null, curtidas: a.tiktok.likes };
     out.push(row);
   }
   const yday = addDays(today, -1);
