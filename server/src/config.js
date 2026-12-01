@@ -25,7 +25,7 @@ const DEFAULT_SETTINGS = {
   youtubeClientSecret: '',
   tiktokClientKey: '', // app do TikTok (developers.tiktok.com)
   tiktokClientSecret: '',
-  tiktokRedirectUri: '', // endereço https cadastrado no app do TikTok (página de retorno)
+  tiktokRedirectUri: 'https://gamificappt-source.github.io/naraAi/tiktok-retorno.html', // página de retorno (GitHub Pages) — o mesmo cadastrado no app do TikTok
   metaAppId: '', // app da Meta (anúncios)
   metaAppSecret: '',
   ads: { monthlyCap: 0, currency: 'BRL' }, // teto de gasto por mês somando todos os perfis (0 = sem anúncios)
