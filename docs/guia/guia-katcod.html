@@ -4,63 +4,92 @@
 <meta charset="utf-8">
 <title>KatCod — Guia de instalação e configuração do cliente</title>
 <style>
+  @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
   @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
-  :root { --ink:#101828; --muted:#5b6474; --line:#e4e7ec; --brand:#5146E5; --soft:#f4f5ff; --warn:#fff7e6; --warnb:#f5c46b; --ok:#ecfdf3; --okb:#7bd3a3; }
+  @page :first { margin: 0; }
+  :root { --ink:#0E0B14; --muted:#5d566b; --line:#e7e3ee; --violet:#8116E0; --violet-soft:#f5edff; --lime:#D0FF00; --lime-ink:#0B0D00; --warn:#fff8e6; --warnb:#f2c45b; --ok:#f3ffd1; --okb:#b8e600; }
   * { box-sizing: border-box; }
-  body { font: 10.5pt/1.55 "Segoe UI", system-ui, sans-serif; color: var(--ink); margin: 0; }
-  h1 { font-size: 26pt; line-height: 1.1; margin: 0 0 6mm; letter-spacing: -.02em; }
-  h2 { font-size: 15pt; margin: 0 0 3mm; padding-top: 2mm; letter-spacing: -.01em; break-after: avoid; }
-  h3 { font-size: 11.5pt; margin: 5mm 0 2mm; break-after: avoid; }
+  body { font: 10.3pt/1.58 Inter, "Segoe UI", system-ui, sans-serif; color: var(--ink); margin: 0; }
+  h1, h2, h3 { font-family: Sora, Inter, "Segoe UI", sans-serif; letter-spacing: -.02em; }
+  h1 { font-size: 30pt; line-height: 1.08; margin: 0 0 6mm; font-weight: 600; }
+  h2 { font-size: 16pt; margin: 0 0 4mm; padding-top: 1mm; font-weight: 600; break-after: avoid; display: flex; align-items: center; }
+  h3 { font-size: 11.5pt; margin: 5mm 0 2mm; font-weight: 600; break-after: avoid; }
   p { margin: 0 0 2.5mm; }
   section { break-before: page; }
-  section.nobreak { break-before: auto; margin-top: 8mm; }
-  .num { display: inline-grid; place-items: center; width: 8mm; height: 8mm; border-radius: 2mm; background: var(--brand); color: #fff; font-size: 11pt; margin-right: 3mm; vertical-align: 1mm; }
+  section.nobreak { break-before: auto; margin-top: 9mm; }
+  .num { display: inline-grid; place-items: center; width: 9mm; height: 9mm; border-radius: 50%; background: var(--violet); color: #fff; font-size: 11pt; margin-right: 3.5mm; box-shadow: 0 0 0 1.4mm var(--violet-soft); flex: none; }
   ol, ul { margin: 0 0 3mm; padding-left: 6mm; }
   li { margin: 0 0 1.6mm; }
+  li::marker { color: var(--violet); font-weight: 700; }
   b { font-weight: 650; }
-  code, .code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 9pt; background: #f2f4f7; border: 1px solid var(--line); border-radius: 1.2mm; padding: .3mm 1.4mm; word-break: break-all; }
-  pre { font-family: Consolas, monospace; font-size: 8.6pt; background: #0c111d; color: #e6edf3; border-radius: 2mm; padding: 3.5mm 4mm; white-space: pre-wrap; word-break: break-all; margin: 0 0 3mm; break-inside: avoid; }
-  .box { border: 1px solid var(--line); border-radius: 2.5mm; padding: 3.5mm 4.5mm; margin: 0 0 3.5mm; break-inside: avoid; }
-  .box.tip { background: var(--soft); border-color: #d6d9ff; }
+  code, .code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.8pt; background: var(--violet-soft); color: #4d0a8f; border-radius: 1.2mm; padding: .3mm 1.4mm; word-break: break-all; }
+  pre { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.6pt; line-height: 1.5; background: #0E0B14; color: #F2F0F7; border-radius: 3mm; padding: 4mm 4.5mm; white-space: pre-wrap; word-break: break-all; margin: 0 0 3.5mm; break-inside: avoid; border-left: 1.4mm solid var(--lime); }
+  .cmd { break-inside: avoid; margin: 0 0 4mm; }
+  .cmd .head { display: flex; align-items: center; gap: 2.5mm; margin-bottom: 1.8mm; }
+  .cmd .tag { font: 700 7.5pt Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase; padding: .9mm 2.4mm; border-radius: 10mm; background: var(--lime); color: var(--lime-ink); }
+  .cmd .tag.v { background: var(--violet); color: #fff; }
+  .cmd .tag.d { background: #0E0B14; color: #fff; }
+  .cmd .what { font-weight: 600; }
+  .cmd pre { margin: 0; white-space: pre; word-break: normal; overflow: hidden; }
+  .cmd pre.wrap { white-space: pre-wrap; word-break: normal; }
+  .cmd .note { font-size: 8.8pt; color: var(--muted); margin-top: 1.5mm; }
+  .box { border: 1px solid var(--line); border-radius: 3mm; padding: 3.5mm 4.5mm; margin: 0 0 3.5mm; break-inside: avoid; }
+  .box.tip { background: var(--violet-soft); border-color: #e2ccff; }
   .box.warn { background: var(--warn); border-color: var(--warnb); }
   .box.ok { background: var(--ok); border-color: var(--okb); }
   .box > :last-child { margin-bottom: 0; }
-  .label { font-size: 8pt; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--brand); margin-bottom: 1.5mm; }
-  table { width: 100%; border-collapse: collapse; margin: 0 0 4mm; font-size: 9.5pt; break-inside: avoid; }
-  th, td { text-align: left; padding: 2mm 2.5mm; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { font-size: 8.5pt; color: var(--muted); font-weight: 650; background: #f9fafb; }
+  .label { font-size: 7.8pt; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--violet); margin-bottom: 1.5mm; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 0 0 4mm; font-size: 9.4pt; break-inside: avoid; border: 1px solid var(--line); border-radius: 3mm; overflow: hidden; }
+  th, td { text-align: left; padding: 2.2mm 3mm; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  th { font-size: 8pt; color: #fff; font-weight: 600; background: #0E0B14; letter-spacing: .03em; }
   .muted { color: var(--muted); }
-  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: space-between; }
-  .mark { width: 16mm; height: 16mm; border-radius: 4mm; background: var(--brand); display: grid; place-items: center; }
-  .toc li { margin-bottom: 2mm; }
-  .path { font-weight: 650; color: var(--brand); }
+  .path { font-weight: 650; color: var(--violet); }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  /* capa */
+  .cover { position: relative; height: 297mm; padding: 22mm 20mm 18mm; background: #060608; color: #FEFFFC; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; }
+  .cover::before { content: ''; position: absolute; width: 190mm; height: 190mm; left: -70mm; top: -80mm; border-radius: 50%; background: radial-gradient(circle, rgba(129,22,224,.75), transparent 65%); }
+  .cover::after { content: ''; position: absolute; width: 170mm; height: 170mm; right: -70mm; bottom: -70mm; border-radius: 50%; background: radial-gradient(circle, rgba(208,255,0,.28), transparent 65%); }
+  .cover > * { position: relative; z-index: 1; }
+  .cover .grid-bg { position: absolute; inset: 0; z-index: 0; opacity: .5; background-image: linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px); background-size: 12mm 12mm; }
+  .cover .label { color: var(--lime); }
+  .cover h1 { color: #FEFFFC; font-size: 34pt; max-width: 150mm; }
+  .cover .lead { color: rgba(254,255,252,.72); font-size: 12pt; max-width: 145mm; }
+  .cover .glass { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); border-radius: 6mm; padding: 6mm 7mm; }
+  .cover .toc { columns: 2; column-gap: 8mm; margin: 0; padding-left: 5mm; color: rgba(254,255,252,.86); font-size: 9.6pt; }
+  .cover .toc li { margin-bottom: 2mm; break-inside: avoid; }
+  .cover .toc li::marker { color: var(--lime); }
+  .cover .foot { display: flex; justify-content: space-between; align-items: center; font-size: 8.6pt; color: rgba(254,255,252,.55); margin-top: 6mm; }
+  .cover .chip { display: inline-block; padding: 1.4mm 3.6mm; border-radius: 10mm; background: var(--lime); color: var(--lime-ink); font-weight: 700; font-size: 8.6pt; }
+  .endnote { margin-top: 10mm; padding-top: 4mm; border-top: 1px solid var(--line); font-size: 8.6pt; color: var(--muted); display: flex; justify-content: space-between; }
 </style>
 </head>
 <body>
 
-<div class="cover">
+<div class="cover"><div class="grid-bg"></div>
   <div>
-    <div class="mark"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17V7l10 10V7"/></svg></div>
-    <p class="label" style="margin-top:14mm">KatCod · Automação de conteúdo</p>
+    <div style="display:flex;align-items:center;justify-content:space-between"><svg xmlns="http://www.w3.org/2000/svg" viewBox="60 30 1120 280" fill="#FEFFFC" style="height:15mm;width:auto;display:block"><polygon points="203.04 81.12 162.72 162.07 123.95 163.01 124.88 98.18 67.49 98.18 65.94 296.39 122.39 296.39 123.32 219.78 155.27 218.84 194.67 303.84 245.85 279.33 208.01 198.68 254.23 107.17 203.04 81.12"/><path d="M374.28,74.29l-68.25-5.89-50.56,94.3,3.41,124.39,56.15-1.86-.93-41.88h50.56l3.41,42.81,56.46-3.41-7.44-117.57-42.81-90.89ZM312.55,186.58v-10.29l25.13-46.47,22.65,49.9.93,6.86h-48.7Z"/><polygon points="412.74 124.54 454.92 125.47 451.51 273.44 508.59 274.37 512 127.34 553.26 128.89 554.81 72.43 415.22 67.47 412.74 124.54"/><polygon points="693.78 133.23 689.75 75.84 570.32 85.15 570.32 279.33 692.23 281.82 693.78 225.36 627.4 223.81 627.4 138.19 693.78 133.23"/><path d="M709.29,293.6l157.89,1.55,20.16-214.35-174.95,1.24-3.1,211.56ZM768.23,138.81l57.39-.62-9.31,99.88-49.63-.93,1.55-98.33Z"/><path d="M1173.05,208.27c-4.68-5.02-13.87-3.35-17.98,1.76-10.91,15.94-22.16,31.56-43.56,33.26-6.85.54-14.08-.42-20.58-2.64-.18.22-.21.13-.08-.28-5.77-1.69-10.91-4.14-16.39-7.57l-2.87,27.7c28.49,13.6,56.77,8.94,79.58-12.34,9.34-8.72,17.03-18.69,22.34-30.38,1.39-3.05.82-6.72-.46-9.52Z"/><path d="M1076.53,157.04l-14.16-59.8c-4.73-19.96-9.87-39.44-16.63-58.71-.43-1.25-.3-2.39-1.12-3.41-3.18.36-5.72,3.03-7.04,5.85l-13.7,37.17c-2.42,6.25-6.84,11.9-13.3,14.19l-56.68,17.82c-6.31,1.86-13.2,2.06-18.99-1.37l-36.69-24.28c-3.33-.92-4.65.76-4.22,4.04,10.91,33.36,21.51,66.82,31.76,100.41,1.63,7.14,1.73,14.54.64,21.76l-14.87,88.59c-.1.41.2.74.86,1.02l2.64.23,144.14.03c3.08,0,5.75-1.88,6.05-5.03l4.78-46.81,7.48-71.52c.74-7.04.69-13.25-.94-20.16ZM966.79,193.96c-12.71,0-23.01-10.3-23.01-23.01s10.3-23.01,23.01-23.01,23.01,10.32,23.01,23.01-10.3,23.01-23.01,23.01ZM1030.33,175.81c-12.71,0-23.01-10.3-23.01-23.01s10.3-23.01,23.01-23.01,23.01,10.32,23.01,23.01-10.3,23.01-23.01,23.01Z"/><path d="M1107.92,120.13c10.71,8.75,26.03,8.29,36.35-1.11,6.39-5.82,9.81-14.07,9.83-22.73.02-7.88-2.69-15.4-8.04-21.18-11.26-12.18-30.18-12.09-41.28.1-11.65,12.8-10.35,33.91,3.13,44.92ZM1108.39,78.65c8.74-9.47,23.42-10.07,32.78-1.32,5.18,4.85,7.9,11.53,7.94,18.63.04,6.77-2.33,13.19-6.97,18.08-8.79,9.26-23.15,9.69-32.44.96-5.26-4.95-7.96-11.8-7.91-19.02.05-6.43,2.24-12.61,6.59-17.33Z"/><path d="M1119.67,112.76v-13.52c2.67,0,5.26-.07,7.85.08,2.44.14,3.97,1.93,4.2,4.26l.07,5.8c.01,1.16.16,2.24.44,3.38h6.39s-.38-1.56-.38-1.56c-1.16-4.77,1.41-11.41-4.48-15.16,2.93-1.8,4.24-3.77,4.23-7.13,0-4.09-2.27-7.54-6.08-9.09-1.89-.78-3.91-1.25-6.04-1.26l-12.34-.03v34.24s6.13-.02,6.13-.02ZM1125.56,84.01c1.24,0,2.52.22,3.65.53,1.59.54,2.36,1.75,2.63,3.39.34,2.01-.25,3.77-2.09,4.72-1.13.59-2.53,1.05-3.88,1.06l-6.2.04v-9.75s5.89,0,5.89,0Z"/></svg><div style="width:16mm;height:16mm"><svg style="width:16mm;height:16mm" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9B3BF5"/><stop offset="1" stop-color="#5A0DA6"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#g)"/><svg x="9" y="8" width="46" height="46" viewBox="890 30 290 270" fill="#D0FF00"><path d="M1173.05,208.27c-4.68-5.02-13.87-3.35-17.98,1.76-10.91,15.94-22.16,31.56-43.56,33.26-6.85.54-14.08-.42-20.58-2.64-.18.22-.21.13-.08-.28-5.77-1.69-10.91-4.14-16.39-7.57l-2.87,27.7c28.49,13.6,56.77,8.94,79.58-12.34,9.34-8.72,17.03-18.69,22.34-30.38,1.39-3.05.82-6.72-.46-9.52Z"/><path d="M1076.53,157.04l-14.16-59.8c-4.73-19.96-9.87-39.44-16.63-58.71-.43-1.25-.3-2.39-1.12-3.41-3.18.36-5.72,3.03-7.04,5.85l-13.7,37.17c-2.42,6.25-6.84,11.9-13.3,14.19l-56.68,17.82c-6.31,1.86-13.2,2.06-18.99-1.37l-36.69-24.28c-3.33-.92-4.65.76-4.22,4.04,10.91,33.36,21.51,66.82,31.76,100.41,1.63,7.14,1.73,14.54.64,21.76l-14.87,88.59c-.1.41.2.74.86,1.02l2.64.23,144.14.03c3.08,0,5.75-1.88,6.05-5.03l4.78-46.81,7.48-71.52c.74-7.04.69-13.25-.94-20.16ZM966.79,193.96c-12.71,0-23.01-10.3-23.01-23.01s10.3-23.01,23.01-23.01,23.01,10.32,23.01,23.01-10.3,23.01-23.01,23.01ZM1030.33,175.81c-12.71,0-23.01-10.3-23.01-23.01s10.3-23.01,23.01-23.01,23.01,10.32,23.01,23.01-10.3,23.01-23.01,23.01Z"/></svg></svg></div></div>
+    <p class="label" style="margin-top:34mm">Manual de instalação · versão dezembro de 2026</p>
     <h1>Guia de instalação e configuração do cliente</h1>
-    <p class="muted" style="font-size:12pt;max-width:150mm">Passo a passo para instalar o KatCod no computador de um cliente, conectar o Instagram, o TikTok, o YouTube e os anúncios da Meta, e deixar tudo publicando sozinho.</p>
+    <p class="lead">Passo a passo para instalar o KatCod no computador de um cliente, conectar Instagram, TikTok, YouTube e anúncios da Meta, e deixar tudo publicando sozinho. Inclui comandos prontos para copiar e colar no terminal, no CMD ou no Claude Code.</p>
   </div>
   <div>
+    <div class="glass"><p class="label" style="margin-bottom:3mm">Conteúdo</p>
     <ol class="toc">
-      <li>Antes de começar (o que o cliente precisa ter)</li>
-      <li>Instalar o KatCod (1 comando)</li>
+      <li>Antes de começar</li>
+      <li>Instalar o KatCod</li>
+      <li>Comandos para copiar e colar</li>
       <li>Primeiro acesso e chaves de IA</li>
-      <li>Meta: Instagram e anúncios (token que não expira)</li>
+      <li>Meta: Instagram e anúncios</li>
       <li>TikTok</li>
       <li>YouTube</li>
       <li>Criar e organizar o primeiro perfil</li>
       <li>Edição de vídeos gravados</li>
-      <li>Anúncios: como impulsionar com segurança</li>
+      <li>Anúncios com segurança</li>
       <li>Problemas comuns</li>
       <li>Uma vez só, para você (revendedor)</li>
-    </ol>
-    <p class="muted">Versão de dezembro de 2026.</p>
+    </ol></div>
+    <div class="foot"><span>© 2026 KatCod™ · Todos os direitos reservados</span><span class="chip">by @carlosjuniioh</span></div>
   </div>
 </div>
 
@@ -86,33 +115,63 @@
 
 <section>
   <h2><span class="num">2</span>Instalar o KatCod</h2>
-  <p>Escolha <b>um</b> dos três jeitos. Todos fazem a mesma coisa: instalam os programas necessários (Git, Node.js, ffmpeg, Python, voz grátis), baixam o KatCod em <code>C:\NARA\naraAi</code>, criam as pastas e deixam o KatCod ligando sozinha com o Windows.</p>
-
-  <h3>Jeito A — pedir para o Claude do cliente (mais fácil)</h3>
-  <p>No computador do cliente, abra o <b>Claude</b> (aba Code) numa pasta qualquer e cole este pedido:</p>
-  <pre>Instale o KatCod neste computador. Rode no PowerShell exatamente este comando e espere terminar:
-irm https://raw.githubusercontent.com/gamificappt-source/naraAi/claude/nara-content-automation-vuhcas/install/instalar.ps1 | iex
-Quando terminar, me diga a SENHA DO PAINEL que apareceu no final e abra http://localhost:8080.
-Não coloque nenhuma chave em lugar nenhum: eu mesmo colo as chaves no painel.</pre>
-
-  <h3>Jeito B — PowerShell</h3>
-  <p>Menu Iniciar → digite <b>PowerShell</b> → abra → cole e aperte Enter:</p>
-  <pre>irm https://raw.githubusercontent.com/gamificappt-source/naraAi/claude/nara-content-automation-vuhcas/install/instalar.ps1 | iex</pre>
-
-  <h3>Jeito C — dois cliques</h3>
-  <p>Baixe <code>install/INSTALAR-NARA-WINDOWS.bat</code> do GitHub e dê dois cliques. Se o Windows avisar, clique em <b>Mais informações → Executar assim mesmo</b>.</p>
-
+  <p>Escolha <b>um</b> dos jeitos abaixo. Todos fazem a mesma coisa: instalam os programas necessários (Git, Node.js, ffmpeg, Python e a voz grátis), baixam o KatCod em <code>C:\NARA\naraAi</code>, criam as pastas de referências e gravações, liberam a porta 8080 e deixam o KatCod ligando sozinho com o Windows. Os comandos prontos estão na próxima página.</p>
+  <table>
+    <tr><th style="width:30%">Jeito</th><th>Quando usar</th></tr>
+    <tr><td><b>A · Claude Code</b></td><td>O mais fácil: você cola um pedido e o Claude faz tudo, inclusive conferir se deu certo.</td></tr>
+    <tr><td><b>B · PowerShell</b></td><td>Uma linha só, sem o Claude. Menu Iniciar → digite <b>PowerShell</b> → abrir → colar → Enter.</td></tr>
+    <tr><td><b>C · CMD (Prompt de Comando)</b></td><td>Se o cliente só tiver o CMD aberto. Menu Iniciar → digite <b>cmd</b> → abrir → colar → Enter.</td></tr>
+    <tr><td><b>D · Dois cliques</b></td><td>Baixe <code>install/INSTALAR-NARA-WINDOWS.bat</code> do GitHub e dê dois cliques. Se o Windows avisar, clique em <b>Mais informações → Executar assim mesmo</b>.</td></tr>
+  </table>
   <div class="box tip"><div class="label">Durante a instalação</div>
-    <ul><li>Se o Windows perguntar "Deseja permitir…", clique <b>Sim</b> (é a instalação dos programas e a liberação da porta 8080).</li>
+    <ul><li>Se o Windows perguntar "Deseja permitir…", clique <b>Sim</b> (instalação dos programas e liberação da porta 8080).</li>
     <li>Leva de 5 a 15 minutos. No final aparece a <b>SENHA DO PAINEL</b> e o navegador abre em <code>http://localhost:8080</code>.</li>
-    <li>Para <b>atualizar</b> o KatCod depois, rode o mesmo comando de novo (as chaves e os perfis do cliente são mantidos).</li></ul></div>
-
-  <div class="box ok"><div class="label">Roda sozinha, em segundo plano</div>
-    <p>O KatCod liga junto com o Windows, sem janela, e se cair ela mesma reinicia em 5 segundos. O painel no navegador e o app do Claude podem ficar fechados: ela continua produzindo e postando.</p></div>
+    <li>Para <b>atualizar</b> depois, rode o mesmo comando de novo: as chaves e os perfis do cliente são mantidos.</li></ul></div>
+  <div class="box ok"><div class="label">Roda sozinho, em segundo plano</div>
+    <p>O KatCod liga junto com o Windows, sem janela, e se cair ele mesmo reinicia em 5 segundos. O painel no navegador e o app do Claude podem ficar fechados: ele continua produzindo e postando.</p></div>
+  <div class="box warn"><div class="label">Chaves</div>
+    <p>Nenhum comando deste guia leva chave. Cada cliente cola as <b>próprias chaves</b> direto no painel, depois da instalação.</p></div>
 </section>
 
 <section>
-  <h2><span class="num">3</span>Primeiro acesso e chaves</h2>
+  <h2><span class="num">3</span>Comandos para copiar e colar</h2>
+  <p>Copie o bloco inteiro e cole onde indicado. Cada comando cabe em uma linha só, para não quebrar ao copiar do PDF. No PowerShell e no CMD, clique com o botão direito para colar e aperte <b>Enter</b>.</p>
+
+  <div class="cmd"><div class="head"><span class="tag v">Claude Code</span><span class="what">Instalar com o Claude (cole no chat do Claude, aba Code)</span></div>
+  <pre class="wrap">Instale o KatCod neste computador Windows. Rode no PowerShell exatamente este comando e espere terminar (pode levar até 15 minutos):
+irm https://gamificappt-source.github.io/naraAi/instalar.ps1 | iex
+Se o Windows pedir permissão de administrador, me avise para eu clicar em Sim.
+Quando terminar: confira se http://localhost:8080/api/ping responde "KatCod", me diga a SENHA DO PAINEL que apareceu no final e abra http://localhost:8080 no navegador.
+Não coloque nenhuma chave de API em lugar nenhum: eu mesmo colo as chaves no painel.</pre></div>
+
+  <div class="cmd"><div class="head"><span class="tag">PowerShell</span><span class="what">Instalar ou atualizar</span></div>
+  <pre>irm https://gamificappt-source.github.io/naraAi/instalar.ps1 | iex</pre></div>
+
+  <div class="cmd"><div class="head"><span class="tag d">CMD</span><span class="what">Instalar ou atualizar pelo Prompt de Comando</span></div>
+  <pre>powershell -ep bypass -c "irm https://gamificappt-source.github.io/naraAi/instalar.ps1 | iex"</pre></div>
+
+  <div class="cmd"><div class="head"><span class="tag">PowerShell</span><span class="what">Instalar usando a assinatura do Claude (só no SEU computador)</span></div>
+  <pre>$env:NARA_CLAUDE_ASSINATURA = '1'; irm https://gamificappt-source.github.io/naraAi/instalar.ps1 | iex</pre>
+  <div class="note">Instala também o Claude Code. Para clientes, use a chave de API da Claude (pagamento por uso, em nome do cliente).</div></div>
+
+  <h3>Depois de instalado</h3>
+  <div>
+    <div class="cmd"><div class="head"><span class="tag">PowerShell</span><span class="what">Ver se está rodando</span></div>
+    <pre>irm http://localhost:8080/api/ping</pre><div class="note">Resposta certa: <code>ok: True · name: KatCod</code>.</div></div>
+    <div class="cmd"><div class="head"><span class="tag d">CMD</span><span class="what">Ver se está rodando</span></div>
+    <pre>curl http://localhost:8080/api/ping</pre><div class="note">Resposta certa: <code>{"ok":true,"name":"KatCod"}</code>.</div></div>
+    <div class="cmd"><div class="head"><span class="tag">PowerShell</span><span class="what">Reiniciar o KatCod</span></div>
+    <pre>gcim Win32_Process -f "Name='node.exe'" | ? CommandLine -match 'src.index' | % { spps $_.ProcessId -f }</pre><div class="note">Ele volta sozinho em 5 segundos.</div></div>
+    <div class="cmd"><div class="head"><span class="tag">PowerShell</span><span class="what">Abrir o painel</span></div>
+    <pre>Start-Process http://localhost:8080</pre></div>
+  </div>
+
+  <div class="cmd"><div class="head"><span class="tag v">Claude Code</span><span class="what">Pedir um diagnóstico ao Claude (se algo não estiver postando)</span></div>
+  <pre class="wrap">O KatCod está instalado em C:\NARA\naraAi e roda na porta 8080. Verifique se ele está rodando (http://localhost:8080/api/ping), leia as últimas 80 linhas de C:\NARA\naraAi\server\data\console.log e me explique em português simples o que está errado e como resolver. Não altere chaves nem apague nada sem me perguntar.</pre></div>
+</section>
+
+<section>
+  <h2><span class="num">4</span>Primeiro acesso e chaves</h2>
   <ol>
     <li>Abra <code>http://localhost:8080</code> e entre com a senha.</li>
     <li>Vá em <span class="path">Ajustes → Geral</span> e troque a senha por uma que o cliente escolha.</li>
@@ -131,44 +190,44 @@ Não coloque nenhuma chave em lugar nenhum: eu mesmo colo as chaves no painel.</
 </section>
 
 <section>
-  <h2><span class="num">4</span>Meta: Instagram e anúncios</h2>
+  <h2><span class="num">5</span>Meta: Instagram e anúncios</h2>
   <p>Vamos criar um <b>token que não expira</b> (de "usuário do sistema"), que serve para publicar, ler os números e criar anúncios. Faça com o login do <b>cliente</b> (ou com você como administrador do portfólio dele).</p>
 
-  <h3>4.1 Instagram profissional e Página</h3>
+  <h3>5.1 Instagram profissional e Página</h3>
   <ol><li>No app do Instagram: <b>Configurações → Tipo de conta e ferramentas → Mudar para conta profissional</b>.</li>
     <li>No Facebook, crie (ou use) a <b>Página</b> da marca e ligue o Instagram nela: <b>Configurações da Página → Contas vinculadas → Instagram</b>.</li></ol>
 
-  <h3>4.2 Portfólio empresarial</h3>
+  <h3>5.2 Portfólio empresarial</h3>
   <ol><li>Acesse <b>business.facebook.com</b> → crie o portfólio (nome da empresa do cliente).</li>
     <li><b>Configurações → Contas → Páginas → Adicionar</b> a Página.</li>
     <li><b>Contas → Contas do Instagram → Adicionar</b> o Instagram.</li>
     <li><b>Contas → Contas de anúncios → Adicionar → Criar conta</b> (moeda BRL, fuso de São Paulo) e cadastre o <b>cartão</b> em <b>Pagamentos</b>.</li></ol>
 
-  <h3>4.3 App da Meta</h3>
+  <h3>5.3 App da Meta</h3>
   <ol><li>Acesse <b>developers.facebook.com → Meus apps → Criar app</b>.</li>
     <li>Caso de uso: <b>Outro</b> → tipo <b>Empresa</b> → nome "KatCod" → escolha o <b>portfólio do cliente</b>.</li>
     <li>No painel do app, adicione os produtos <b>Instagram</b> (API do Instagram com login do Facebook) e <b>API de Marketing</b>.</li>
     <li>Em <b>Configurações do app → Básico</b>, coloque a URL da Política de Privacidade:<br><code>https://gamificappt-source.github.io/naraAi/privacidade.html</code></li></ol>
   <div class="box tip"><p>O app pode ficar em modo <b>Desenvolvimento</b>: como o app, a Página, o Instagram e a conta de anúncios são do mesmo portfólio, tudo funciona sem análise da Meta.</p></div>
 
-  <h3>4.4 Usuário do sistema e token</h3>
+  <h3>5.4 Usuário do sistema e token</h3>
   <ol><li>business.facebook.com → <b>Configurações → Usuários → Usuários do sistema → Adicionar</b> → nome "KatCod", função <b>Administrador</b>.</li>
     <li>Clique em <b>Atribuir ativos</b>: Página (controle total), conta do Instagram (controle total), conta de anúncios (gerenciar), o app KatCod (controle total).</li>
     <li>Clique em <b>Gerar novo token</b> → escolha o app <b>KatCod</b> → validade <b>Nunca</b> → marque estas permissões:</li></ol>
   <pre>instagram_basic, instagram_content_publish, instagram_manage_insights, instagram_manage_comments,
 pages_show_list, pages_read_engagement, business_management, ads_management, ads_read</pre>
   <ol start="4"><li>Copie o token (começa com <b>EAA</b>). Ele aparece uma vez só.</li></ol>
-  <div class="box warn"><p><b>instagram_manage_insights</b> é a permissão que deixa o KatCod ler as visualizações. Sem ela, o painel mostra 0 views.</p></div>
+  <div class="box warn"><p><b>instagram_manage_insights</b> é a permissão que deixa o KatCod ler as visualizações. Sem ela, o painel não mostra as visualizações.</p></div>
 
-  <h3>4.5 No KatCod</h3>
+  <h3>5.5 No KatCod</h3>
   <ol><li><span class="path">Perfil → Redes → Instagram</span>: cole o token em <b>Token da Meta</b>, ligue "Postar no Instagram", clique <b>Salvar</b> e depois <b>Testar conexão</b>.</li>
-    <li><span class="path">Perfil → Anúncios</span>: ligue os anúncios e clique na conta de anúncios e na Página que aparecem (o KatCod descobre sozinha).</li>
+    <li><span class="path">Perfil → Anúncios</span>: ligue os anúncios e clique na conta de anúncios e na Página que aparecem (o KatCod descobre sozinho).</li>
     <li><span class="path">Ajustes → Anúncios</span>: defina o <b>teto de gasto por mês</b>. Com 0, os anúncios ficam desligados.</li></ol>
 </section>
 
 <section>
-  <h2><span class="num">5</span>TikTok</h2>
-  <p>O app do TikTok é <b>um só, seu</b> (do revendedor), e cada cliente só autoriza a conta dele. Crie uma vez (seção 11) e depois, em cada cliente:</p>
+  <h2><span class="num">6</span>TikTok</h2>
+  <p>O app do TikTok é <b>um só, seu</b> (do revendedor), e cada cliente só autoriza a conta dele. Crie uma vez (seção 12) e depois, em cada cliente:</p>
   <ol><li><span class="path">Ajustes → Integrações → TikTok</span>: cole o <b>Client Key</b>, o <b>Client Secret</b> e o <b>Redirect URI</b> do seu app:<br><code>https://gamificappt-source.github.io/naraAi/tiktok-retorno.html</code></li>
     <li><span class="path">Perfil → Redes → TikTok → Conectar TikTok</span>. Abre o TikTok: o cliente entra e clica em <b>Autorizar</b>. A página de retorno manda de volta para o KatCod sozinha (se não mandar, use "Colar endereço de retorno").</li>
     <li>Escolha <b>Quem pode ver os vídeos</b> (o TikTok exige que o dono escolha) e as opções de comentários, dueto e stitch.</li>
@@ -176,14 +235,14 @@ pages_show_list, pages_read_engagement, business_management, ads_management, ads
   <table>
     <tr><th style="width:35%">Regra do TikTok</th><th>O que acontece</th></tr>
     <tr><td>App ainda não aprovado</td><td>Todo post sai como <b>Só eu</b> (privado) e no máximo 5 contas postam por dia. Depois da aprovação, sai público.</td></tr>
-    <tr><td>Formato</td><td>Vídeo MP4 vertical. Carrossel vira vídeo de slides (o KatCod monta sozinha).</td></tr>
+    <tr><td>Formato</td><td>Vídeo MP4 vertical. Carrossel vira vídeo de slides (o KatCod monta sozinho).</td></tr>
     <tr><td>Limite</td><td>Cerca de 15 posts por dia por conta. O KatCod espera 20 min entre posts do mesmo perfil.</td></tr>
     <tr><td>Marca e IA</td><td>Se o perfil divulga a própria marca ou é parceria paga, ligue a opção no perfil. Vídeos com imagens IA saem marcados como gerados por IA.</td></tr>
   </table>
 </section>
 
 <section class="nobreak">
-  <h2><span class="num">6</span>YouTube</h2>
+  <h2><span class="num">7</span>YouTube</h2>
   <ol><li><b>console.cloud.google.com</b> → crie o projeto "KatCod" → <b>APIs e serviços → Biblioteca → YouTube Data API v3 → Ativar</b>.</li>
     <li><b>Tela de consentimento OAuth</b>: Externo, nome "KatCod", e-mail do cliente → em <b>Público-alvo</b> clique <b>Publicar app</b>.</li>
     <li><b>Credenciais → Criar credenciais → ID do cliente OAuth</b> → tipo <b>App para computador</b>.</li>
@@ -193,59 +252,59 @@ pages_show_list, pages_read_engagement, business_management, ads_management, ads
 </section>
 
 <section>
-  <h2><span class="num">7</span>Criar e organizar o primeiro perfil</h2>
+  <h2><span class="num">8</span>Criar e organizar o primeiro perfil</h2>
   <ol><li><span class="path">Perfis → Novo perfil</span>: dê o nome e <b>descreva o perfil com as palavras do cliente</b> (assunto, público, estilo, o que evitar). A IA monta nicho, público, tom, prompts e estilo das imagens.</li>
     <li><span class="path">Identidade</span>: envie a <b>logo</b> (PNG transparente) e escolha as <b>cores</b> do perfil.</li>
     <li><span class="path">Vídeo</span> e <span class="path">Carrossel</span>: coloque imagens de <b>referência</b> do estilo desejado (o KatCod usa uma diferente a cada post e analisa cada uma só uma vez).</li>
     <li><span class="path">Voz</span>: ouça as amostras e escolha a voz do narrador.</li>
-    <li><span class="path">Agenda</span>: quantos vídeos e carrosséis por dia, dias da semana e horários fixos (hora de <b>postar</b>). Ligue <b>Postar sozinha</b> ou deixe para aprovar no painel.</li></ol>
+    <li><span class="path">Agenda</span>: quantos vídeos e carrosséis por dia, dias da semana e horários fixos (hora de <b>postar</b>). Ligue <b>Postar sozinho</b> ou deixe para aprovar no painel.</li></ol>
   <div class="box tip"><p>Se algo não sair como o cliente quer, abra <b>Organizar com IA</b> de novo e escreva o ajuste ("menos texto na tela", "mais imagens"). Também dá para pedir para o KatCod no <b>Assistente</b>: "muda os carrosséis para 12:00 e 18:30".</p></div>
 </section>
 
 <section class="nobreak">
-  <h2><span class="num">8</span>Edição de vídeos gravados</h2>
+  <h2><span class="num">9</span>Edição de vídeos gravados</h2>
   <ol><li>O cliente grava ele mesmo falando (celular ou câmera; 4K funciona).</li>
     <li>Coloca o arquivo na pasta <code>C:\NARA\Gravacoes\&lt;nome do perfil&gt;</code> ou envia em <span class="path">Perfis → (perfil) → Edição de vídeo</span> no painel.</li>
     <li>Na pasta <code>C:\NARA\Referencias\&lt;perfil&gt;\Edicao</code> ficam 1 ou 2 <b>vídeos de referência</b> de edição. O KatCod estuda o estilo (não copia logos nem cores: usa as cores do perfil).</li>
-    <li>O KatCod corta os silêncios, cria as animações por cima, coloca legenda e capa, entrega em 1080p e espera aprovação (ou posta sozinha, se ligado em <span class="path">Perfil → Edição</span>).</li></ol>
+    <li>O KatCod corta os silêncios, cria as animações por cima, coloca legenda e capa, entrega em 1080p e espera aprovação (ou posta sozinho, se ligado em <span class="path">Perfil → Edição de vídeo</span>).</li></ol>
   <p class="muted">Gasto: a Claude lê só o texto da fala e 4 fotos pequenas do vídeo. A resolução não muda o custo; um vídeo de 1 a 2 minutos gasta menos do que um vídeo animado feito do zero.</p>
 </section>
 
 <section>
-  <h2><span class="num">9</span>Anúncios com segurança</h2>
-  <ul><li>Em <span class="path">Anúncios</span>, o KatCod sugere os posts da semana que foram melhor que a média.</li>
+  <h2><span class="num">10</span>Anúncios com segurança</h2>
+  <ul><li>No menu <span class="path">Anúncios</span>, o KatCod sugere os posts da semana que foram melhor que a média.</li>
     <li>Clique em <b>Impulsionar</b>, escolha o <b>valor total</b>, os <b>dias</b> e o objetivo (alcance, visualizações ou engajamento).</li>
     <li>Clique em <b>Ver o público que a IA montou</b> para conferir idade, região e interesses.</li>
     <li>Marque <b>Confirmo o valor</b> e crie. A Meta cobra na conta de anúncios do cliente.</li>
     <li>Pause, retome ou encerre na mesma tela. Os números (gasto, alcance, resultado) atualizam 2 vezes por dia.</li></ul>
-  <div class="box warn"><p>O KatCod <b>nunca</b> cria anúncio sozinha e recusa qualquer anúncio que passe do <b>teto mensal</b> definido em Ajustes. A Meta pede no mínimo cerca de R$ 6 por dia.</p></div>
+  <div class="box warn"><p>O KatCod <b>nunca</b> cria anúncio sozinho e recusa qualquer anúncio que passe do <b>teto mensal</b> definido em Ajustes. A Meta pede no mínimo cerca de R$ 6 por dia.</p></div>
 </section>
 
 <section class="nobreak">
-  <h2><span class="num">10</span>Problemas comuns</h2>
+  <h2><span class="num">11</span>Problemas comuns</h2>
   <table>
     <tr><th style="width:38%">O que aparece</th><th>Como resolver</th></tr>
-    <tr><td>"Application does not have permission" ou 0 visualizações</td><td>Gere o token de novo marcando todas as permissões da seção 4.4.</td></tr>
-    <tr><td>"Nenhuma conta de anúncios encontrada"</td><td>Atribua a conta de anúncios ao usuário do sistema (4.4, passo 2) e gere o token de novo.</td></tr>
+    <tr><td>"Application does not have permission" ou 0 visualizações</td><td>Gere o token de novo marcando todas as permissões da seção 5.4.</td></tr>
+    <tr><td>"Nenhuma conta de anúncios encontrada"</td><td>Atribua a conta de anúncios ao usuário do sistema (5.4, passo 2) e gere o token de novo.</td></tr>
     <tr><td>TikTok: "não permite … para esta conta"</td><td>Escolha outra opção em "Quem pode ver". Antes da aprovação do app, só "Só eu".</td></tr>
     <tr><td>TikTok pede para reconectar</td><td>A autorização vence em alguns meses: <span class="path">Perfil → Redes → Reconectar</span>.</td></tr>
     <tr><td>"limite de uso da Claude"</td><td>Coloque créditos em console.anthropic.com (Billing).</td></tr>
-    <tr><td>Nada sai</td><td>Confira se o KatCod não está <b>Parada</b> (canto inferior esquerdo) e se o perfil não está pausado.</td></tr>
-    <tr><td>O PC reiniciou</td><td>Nada a fazer: o KatCod liga sozinha com o Windows.</td></tr>
+    <tr><td>Nada sai</td><td>Confira se o KatCod não está <b>Parado</b> (botão no canto superior direito) e se o perfil não está pausado.</td></tr>
+    <tr><td>O PC reiniciou</td><td>Nada a fazer: o KatCod liga sozinho com o Windows.</td></tr>
     <tr><td>Atualizar o KatCod</td><td>Rode o comando de instalação de novo.</td></tr>
   </table>
 </section>
 
 <section>
-  <h2><span class="num">11</span>Uma vez só, para você (revendedor)</h2>
-  <h3>11.1 Páginas públicas (privacidade, termos e retorno do TikTok)</h3>
+  <h2><span class="num">12</span>Uma vez só, para você (revendedor)</h2>
+  <h3>12.1 Páginas públicas (privacidade, termos e retorno do TikTok)</h3>
   <p>A Meta e o TikTok exigem uma Política de Privacidade e Termos de Uso em endereço público. Elas já estão prontas na pasta <code>docs</code> do projeto. Para publicar: GitHub → repositório <b>naraAi</b> → <b>Settings → Pages</b> → Source: <b>Deploy from a branch</b> → branch <code>claude/nara-content-automation-vuhcas</code>, pasta <code>/docs</code> → Save. Em 1 ou 2 minutos ficam no ar:</p>
   <pre>https://gamificappt-source.github.io/naraAi/privacidade.html
 https://gamificappt-source.github.io/naraAi/termos.html
 https://gamificappt-source.github.io/naraAi/tiktok-retorno.html</pre>
   <p>Edite a seção "Contato" de <code>docs/privacidade.html</code> e <code>docs/termos.html</code> com o seu e-mail comercial.</p>
 
-  <h3>11.2 App do TikTok (um só, para todos os clientes)</h3>
+  <h3>12.2 App do TikTok (um só, para todos os clientes)</h3>
   <ol><li><b>developers.tiktok.com</b> → entrar → <b>Manage apps → Connect an app</b>.</li>
     <li>Preencha ícone, nome, descrição, categoria, <b>Terms of Service URL</b> e <b>Privacy Policy URL</b> (os links acima) e a plataforma <b>Web</b> (site: a página inicial do GitHub Pages).</li>
     <li>Adicione os produtos <b>Login Kit</b> (Redirect URI: o link <code>tiktok-retorno.html</code>) e <b>Content Posting API</b> (ligue <b>Direct Post</b>).</li>
@@ -253,10 +312,11 @@ https://gamificappt-source.github.io/naraAi/tiktok-retorno.html</pre>
     <li>Envie para <b>análise</b> com um vídeo mostrando: conectar a conta, escolher "Quem pode ver", ligar/desligar comentários, a divulgação comercial e o post saindo. Enquanto não aprovar, os posts saem como "Só eu".</li>
     <li>Guarde o <b>Client Key</b> e o <b>Client Secret</b>: são eles que você cola em cada cliente.</li></ol>
 
-  <h3>11.3 Segurança</h3>
+  <h3>12.3 Segurança</h3>
   <ul><li>As chaves ficam só em <code>C:\NARA\naraAi\server\data</code>, que <b>nunca</b> vai para o GitHub.</li>
     <li>O repositório hoje é <b>público</b>: qualquer pessoa pode baixar o código (sem chaves). Se quiser proteger o produto, deixe-o privado; aí a instalação pede login no GitHub (o instalador já sabe lidar com isso).</li>
     <li>Troque a senha do painel de cada cliente no primeiro acesso.</li></ul>
+  <div class="endnote"><span>© 2026 KatCod™ · Todos os direitos reservados · Desenvolvido pela KatCod®</span><span>by @carlosjuniioh</span></div>
 </section>
 
 </body>
