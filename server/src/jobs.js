@@ -486,4 +486,55 @@ function cleanup() {
   persist();
 }
 
-module.exports = { pauseCurrent, performance, enqueue, list, get, approve, retry, remove, work, cleanup, persist, cancel, setPublishAt, publishDue, REFS_DIR, isBusy: () => busy };
+// ---------- YouTube: enviar vídeos antigos (já produzidos) em fila espaçada ----------
+const YTQ_FILE = path.join(DATA_DIR, 'yt-fila.json');
+/** agenda os vídeos prontos de um perfil que ainda não estão no YouTube: perDay por dia, com intervalo entre eles */
+function youtubeBackfill(profileId, { perDay = 3, gapHours = 4, ids = null } = {}) {
+  const p = config.getProfile(profileId);
+  if (!p || !p.youtube.refreshToken) throw new Error('Conecte o YouTube neste perfil primeiro');
+  const q = readJSON(YTQ_FILE, []);
+  const queued = new Set(q.map((x) => x.jobId));
+  const list = jobs.filter((j) => j.profileId === profileId && j.status === 'done' && (j.type === 'video' || j.type === 'edit') && !(j.results || {}).youtube && !queued.has(j.id) && (!ids || ids.includes(j.id))
+    && (j.files || []).some((f) => /\.mp4$/i.test(f) && fs.existsSync(path.join(DATA_DIR, f))))
+    .sort((a, b) => String(a.postedAt || a.createdAt).localeCompare(String(b.postedAt || b.createdAt)));
+  let t = Math.max(Date.now(), ...q.map((x) => new Date(x.at).getTime() + gapHours * 3600e3).filter(Boolean));
+  let day = new Date(t).toDateString(), n = q.filter((x) => new Date(x.at).toDateString() === day).length;
+  const dayStart = (ms) => { const d = new Date(ms); if (d.getHours() < 10) { d.setHours(10, 0, 0, 0); return d.getTime(); } return ms; };
+  t = dayStart(t); if (new Date(t).getHours() >= 21) n = perDay;
+  for (const j of list) {
+    if (n >= perDay) { const d = new Date(t); d.setDate(d.getDate() + 1); d.setHours(10, 0, 0, 0); t = d.getTime(); day = d.toDateString(); n = 0; }
+    q.push({ jobId: j.id, profileId, at: new Date(t).toISOString(), title: j.title });
+    n++; t += gapHours * 3600e3;
+    if (new Date(t).getHours() >= 22 || new Date(t).toDateString() !== day) n = perDay;
+  }
+  writeJSON(YTQ_FILE, q);
+  return q;
+}
+let ytBusy = false;
+async function youtubeBackfillTick() {
+  if (ytBusy || config.load().settings.paused) return;
+  const q = readJSON(YTQ_FILE, []);
+  const it = q.find((x) => new Date(x.at).getTime() <= Date.now());
+  if (!it) return;
+  ytBusy = true;
+  try {
+    const job = jobs.find((j) => j.id === it.jobId);
+    const p = config.getProfile(it.profileId);
+    if (job && p && p.youtube.refreshToken && !(job.results || {}).youtube) {
+      const file = path.join(DATA_DIR, job.files.find((f) => /\.mp4$/i.test(f)));
+      const desc = job.description || job.caption || '';
+      job.results = job.results || {};
+      job.results.youtube = await youtube.uploadVideo(p, file, { title: job.title || 'Caso', description: desc, tags: (job.script && job.script.hashtags) || [] });
+      persist();
+    }
+    writeJSON(YTQ_FILE, readJSON(YTQ_FILE, []).filter((x) => x.jobId !== it.jobId));
+  } catch (e) {
+    logger.warn('YouTube (envio antigo): ' + e.message);
+    const all = readJSON(YTQ_FILE, []); const x = all.find((y) => y.jobId === it.jobId);
+    if (x) { x.tries = (x.tries || 0) + 1; x.at = new Date(Date.now() + (/quota/i.test(e.message) ? 20 : 1) * 3600e3).toISOString(); x.error = e.message.slice(0, 200); }
+    writeJSON(YTQ_FILE, all.filter((y) => (y.tries || 0) < 6));
+  } finally { ytBusy = false; }
+}
+const youtubeQueue = () => readJSON(YTQ_FILE, []);
+
+module.exports = { youtubeBackfill, youtubeBackfillTick, youtubeQueue, pauseCurrent, performance, enqueue, list, get, approve, retry, remove, work, cleanup, persist, cancel, setPublishAt, publishDue, REFS_DIR, isBusy: () => busy };

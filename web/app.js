@@ -921,9 +921,13 @@ async function paneRedes(p) {
       ${fld('Postar no YouTube', 'youtube.enabled', 'switch')}
       <button class="btn ${ytOn ? '' : 'pri'}" id="bYt">${ic('link', 'sm')}${ytOn ? 'Trocar canal' : 'Conectar canal'}</button>
       <div class="fields f2">${fld('Visibilidade', 'youtube.privacy', 'select', { opts: [['public', 'Público'], ['unlisted', 'Não listado'], ['private', 'Privado']] })}${fld('Categoria', 'youtube.categoryId', 'select', { opts: YT_CATS })}</div>
-      ${fld('Feito para crianças', 'youtube.madeForKids', 'switch')}</div></div>
+      ${fld('Feito para crianças', 'youtube.madeForKids', 'switch')}
+      ${ytOn ? `<div class="field"><span>Vídeos antigos (já produzidos e ainda fora do YouTube)</span><div class="row nowrap"><select id="ytPer" style="width:auto"><option value="2">2 por dia</option><option value="3" selected>3 por dia</option><option value="5">5 por dia</option></select><button class="btn" id="bYtOld">${ic('upload', 'sm')}Enviar ao YouTube</button></div><small>O YouTube limita apps novos a cerca de 6 envios por dia.</small><div id="ytQ" class="list mt-8"></div></div>` : ''}</div></div>
   </div>`;
   $('#bIg').onclick = (e) => busy(e.currentTarget, async () => { if (dirty) await saveProfile(); const r = await api('/api/instagram/test', { body: { profileId: p.id } }); toast(`Instagram ok: @${r.username} · ${nf(r.followers)} seguidores`); await refresh(); });
+  const ytQ = (q) => { if ($('#ytQ')) $('#ytQ').innerHTML = q.map((x) => `<div class="li"><span class="time">${esc(fmtDT(x.at))}</span><div class="grow"><div class="t ellip">${esc(x.title || '')}</div>${x.error ? `<div class="s" style="color:var(--bad)">${esc(x.error)}</div>` : ''}</div><span class="badge brand">na fila</span></div>`).join(''); };
+  if (ytOn) api('/api/youtube/backfill/' + p.id).then((r) => ytQ(r.queue)).catch(() => {});
+  if ($('#bYtOld')) $('#bYtOld').onclick = (e) => busy(e.currentTarget, async () => { const r = await api('/api/youtube/backfill/' + p.id, { body: { perDay: Number($('#ytPer').value) } }); ytQ(r.queue); toast(r.queue.length ? `${r.queue.length} vídeo(s) na fila do YouTube` : 'Nenhum vídeo antigo para enviar'); });
   $('#bYt').onclick = (e) => busy(e.currentTarget, async () => { if (dirty) await saveProfile(); if (!S.settings.youtubeClientId) throw new Error('Cole primeiro o app do YouTube em Ajustes → Integrações'); const r = await api('/api/youtube/auth/' + p.id); window.open(r.url, '_blank'); toast('Faça o login na aba que abriu'); });
   $('#bTkCon').onclick = (e) => busy(e.currentTarget, async () => { if (dirty) await saveProfile(); const r = await api('/api/tiktok/auth/' + p.id); window.open(r.url, '_blank'); toast('Autorize na aba do TikTok que abriu'); });
   if ($('#bTkOff')) $('#bTkOff').onclick = async () => { if (!(await ask('Desconectar o TikTok deste perfil?', 'Desconectar', 'Cancelar', true))) return; await api(`/api/tiktok/${p.id}/disconnect`, { body: {} }); await refresh(); render(); };

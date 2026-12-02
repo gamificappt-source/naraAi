@@ -375,6 +375,14 @@ async function route(req, res) {
     return send(res, 200, { ok: true });
   }
   if ((mm = p.match(/^\/api\/youtube\/auth\/([\w-]+)$/)) && m === 'GET') return send(res, 200, { url: youtube.authUrl(mm[1]) });
+  // vídeos antigos (já produzidos) para o YouTube, espaçados
+  if ((mm = p.match(/^\/api\/youtube\/backfill\/([\w-]+)$/))) {
+    if (m === 'GET') return send(res, 200, { queue: jobs.youtubeQueue().filter((x) => x.profileId === mm[1]) });
+    if (m === 'POST') {
+      const b = await json(req);
+      try { const q = jobs.youtubeBackfill(mm[1], { perDay: Math.min(6, Math.max(1, Number(b.perDay) || 3)) }); return send(res, 200, { queue: q.filter((x) => x.profileId === mm[1]) }); } catch (e) { return send(res, 400, { error: e.message }); }
+    }
+  }
   if (m === 'POST' && p === '/api/youtube/code') {
     const b = await json(req);
     let code = String(b.code || '').trim();

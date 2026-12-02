@@ -104,6 +104,7 @@ function checkRecordings() {
 
 async function tick() {
   try { checkRecordings(); } catch (_) {}
+  require('./jobs').youtubeBackfillTick().catch(() => {});
   const c = config.load();
   const now = nowInTz(c.settings.timezone);
   // perfil pausado com data para voltar: religa sozinho quando a data chega
