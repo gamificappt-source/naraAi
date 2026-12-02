@@ -3,6 +3,7 @@
 // Os prompts originais eram para Three.js e uma cena fixa (avião de papel); aqui foram adaptados ao motor
 // do KatCod (cenas em HTML/CSS/SVG, 720x1280) e ao ASSUNTO de cada vídeo: o estilo muda o visual, não a história.
 
+const ORIG = require('./animstyles-original');
 const BASE = 'Traduza CADA elemento do roteiro (pessoas, objetos, lugares, dados) para este estilo, mantendo o assunto do vídeo. ';
 
 const STYLES = [
@@ -52,7 +53,9 @@ function promptFor(id) {
   if (!s) return '';
   return `ESTILO DE ANIMAÇÃO ESCOLHIDO PELO DONO — "${s.name}" (vale para TODAS as cenas e define materiais, traço, paleta e efeitos; ` +
     'o prompt do dono continua acima de tudo; as referências guiam ritmo, composição e acabamento; legenda, área segura e letras legíveis continuam valendo): ' +
-    BASE + s.prompt;
+    BASE + s.prompt +
+    (ORIG[id] ? `
+PROMPT ORIGINAL DO ESTILO (escolhido pelo dono — siga a linguagem visual dele à risca; onde ele cita avião, pássaros e aro, troque pelos elementos do roteiro; o que era Three.js/WebGL, faça com HTML/CSS/SVG): ${ORIG[id]}` : '');
 }
 
 /** Lista para o painel (sem o prompt) */

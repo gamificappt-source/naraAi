@@ -726,23 +726,35 @@ function bindFontPickers() {
   }));
 }
 let ANIMSTYLES = null;
-function styleCards(cur) {
-  const opt = (id, name, desc, img) => `<button type="button" class="sopt ${cur === id ? 'on' : ''}" data-st="${esc(id)}" title="${esc(desc)}">${img ? `<img src="${img}" alt="" loading="lazy">` : `<span class="snone">${ic('spark')}<small>Do meu jeito</small></span>`}<b>${esc(name)}</b></button>`;
-  return `<div class="stylegrid">${opt('', 'Livre', 'Sem estilo pronto: segue o prompt, as referências e o nicho do perfil', '')}${(ANIMSTYLES || []).map((x) => opt(x.id, x.name, x.desc, `/estilos/${x.id}.svg`)).join('')}</div>`;
+const STYLE_FREE = { id: '', name: 'Livre', desc: 'Sem estilo pronto: segue o seu prompt, as referências e o nicho do perfil.' };
+const styleInfo = (id) => (ANIMSTYLES || []).find((x) => x.id === id) || STYLE_FREE;
+function styleTile(x, cur) {
+  const media = x.id ? `<img src="/estilos/${x.id}.jpg" alt="">` : `<span class="st-free">${ic('spark')}</span>`;
+  return `<button type="button" class="st-tile ${cur === x.id ? 'on' : ''}" data-st="${esc(x.id)}" title="${esc(x.desc)}"><span class="st-media">${media}<i class="st-check">${ic('check', 'sm')}</i></span><span class="st-name">${esc(x.name)}</span></button>`;
+}
+function stylePicker(p) {
+  const x = styleInfo(p.animStyle || ''), only = p.videoMode === 'ia', mix = p.videoMode === 'misto' && p.imageSource !== 'web';
+  return `<div class="st-wrap">
+    <aside class="st-preview">
+      <div class="st-stage">${x.id ? `<video id="stImg" src="/estilos/${x.id}.mp4" poster="/estilos/${x.id}.jpg" autoplay muted loop playsinline></video>` : `<div id="stImg" class="st-free big">${ic('spark')}<small>Do seu jeito</small></div>`}<span class="st-badge" id="stBadge" ${only ? '' : 'hidden'}>Só imagens IA</span></div>
+      <div class="st-info"><div class="eyebrow">Estilo escolhido</div><h4 id="stName">${esc(x.name)}</h4><p id="stDesc">${esc(x.desc)}</p></div>
+      <div class="st-modes">
+        <label class="st-mode"><input type="checkbox" class="tgl" id="swMix" ${mix ? 'checked' : ''}><span><b>Mesclar com IA</b><small>Estilo + imagens de IA no mesmo visual</small></span></label>
+        <label class="st-mode"><input type="checkbox" class="tgl" id="swOnly" ${only ? 'checked' : ''}><span><b>Só IA</b><small>Imagens de IA com textos e movimento por cima</small></span></label>
+      </div>
+    </aside>
+    <div class="st-gallery">
+      <div class="st-head"><div class="eyebrow">${(ANIMSTYLES || []).length} estilos prontos</div><button type="button" class="st-freebtn ${p.animStyle ? '' : 'on'}" data-st="">${ic('spark', 'sm')}Livre: sem estilo pronto</button></div>
+      <div class="st-grid" id="stGrid">${(ANIMSTYLES || []).map((y) => styleTile(y, p.animStyle || '')).join('')}</div>
+      <p class="st-hint">${ic('info', 'sm')}Passe o mouse para ver cada estilo em movimento. As prévias mostram o visual do estilo; o vídeo de verdade segue o assunto, o roteiro e as referências do perfil. Imagens de IA precisam da chave da fal.ai e nunca retratam pessoas reais de casos reais.</p>
+    </div>
+  </div>`;
 }
 async function paneVideo(p) {
   await loadFonts();
   if (!ANIMSTYLES) ANIMSTYLES = (await api('/api/anim-styles').catch(() => ({ styles: [] }))).styles;
-  const mix = p.videoMode === 'misto' && p.imageSource !== 'web', only = p.videoMode === 'ia';
-  const curName = ((ANIMSTYLES.find((x) => x.id === p.animStyle) || {}).name) || 'Livre';
   $('#pane').innerHTML = `<div class="grid cols-2">
-    ${card('Estilo da animação', `Escolhido: <b id="stName">${esc(only ? 'Só imagens IA' : curName)}</b>. Clique num estilo: o KatCod já sabe o que fazer. As referências e o seu prompt continuam valendo.`, `
-      ${styleCards(p.animStyle || '')}
-      <div class="fields f2 mt-16">
-        <label class="switch"><span><b>Mesclar com IA</b><small>O estilo escolhido + imagens geradas por IA no mesmo visual</small></span><input type="checkbox" id="swMix" ${mix ? 'checked' : ''}></label>
-        <label class="switch"><span><b>Só IA</b><small>Só imagens de IA em tela cheia, com textos e movimento por cima (sem o desenho animado)</small></span><input type="checkbox" id="swOnly" ${only ? 'checked' : ''}></label>
-      </div>
-      <div class="note warn mt-12">${ic('alert')}<span>As opções de IA precisam da chave da fal.ai (Ajustes → Integrações). Nunca use IA para retratar pessoas reais de casos reais.</span></div>`, 'full')}
+    ${card('Estilo da animação', 'Clique num estilo e o KatCod já sabe o que fazer. O seu prompt e as referências continuam valendo.', stylePicker(p), 'full')}
     ${card('Prompt do vídeo (opcional)', 'Escreva do seu jeito o que quer. Ele vale junto com o estilo e tem prioridade.', fld('', 'videoPrompt', 'textarea', { code: true, ph: 'Ex.: estilo investigação, narrador em suspense, começa com uma pergunta…' }), 'full')}
     ${card('Formato e duração', '', `<div class="fields">
       <div class="field"><span>Duração de cada vídeo</span><div class="row nowrap"><input type="number" id="durMin" min="0" max="60" value="${Math.floor((p.videoSeconds || 0) / 60)}" style="max-width:90px"><span class="muted small">min</span><input type="number" id="durSec" min="0" max="59" value="${(p.videoSeconds || 0) % 60}" style="max-width:90px"><span class="muted small">seg</span></div><small>Reels e TikTok rendem mais entre 45 s e 1 min (e gastam menos).</small></div>
@@ -752,11 +764,27 @@ async function paneVideo(p) {
     ${card('Fonte das legendas', 'Cores, tamanho e posição seguem a referência', fontPicker('subtitle.font'), 'full')}
   </div>`;
   bindFontPickers(); loadRefs(p);
-  const pane = $('#pane'), grid = $('.stylegrid', pane), swMix = $('#swMix'), swOnly = $('#swOnly');
-  const paint = () => { grid.classList.toggle('dim', swOnly.checked); $('#stName').textContent = swOnly.checked ? 'Só imagens IA' : (((ANIMSTYLES.find((x) => x.id === DRAFT.animStyle) || {}).name) || 'Livre'); };
-  grid.onclick = (e) => {
-    const b = e.target.closest('.sopt'); if (!b) return;
-    $$('.sopt', grid).forEach((x) => x.classList.remove('on')); b.classList.add('on');
+  const grid = $('#stGrid'), gal = $('.st-gallery'), swMix = $('#swMix'), swOnly = $('#swOnly');
+  const paint = () => {
+    const x = styleInfo(DRAFT.animStyle || ''), stage = $('.st-stage');
+    $('#stName').textContent = x.name; $('#stDesc').textContent = x.desc;
+    const cur = $('#stImg');
+    const want = x.id ? `/estilos/${x.id}.mp4` : '';
+    if (x.id && (cur.tagName !== 'VIDEO' || !cur.src.endsWith(want))) cur.outerHTML = `<video id="stImg" src="${want}" poster="/estilos/${x.id}.jpg" autoplay muted loop playsinline></video>`;
+    if (!x.id && cur.tagName === 'VIDEO') cur.outerHTML = `<div id="stImg" class="st-free big">${ic('spark')}<small>Do seu jeito</small></div>`;
+    $('#stBadge').hidden = !swOnly.checked;
+    stage.classList.toggle('dim', swOnly.checked); grid.classList.toggle('dim', swOnly.checked);
+  };
+  // passar o mouse: a miniatura vira o vídeo da prévia
+  grid.addEventListener('mouseover', (e) => {
+    const t = e.target.closest('.st-tile'); if (!t || !t.dataset.st || t.querySelector('video')) return;
+    const m = t.querySelector('.st-media'); const v = document.createElement('video');
+    Object.assign(v, { src: `/estilos/${t.dataset.st}.mp4`, muted: true, loop: true, autoplay: true, playsInline: true }); v.className = 'st-hover'; m.appendChild(v);
+  });
+  grid.addEventListener('mouseout', (e) => { const t = e.target.closest('.st-tile'); if (!t || t.contains(e.relatedTarget)) return; const v = t.querySelector('video'); if (v) v.remove(); });
+  gal.onclick = (e) => {
+    const b = e.target.closest('[data-st]'); if (!b) return;
+    $$('[data-st]', gal).forEach((x) => x.classList.remove('on')); b.classList.add('on');
     DRAFT.animStyle = b.dataset.st;
     if (swOnly.checked) { swOnly.checked = false; DRAFT.videoMode = swMix.checked ? 'misto' : 'animacao'; }
     paint(); setDirty(true, saveProfile);
@@ -771,7 +799,6 @@ async function paneVideo(p) {
     else DRAFT.videoMode = swMix.checked ? 'misto' : 'animacao';
     paint(); setDirty(true, saveProfile);
   };
-  paint();
 }
 async function paneImagens(p) {
   $('#pane').innerHTML = `<div class="grid cols-2">
