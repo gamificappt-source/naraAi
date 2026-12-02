@@ -428,3 +428,13 @@ input.secret { -webkit-text-security: disc; }
 @media (max-width: 760px) { .show-sm { display: grid !important; } }
 .savebar { opacity: 0; visibility: hidden; pointer-events: none; transition: transform .25s, opacity .2s, visibility .2s; }
 .savebar.show { opacity: 1; visibility: visible; pointer-events: auto; }
+
+/* estilos de animação (aba Vídeo do perfil) */
+.stylegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; transition: opacity .2s; }
+.stylegrid.dim { opacity: .38; }
+.sopt { display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid var(--line); color: var(--text); cursor: pointer; text-align: left; font: inherit; transition: border-color .15s, transform .15s, box-shadow .15s; }
+.sopt:hover { transform: translateY(-2px); border-color: var(--line-2); }
+.sopt img, .sopt .snone { width: 100%; aspect-ratio: 9 / 16; border-radius: 10px; object-fit: cover; display: block; background: #0c0c10; }
+.sopt .snone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--faint); border: 1px dashed var(--line-2); }
+.sopt b { font-size: 12.5px; font-weight: 600; line-height: 1.25; padding: 0 2px 2px; }
+.sopt.on { border-color: var(--lime, #D0FF00); box-shadow: 0 0 0 1px var(--lime, #D0FF00), 0 8px 26px rgba(208,255,0,.18); }

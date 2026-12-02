@@ -13,6 +13,7 @@ const llm = require('../ai/llm');
 const fonts = require('./fonts');
 const design = require('./design');
 const aiimages = require('./aiimages');
+const animstyles = require('./animstyles');
 const { run, fetchRetry, ensureDir, logger } = require('../util');
 const { dateLine, profileBrief } = require('../ai/writer');
 
@@ -98,6 +99,57 @@ function captionGroups(words, per = 4) {
   return groups.map((g) => ({ s: g[0].s, e: g[g.length - 1].e, words: g.map((x) => ({ w: x.w, s: x.s, e: x.e })) }));
 }
 
+
+// ---------- KIT de animação do KatCod ----------
+// Movimentos prontos que o KatCod injeta no vídeo. A Claude só usa as classes (em vez de escrever @keyframes
+// a cada vídeo): o HTML gerado fica bem menor e a etapa mais cara gasta muito menos da assinatura.
+const KIT_CSS = `
+.scene .k{animation-duration:var(--d,.6s);animation-delay:calc(var(--s) + var(--t,0s));animation-fill-mode:both;animation-timing-function:var(--e,cubic-bezier(.2,.8,.2,1));animation-iteration-count:var(--n,1)}
+.scene .k-cam{animation-name:kCam;animation-duration:var(--dur,5s);animation-timing-function:linear;transform-origin:var(--o,50% 45%)}
+.scene .k-pan{animation-name:kPan;animation-duration:var(--dur,5s);animation-timing-function:linear}
+.scene .k-drop{animation-name:kDrop}.scene .k-rise{animation-name:kRise}.scene .k-left{animation-name:kLeft}.scene .k-right{animation-name:kRight}
+.scene .k-pop{animation-name:kPop}.scene .k-stamp{animation-name:kStamp;--d:.45s}.scene .k-fade{animation-name:kFade}.scene .k-blur{animation-name:kBlur}
+.scene .k-type{animation-name:kType;animation-timing-function:steps(var(--c,20));overflow:hidden;white-space:nowrap}
+.scene .k-draw{stroke-dasharray:var(--len,1000);animation-name:kDraw;--d:1.2s}
+.scene .k-growx{animation-name:kGrowX;transform-origin:left center}.scene .k-growy{animation-name:kGrowY;transform-origin:center bottom}
+.scene .k-wipe{animation-name:kWipe}.scene .k-iris{animation-name:kIris}
+.scene .k-pulse{animation-name:kPulse;--d:1.2s;--n:infinite;--e:ease-in-out}.scene .k-float{animation-name:kFloat;--d:3s;--n:infinite;--e:ease-in-out}
+.scene .k-shake{animation-name:kShake;--d:.4s}.scene .k-spin{animation-name:kSpin;--d:6s;--n:infinite;--e:linear}.scene .k-blink{animation-name:kBlink;--d:1s;--n:infinite;--e:steps(2)}
+.scene .k-flash{animation-name:kFlash;--d:.5s}
+@keyframes kCam{from{transform:scale(1)}to{transform:scale(var(--z,1.08))}}
+@keyframes kPan{from{transform:translateX(var(--px,-3%)) scale(1.1)}to{transform:translateX(calc(var(--px,-3%) * -1)) scale(1.1)}}
+@keyframes kDrop{from{opacity:0;transform:translateY(-70px) rotate(var(--r,-5deg))}to{opacity:1;transform:rotate(var(--rf,0deg))}}
+@keyframes kRise{from{opacity:0;transform:translateY(60px)}to{opacity:1;transform:none}}
+@keyframes kLeft{from{opacity:0;transform:translateX(-120px)}to{opacity:1;transform:none}}
+@keyframes kRight{from{opacity:0;transform:translateX(120px)}to{opacity:1;transform:none}}
+@keyframes kPop{0%{opacity:0;transform:scale(.6)}70%{opacity:1;transform:scale(1.06)}100%{opacity:1;transform:scale(1)}}
+@keyframes kStamp{0%{opacity:0;transform:scale(1.5) rotate(var(--r,-8deg))}60%{opacity:1;transform:scale(.96) rotate(var(--r,-8deg))}100%{opacity:1;transform:scale(1) rotate(var(--r,-8deg))}}
+@keyframes kFade{from{opacity:0}to{opacity:1}}
+@keyframes kBlur{from{opacity:0;filter:blur(14px);transform:scale(1.08)}to{opacity:1;filter:none;transform:none}}
+@keyframes kType{from{width:0}to{width:var(--w,100%)}}
+@keyframes kDraw{from{stroke-dashoffset:var(--len,1000)}to{stroke-dashoffset:0}}
+@keyframes kGrowX{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes kGrowY{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes kWipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes kIris{from{clip-path:circle(0% at var(--cx,50%) var(--cy,50%))}to{clip-path:circle(150% at var(--cx,50%) var(--cy,50%))}}
+@keyframes kPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes kFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+@keyframes kShake{0%,100%{transform:none}20%{transform:translate(-8px,4px)}40%{transform:translate(7px,-5px)}60%{transform:translate(-5px,-3px)}80%{transform:translate(4px,5px)}}
+@keyframes kSpin{to{transform:rotate(360deg)}}
+@keyframes kBlink{50%{opacity:0}}
+@keyframes kFlash{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+`;
+const KIT_DOC = `
+KIT DE ANIMAÇÃO PRONTO (já está no vídeo — USE-O em vez de escrever @keyframes iguais; escreva @keyframes próprios SÓ para movimentos especiais do estilo):
+- Em qualquer elemento: class="k k-NOME" e, no style, --t (atraso dentro da cena, ex.: --t:.4s), --d (duração, padrão .6s), opcionais --e (easing) e --n (repetições).
+- Entradas: k-drop (cai girando; --r ângulo inicial, --rf final), k-rise, k-left, k-right, k-pop, k-stamp (carimbo; --r), k-fade, k-blur, k-wipe (revela da esquerda), k-iris (máscara circular; --cx --cy).
+- Contínuos: k-cam (zoom lento de câmera durante a cena toda; --z escala final, --o origem) e k-pan (panorâmica; --px), k-pulse, k-float, k-spin, k-blink.
+- Desenho/dados: k-type (datilografado; --c nº de letras, --w largura final), k-draw (traço SVG se desenhando; --len comprimento), k-growx / k-growy (barras e linhas do tempo crescendo).
+- Impacto: k-shake, k-flash.
+- Um elemento só tem UMA animação do kit: para combinar (ex.: câmera + entrada), aninhe divs. Ex.: <div class="k k-cam"><img class="k k-blur" style="--t:.1s"></div>.
+- CSS enxuto: classes reutilizáveis para estilos que se repetem, sem comentários, sem repetir regras iguais em cada cena.
+`;
+
 // ---------- 2) a Claude cria as cenas ----------
 // Vídeo MISTO: animação feita em código + imagens IA. Nunca pode virar "slide de fotos".
 const MIX_RULES = `
@@ -108,6 +160,14 @@ VÍDEO MISTO (ANIMAÇÃO + IMAGENS IA) — NÃO É SLIDESHOW:
   círculo de lupa ampliando um ponto, rótulos que surgem presos a partes da imagem, números que contam, brilho que percorre um objeto).
 - Transições com movimento entre cenas (zoom para dentro de um detalhe que vira a próxima cena, wipe com forma, máscara circular), nunca troca seca de foto atrás de foto.
 - A mesma imagem pode voltar em outra cena com outro enquadramento (zoom num detalhe), mas sempre com animação diferente.
+`;
+
+// Vídeo SÓ COM IMAGENS IA: cada cena é uma imagem IA em tela cheia, animada, com textos por cima (sem estilo de animação desenhado).
+const IA_RULES = `
+VÍDEO SÓ COM IMAGENS IA (o dono escolheu "Só IA"):
+- TODA cena usa uma imagem IA como fundo em tela cheia (object-fit:cover), com movimento de câmera contínuo (k-cam, k-pan ou parallax com 2 cópias da mesma imagem em escalas diferentes).
+- Sobre a imagem: textos-chave grandes animados (títulos curtos, números, datas, nomes de lugares), setas/círculos que apontam detalhes, rótulos e leves efeitos de luz/partículas. Nada de diagramas desenhados ocupando a tela: a imagem é a protagonista.
+- Transições com movimento entre cenas (zoom num detalhe, máscara circular, wipe). Se houver mais cenas que imagens, reaproveite uma imagem com outro enquadramento e outra animação.
 `;
 const MOTION_RULES = `
 COMO FAZER AS CENAS (obrigatório):
@@ -134,9 +194,11 @@ COMO FAZER AS CENAS (obrigatório):
   Nunca deixe a cena começar com a tela vazia esperando um elemento aparecer.
 - Siga o clima/paleta das REFERÊNCIAS (imagens) e o prompt do perfil. Fontes disponíveis: FONTES_AQUI.
 - Sem imagens externas (http), sem emojis.
-`;
+` + KIT_DOC;
 
 async function scenesHtml({ profile, script, times, photos, refImages = [], direction = '' }) {
+  const onlyAI = profile.videoMode === 'ia' && photos.some((im) => im.ai);
+  const stylePrompt = onlyAI ? '' : animstyles.promptFor(profile.animStyle);
   const imgList = photos.map((im, i) => `${i + 1}. src="${pathToFileURL(im.file).href}" (${im.width}x${im.height}, arquivo/título: "${im.title || im.query}"${im.news ? `, foto de notícia` : ''}${im.ai ? ', IMAGEM GERADA POR IA no tamanho exato do palco: use como imagem PRINCIPAL em tela cheia (object-fit:cover) na cena indicada, com movimento lento de câmera (push-in/pan/parallax); os textos vão em caixas por cima, sem cobrir o centro da ação' : ''})`).join('\n');
   const blocks = [];
   for (const r of refImages.slice(0, 3)) {
@@ -154,16 +216,17 @@ async function scenesHtml({ profile, script, times, photos, refImages = [], dire
       `${profileBrief(profile)}\n${dateLine()}\n\n` +
       (refImages.length ? 'As imagens acima são REFERÊNCIAS visuais do perfil: copie o nível de acabamento, o clima e a paleta.\n' : '') +
       (profile.videoPrompt ? `PROMPT DO DONO PARA O VÍDEO (PRIORIDADE MÁXIMA: se conflitar com qualquer regra geral abaixo, o prompt do dono VENCE, exceto área segura, legibilidade e não escrever créditos nas fotos): ${profile.videoPrompt}\n` : '') +
-      (direction ? `DIREÇÃO DE ARTE (se o exemplo for de outro universo, traduza a ideia para o nicho deste perfil): ${direction}\n` : '') +
+      (stylePrompt ? stylePrompt + '\n' : '') +
+      (direction && !stylePrompt ? `DIREÇÃO DE ARTE (se o exemplo for de outro universo, traduza a ideia para o nicho deste perfil): ${direction}\n` : '') +
       `\nTÍTULO: ${script.title}\nCENAS (narração e tempo em segundos):\n` +
       script.scenes.map((s, i) => `Cena ${i + 1} [${times[i].start}s → ${times[i].end}s]: "${s.text}"${s.visual ? ` (ideia: ${s.visual})` : ''}`).join('\n') +
       `\n\nFOTOS DISPONÍVEIS:\n${imgList || '(nenhuma — use só elementos desenhados)'}\n` +
-      (photos.some((im) => im.ai) ? MIX_RULES : '') +
+      (onlyAI ? IA_RULES : photos.some((im) => im.ai) ? MIX_RULES : '') +
       MOTION_RULES.replace('FONTES_AQUI', design.fontNames()) +
       '\nEntregue UM documento HTML completo: <style> no <head> e, no <body>, <div id="stage"> (720x1280, position:relative, overflow:hidden, fundo escuro) com todas as <section class="scene">. ' +
       'Responda SOMENTE com o HTML, começando em <!doctype html>.',
   });
-  const html = await llm.claudeAsk('Você é motion designer sênior de vídeos virais com acabamento de documentário de streaming. Cria cenas animadas em HTML/CSS e adapta o visual ao nicho e às referências de cada perfil.', blocks, { maxTokens: 32000 });
+  const html = await llm.claudeAsk('Você é motion designer sênior de vídeos virais com acabamento de documentário de streaming. Cria cenas animadas em HTML/CSS e adapta o visual ao nicho e às referências de cada perfil.', blocks, { maxTokens: 32000, effort: config.load().settings.claudeSceneEffort || 'low' });
   const m = html.match(/<!doctype html>[\s\S]*<\/html>/i) || html.match(/<html[\s\S]*<\/html>/i);
   if (!m) throw new Error('A Claude não devolveu o HTML das cenas');
   return m[0];
@@ -198,7 +261,7 @@ ${coverTag}<div id="nara-end">${logoTag}<div>${String(endText || '').replace(/</
   var groups=${JSON.stringify(groups)}, endT=${endT}, endDur=${endDur}, coverEnd=${coverEnd};
   var cov=document.getElementById('nara-cover'), covImg=cov?cov.querySelector('img'):null;
   var scenes=[].slice.call(document.querySelectorAll('#stage .scene'));
-  scenes.forEach(function(sc){ sc.style.setProperty('--s', (parseFloat(sc.dataset.start)||0)+'s'); });
+  scenes.forEach(function(sc){ var s0=parseFloat(sc.dataset.start)||0, e0=parseFloat(sc.dataset.end)||s0+5; sc.style.setProperty('--s', s0+'s'); sc.style.setProperty('--dur', Math.max(1,e0-s0+0.25)+'s'); });
   var box=document.querySelector('#nara-cap .box'), cap=document.getElementById('nara-cap'), end=document.getElementById('nara-end');
   var lastG=-1;
   window.__naraSeek=function(t){
@@ -319,21 +382,24 @@ async function makeVideo({ dir, profile, script, audio, logo = null, refImages =
   const words = alignScript(script.scenes, asr, total);
   const times = sceneTimes(words, script.scenes.length, total);
   let aiPhotos = [];
-  if (aiimages.enabled(profile) && profile.videoMode !== 'animacao') {
+  const onlyAI = profile.imageSource === 'ai' || profile.videoMode === 'ia';
+  if (aiimages.enabledFor(profile, 'scene')) {
     let items = script.ai_images || [];
     if (!items.length) { // a IA esqueceu a lista: usa as ideias das cenas
       const step = Math.max(1, Math.round(script.scenes.length / 8));
       items = script.scenes.filter((_, i) => i % step === 0).map((s, i) => ({ scene: i * step + 1, prompt: `${script.title}: ${s.visual || s.text}` }));
     }
     try {
-      aiPhotos = await aiimages.forContent(profile, items, path.join(dir, 'ia'), { width: W, height: H, max: 14, onStep });
+      const hint = profile.videoMode === 'misto' ? animstyles.imageHint(profile.animStyle) : '';
+      aiPhotos = await aiimages.forContent(hint ? { ...profile, imagePrompt: [hint, profile.imagePrompt].filter(Boolean).join(', ') } : profile, items, path.join(dir, 'ia'), { width: W, height: H, max: 14, onStep });
+      if (profile.videoMode === 'ia' && !aiPhotos.length) throw new Error('nenhuma imagem gerada');
     } catch (e) {
-      if (profile.imageSource === 'ai') throw new Error('Imagens por IA: ' + e.message);
+      if (onlyAI) throw new Error('Imagens por IA: ' + e.message);
       logger.warn('Imagens IA:', e.message);
     }
   }
   let photos = aiPhotos;
-  if (profile.imageSource !== 'ai' || !aiPhotos.length) {
+  if (!onlyAI || !aiPhotos.length) {
     onStep('Buscando fotos reais…');
     const queries = [script.cover && script.cover.photo_query, ...(script.image_queries || []), ...script.scenes.map((s) => s.search)].filter(Boolean);
     photos = aiPhotos.concat(await design.gatherImages(queries, path.join(dir, 'fotos'), 2, Math.min(16, script.scenes.length + 4)));
@@ -358,7 +424,7 @@ async function makeVideo({ dir, profile, script, audio, logo = null, refImages =
   const pal = (profile.palette || []).filter((c) => /^#[0-9a-f]{6}$/i.test(c)).sort((a, b) => vivid(b) - vivid(a))[0];
   if (sub.auto !== false) sub.highlight = pal && vivid(pal) > 0.45 ? pal : '#E53935';
   const layer = overlay({ groups: captionGroups(words, 4), sub, endT: total + 0.1, endDur, logo, endText: profile.endCardText || 'Siga para mais', cover, coverEnd: cover ? coverEnd : 0 });
-  html = html.replace('<head>', `<head><style>${design.fontFaceCss()}\nhtml,body{margin:0;padding:0;background:#000;overflow:hidden}</style>`).replace(/<\/body>/i, layer + '</body>');
+  html = html.replace('<head>', `<head><style>${design.fontFaceCss()}\nhtml,body{margin:0;padding:0;background:#000;overflow:hidden}${KIT_CSS}</style>`).replace(/<\/body>/i, layer + '</body>');
   const htmlFile = path.join(dir, 'video.html');
   fs.writeFileSync(htmlFile, html);
   const vTotal = total + 0.1 + endDur;

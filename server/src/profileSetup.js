@@ -16,7 +16,7 @@ async function organizeProfile(id, description) {
     if (v != null && (v || k === 'imagePrompt')) prof[k] = v;
   }
   if (['web', 'ai', 'mix'].includes(r.imageSource)) prof.imageSource = r.imageSource;
-  if (['misto', 'animacao'].includes(r.videoMode)) prof.videoMode = r.videoMode;
+  if (['misto', 'animacao', 'ia'].includes(r.videoMode)) prof.videoMode = r.videoMode;
   if (Number(r.videoSeconds) >= 20 && Number(r.videoSeconds) <= 600) prof.videoSeconds = Math.round(Number(r.videoSeconds));
   if (Array.isArray(r.palette) && r.palette.filter((c) => /^#[0-9a-f]{6}$/i.test(c)).length === 3) prof.palette = r.palette;
   prof.ownerBrief = String(description).slice(0, 3000);

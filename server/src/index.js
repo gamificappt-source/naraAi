@@ -300,6 +300,7 @@ async function route(req, res) {
   if (m === 'GET' && p === '/api/voices') {
     return send(res, 200, { narration: await llm.voices(), nara: voice.NARA_VOICES });
   }
+  if (m === 'GET' && p === '/api/anim-styles') return send(res, 200, { styles: require('./media/animstyles').list() });
   if (m === 'GET' && p === '/api/voices/search') {
     try { return send(res, 200, await llm.searchVoices(String(url.searchParams.get("q") || '').slice(0, 60), url.searchParams.get("lang") || "", Number(url.searchParams.get("page")) || 1)); } catch (e) { return send(res, 400, { error: e.message }); }
   }

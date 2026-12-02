@@ -21,9 +21,8 @@ const aiimages = require('../media/aiimages');
 
 /** Pedido de imagens por IA (só quando o perfil usa IA e a chave da fal.ai existe) */
 function aiAsk(profile, n, unit) {
-  if (!aiimages.enabled(profile)) return { text: '', json: '' };
-  if (unit === 'scene' && profile.videoMode === 'animacao') return { text: '', json: '' };
-  const only = profile.imageSource === 'ai';
+  if (!aiimages.enabledFor(profile, unit)) return { text: '', json: '' };
+  const only = profile.imageSource === 'ai' || (unit === 'scene' && profile.videoMode === 'ia');
   return {
     text: `\nIMAGENS POR IA: ${only ? 'TODAS as imagens deste post serão geradas por IA (não haverá fotos da internet)' : 'além das fotos reais, serão geradas imagens por IA'}. ` +
       `Em "ai_images" liste ${n} imagens, cada uma {"${unit}": número da ${unit === 'scene' ? 'cena' : 'slide'} onde ela entra, "prompt": "descrição em INGLÊS da imagem completa ` +
@@ -156,7 +155,7 @@ async function videoScript(profile, topic) {
   const scenes = Math.min(150, Math.max(4, Math.round(seconds / (seconds > 120 ? 7 : 5))));
   const style = STYLE_LABEL[profile.videoStyle] || profile.videoStyle;
   const long = profile.videoFormat === 'long';
-  const ai = aiAsk(profile, Number(profile.aiImages) || Math.min(12, Math.max(4, Math.round(scenes / 2.5))), 'scene');
+  const ai = aiAsk(profile, profile.videoMode === 'ia' ? Math.min(14, Math.max(Number(profile.aiImages) || 0, scenes)) : Number(profile.aiImages) || Math.min(12, Math.max(4, Math.round(scenes / 2.5))), 'scene');
   return askContent(
     `Você é roteirista de vídeos ${long ? 'para YouTube' : 'curtos virais'} e diretor de arte. Escreve com fatos corretos, ganchos fortes e frases curtas fáceis de narrar, sempre no jeito do nicho e do público do perfil.`,
     `${profileBrief(profile)}\n${dateLine()}\n\nTEMA: ${topic}\nFormato: ${long ? 'vídeo horizontal para YouTube' : 'vídeo vertical (Shorts/Reels)'}\n` +

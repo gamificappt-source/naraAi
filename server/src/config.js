@@ -15,6 +15,7 @@ const DEFAULT_SETTINGS = {
   claudeModel: 'claude-opus-5-5', // design: carrossel, capa e cenas animadas
   claudeWriterModel: 'claude-sonnet-5-5', // escrita: temas, roteiros e textos (mais econômico)
   claudeEffort: 'medium', // low | medium | high (mais alto = melhor e mais caro)
+  claudeSceneEffort: 'low', // raciocínio da etapa das cenas animadas (a mais cara): low economiza ~60% sem perder o padrão, porque as regras e o kit de animação já guiam tudo
   fishKey: '', // Fish Audio: narração dos vídeos
   fishModel: 's2.1-pro', // s1 será desligado em 31/12/2026
   falKey: '', // fal.ai: imagens por IA
@@ -77,6 +78,7 @@ const DEFAULT_PROFILE = () => ({
   aiImages: 0, // quantas imagens por IA no vídeo (0 = automático)
   imageRules: '', // como escrever os prompts das imagens IA (ambientação, luz, qualidade) — só para a IA que escreve os prompts
   videoMode: 'misto', // com imagens IA: misto = animação em código + imagens IA | animacao = só animação em código (sem imagens IA no vídeo)
+  animStyle: '', // estilo de animação pré-pronto (id de media/animstyles.js) ou '' = livre
   videoPrompt: '', // o "prompt do vídeo" que você já usa hoje
   voice: '0ba1afd27db44eb2b4cb27fd331b93aa', // ID da voz do Fish Audio que narra os vídeos
   voiceStyle: '', // (não usado)

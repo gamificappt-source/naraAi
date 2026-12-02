@@ -14,6 +14,14 @@ function enabled(profile) {
   return !!falKey() && ['ai', 'mix'].includes(String(profile && profile.imageSource || 'web'));
 }
 
+/** Vale para um tipo de conteúdo? Vídeo: "Só IA" (videoMode ia) liga sozinho; "Mesclar" (misto) precisa da fonte ai/mix. */
+function enabledFor(profile, unit) {
+  if (unit !== 'scene') return enabled(profile);
+  const mode = profile && profile.videoMode;
+  if (mode === 'ia') return !!falKey();
+  return enabled(profile) && mode !== 'animacao';
+}
+
 /** Gera UMA imagem e salva em arquivo. Devolve {file,width,height,title,query,ai:true} */
 async function generate(prompt, { width = 720, height = 1280, file, style = '' } = {}) {
   const k = falKey();
@@ -73,4 +81,4 @@ async function forContent(profile, items, dir, { width, height, max = 8, onStep 
   return ok;
 }
 
-module.exports = { generate, forContent, enabled, falKey };
+module.exports = { enabledFor, generate, forContent, enabled, falKey };

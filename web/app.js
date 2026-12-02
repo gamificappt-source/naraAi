@@ -725,10 +725,25 @@ function bindFontPickers() {
     setPath(DRAFT, g.dataset.fp, b.dataset.font); setDirty(true, saveProfile);
   }));
 }
+let ANIMSTYLES = null;
+function styleCards(cur) {
+  const opt = (id, name, desc, img) => `<button type="button" class="sopt ${cur === id ? 'on' : ''}" data-st="${esc(id)}" title="${esc(desc)}">${img ? `<img src="${img}" alt="" loading="lazy">` : `<span class="snone">${ic('spark')}<small>Do meu jeito</small></span>`}<b>${esc(name)}</b></button>`;
+  return `<div class="stylegrid">${opt('', 'Livre', 'Sem estilo pronto: segue o prompt, as referências e o nicho do perfil', '')}${(ANIMSTYLES || []).map((x) => opt(x.id, x.name, x.desc, `/estilos/${x.id}.svg`)).join('')}</div>`;
+}
 async function paneVideo(p) {
   await loadFonts();
+  if (!ANIMSTYLES) ANIMSTYLES = (await api('/api/anim-styles').catch(() => ({ styles: [] }))).styles;
+  const mix = p.videoMode === 'misto' && p.imageSource !== 'web', only = p.videoMode === 'ia';
+  const curName = ((ANIMSTYLES.find((x) => x.id === p.animStyle) || {}).name) || 'Livre';
   $('#pane').innerHTML = `<div class="grid cols-2">
-    ${card('Prompt do vídeo', 'O estilo dos vídeos animados. A IA só troca o assunto e o roteiro a cada vídeo.', fld('', 'videoPrompt', 'textarea', { code: true, ph: 'Ex.: estilo investigação, narrador em suspense, começa com uma pergunta…' }), 'full')}
+    ${card('Estilo da animação', `Escolhido: <b id="stName">${esc(only ? 'Só imagens IA' : curName)}</b>. Clique num estilo: o KatCod já sabe o que fazer. As referências e o seu prompt continuam valendo.`, `
+      ${styleCards(p.animStyle || '')}
+      <div class="fields f2 mt-16">
+        <label class="switch"><span><b>Mesclar com IA</b><small>O estilo escolhido + imagens geradas por IA no mesmo visual</small></span><input type="checkbox" id="swMix" ${mix ? 'checked' : ''}></label>
+        <label class="switch"><span><b>Só IA</b><small>Só imagens de IA em tela cheia, com textos e movimento por cima (sem o desenho animado)</small></span><input type="checkbox" id="swOnly" ${only ? 'checked' : ''}></label>
+      </div>
+      <div class="note warn mt-12">${ic('alert')}<span>As opções de IA precisam da chave da fal.ai (Ajustes → Integrações). Nunca use IA para retratar pessoas reais de casos reais.</span></div>`, 'full')}
+    ${card('Prompt do vídeo (opcional)', 'Escreva do seu jeito o que quer. Ele vale junto com o estilo e tem prioridade.', fld('', 'videoPrompt', 'textarea', { code: true, ph: 'Ex.: estilo investigação, narrador em suspense, começa com uma pergunta…' }), 'full')}
     ${card('Formato e duração', '', `<div class="fields">
       <div class="field"><span>Duração de cada vídeo</span><div class="row nowrap"><input type="number" id="durMin" min="0" max="60" value="${Math.floor((p.videoSeconds || 0) / 60)}" style="max-width:90px"><span class="muted small">min</span><input type="number" id="durSec" min="0" max="59" value="${(p.videoSeconds || 0) % 60}" style="max-width:90px"><span class="muted small">seg</span></div><small>Reels e TikTok rendem mais entre 45 s e 1 min (e gastam menos).</small></div>
       ${fld('Estilo visual', 'videoStyle', 'text', { ph: 'Ex.: documentário, fotos reais, mapas, recortes de jornal' })}
@@ -737,12 +752,32 @@ async function paneVideo(p) {
     ${card('Fonte das legendas', 'Cores, tamanho e posição seguem a referência', fontPicker('subtitle.font'), 'full')}
   </div>`;
   bindFontPickers(); loadRefs(p);
+  const pane = $('#pane'), grid = $('.stylegrid', pane), swMix = $('#swMix'), swOnly = $('#swOnly');
+  const paint = () => { grid.classList.toggle('dim', swOnly.checked); $('#stName').textContent = swOnly.checked ? 'Só imagens IA' : (((ANIMSTYLES.find((x) => x.id === DRAFT.animStyle) || {}).name) || 'Livre'); };
+  grid.onclick = (e) => {
+    const b = e.target.closest('.sopt'); if (!b) return;
+    $$('.sopt', grid).forEach((x) => x.classList.remove('on')); b.classList.add('on');
+    DRAFT.animStyle = b.dataset.st;
+    if (swOnly.checked) { swOnly.checked = false; DRAFT.videoMode = swMix.checked ? 'misto' : 'animacao'; }
+    paint(); setDirty(true, saveProfile);
+  };
+  swMix.onchange = () => {
+    if (swMix.checked) { swOnly.checked = false; DRAFT.videoMode = 'misto'; if ((DRAFT.imageSource || 'web') === 'web') { DRAFT.imageSource = 'mix'; toast('Fonte das imagens mudou para "Fotos reais + IA"'); } }
+    else DRAFT.videoMode = swOnly.checked ? 'ia' : 'animacao';
+    paint(); setDirty(true, saveProfile);
+  };
+  swOnly.onchange = () => {
+    if (swOnly.checked) { swMix.checked = false; DRAFT.videoMode = 'ia'; }
+    else DRAFT.videoMode = swMix.checked ? 'misto' : 'animacao';
+    paint(); setDirty(true, saveProfile);
+  };
+  paint();
 }
 async function paneImagens(p) {
   $('#pane').innerHTML = `<div class="grid cols-2">
     ${card('De onde vêm as imagens', '', `<div class="fields">
       ${fld('Fonte das imagens', 'imageSource', 'select', { opts: [['web', 'Fotos reais da internet'], ['ai', 'Só imagens por IA'], ['mix', 'Fotos reais + IA']] })}
-      ${fld('Vídeo', 'videoMode', 'select', { opts: [['misto', 'Animação + imagens IA'], ['animacao', 'Só animação']], help: 'A animação é sempre feita pelo KatCod. No misto, as imagens IA entram animadas em camadas.' })}
+      ${fld('Vídeo', 'videoMode', 'select', { opts: [['misto', 'Animação + imagens IA'], ['animacao', 'Só animação'], ['ia', 'Só imagens IA']], help: 'Também dá para escolher na aba Vídeo (chaves Mesclar com IA e Só IA).' })}
       ${fld('Imagens IA por vídeo', 'aiImages', 'number', { min: 0, max: 14, help: '0 = automático. Cada imagem custa menos de 1 centavo de dólar.' })}
       <div class="note warn">${ic('alert')}<span>Nunca use IA para retratar pessoas reais de casos reais. Em true crime, use fotos reais.</span></div></div>`)}
     ${card('Estilo das imagens', 'Vale para todas as imagens IA deste perfil (em inglês funciona melhor)', fld('', 'imagePrompt', 'textarea', { rows: 7, ph: 'Ex.: cinematic 3D LEGO render, volumetric lighting, 4K' }))}

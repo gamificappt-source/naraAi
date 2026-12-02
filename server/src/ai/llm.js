@@ -70,7 +70,7 @@ function claudeLocalPath() {
   return cliCache.path;
 }
 
-async function claudeLocalAsk(system, content, { web = false, model = '' } = {}) {
+async function claudeLocalAsk(system, content, { web = false, model = '', effort = '' } = {}) {
   const exe = claudeLocalPath();
   if (!exe) throw new Error('Claude Code não encontrado neste computador');
   const s = config.load().settings;
@@ -106,7 +106,7 @@ async function claudeLocalAsk(system, content, { web = false, model = '' } = {})
     const tools = [hasImage && 'Read', web && 'WebSearch', web && 'WebFetch'].filter(Boolean);
     const useModel = model || s.claudeModel || 'claude-opus-5-5';
     const args = ['-p', '--output-format', 'json', '--no-session-persistence', '--model', useModel,
-      '--effort', s.claudeEffort || 'medium', '--system-prompt-file', sysFile,
+      '--effort', effort || s.claudeEffort || 'medium', '--system-prompt-file', sysFile,
       '--tools', tools.join(','), '--max-turns', String(web ? 14 : hasImage ? nImages + 8 : 3)];
     if (tools.length) args.push('--allowedTools', ...tools);
     // não herda o login de uma sessão do app (usa o login próprio do Claude Code)
@@ -155,15 +155,15 @@ function claudeAvailable() {
 
 // ---------------- Claude (API) ----------------
 /** content: string ou blocos (texto/imagem). Devolve só o texto final. */
-async function claudeAsk(system, content, { maxTokens = 16000, web = false, model = '' } = {}) {
+async function claudeAsk(system, content, { maxTokens = 16000, web = false, model = '', effort = '' } = {}) {
   const s = config.load().settings;
-  if (!s.anthropicKey) return claudeLocalAsk(system, content, { web, model });
+  if (!s.anthropicKey) return claudeLocalAsk(system, content, { web, model, effort });
   const stream = claude().beta.messages.stream({
     model: model || s.claudeModel || 'claude-opus-5-5',
     max_tokens: maxTokens,
     system,
     messages: [{ role: 'user', content }],
-    output_config: { effort: s.claudeEffort || 'medium' },
+    output_config: { effort: effort || s.claudeEffort || 'medium' },
     // se o modelo principal recusar, a própria API tenta outro modelo automaticamente
     betas: ['server-side-fallback-2026-07-01'],
     fallbacks: 'default',
