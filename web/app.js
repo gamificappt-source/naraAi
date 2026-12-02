@@ -906,6 +906,9 @@ async function paneRedes(p) {
       ${fld('Reels também no feed', 'instagram.shareToFeed', 'switch')}
       <button class="btn" id="bIg">${ic('check', 'sm')}Testar conexão</button></div></div>
     <div class="card"><div class="card-h">${head('tt', 'tt', 'TikTok', tkOn, tk.username ? '@' + esc(tk.username) : 'Vídeos (carrossel vira vídeo de slides)')}</div><div class="card-b fields">
+      ${S.settings.tiktokClientKey && S.settings.tiktokClientSecret
+        ? `<div class="note ok">${ic('check')}<span>App do TikTok configurado (Client Key e Client Secret salvos em <a href="#/ajustes/integracoes">Ajustes → Integrações</a>).</span></div>`
+        : `<div class="note warn">${ic('key')}<span><b>Falta o app do TikTok.</b> O <b>Client Key</b>, o <b>Client Secret</b> e o <b>Redirect URI</b> ficam em Ajustes → Integrações → TikTok (uma vez só, vale para todos os perfis).<br><a class="btn sm mt-8" href="#/ajustes/integracoes">${ic('key', 'sm')}Colar Client Key e Secret</a></span></div>`}
       ${fld('Postar no TikTok', 'tiktok.enabled', 'switch')}
       <div class="row">${tkOn ? `<button class="btn" id="bTkCon">${ic('refresh', 'sm')}Reconectar</button><button class="btn danger" id="bTkOff">Desconectar</button>` : `<button class="btn pri" id="bTkCon">${ic('link', 'sm')}Conectar TikTok</button>`}<button class="btn ghost sm" id="bTkPaste">Colar endereço de retorno</button></div>
       <div id="tkCreator"></div>
