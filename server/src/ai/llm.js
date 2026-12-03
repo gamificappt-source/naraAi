@@ -220,7 +220,7 @@ async function engineJSON(system, user, { maxTokens = 16000, web = false } = {})
 }
 
 /** Descreve o estilo visual da imagem de referência (Claude vê imagens) */
-async function analyzeStyle(imagePath) {
+async function analyzeStyle(imagePath, note = '') {
   const b64 = fs.readFileSync(imagePath).toString('base64');
   const media = imagePath.endsWith('.png') ? 'image/png' : imagePath.endsWith('.webp') ? 'image/webp' : 'image/jpeg';
   const txt = await claudeAsk(
@@ -230,7 +230,7 @@ async function analyzeStyle(imagePath) {
       {
         type: 'text',
         text:
-          'Analise esta imagem de referência e responda em JSON: ' +
+          (note ? note + ' ' : '') + 'Analise esta imagem de referência e responda em JSON: ' +
           '{"style_prompt": "descrição em INGLÊS, 1 parágrafo, do estilo visual para usar como prompt de geração de imagens (técnica, traço, iluminação, textura, enquadramento, clima)", ' +
           '"palette": ["#hex1","#hex2","#hex3","#hex4"], "mood": "clima em português", "is_2d": true}',
       },

@@ -14,6 +14,7 @@ const fonts = require('./fonts');
 const design = require('./design');
 const aiimages = require('./aiimages');
 const animstyles = require('./animstyles');
+const stick = require('./stick');
 const { run, fetchRetry, ensureDir, logger } = require('../util');
 const { dateLine, profileBrief } = require('../ai/writer');
 
@@ -215,13 +216,14 @@ async function scenesHtml({ profile, script, times, photos, refImages = [], dire
     text:
       `${profileBrief(profile)}\n${dateLine()}\n\n` +
       (refImages.length ? 'As imagens acima são REFERÊNCIAS visuais do perfil: copie o nível de acabamento, o clima e a paleta.\n' : '') +
+      (refImages.some((r) => r.includes('refs-quadros')) ? 'A 1ª referência é uma folha com 6 QUADROS EM SEQUÊNCIA do VÍDEO de referência do dono: copie o tipo de animação, o jeito dos personagens e a composição (tamanho dos personagens, cenário atrás).\n' : '') +
       (profile.videoPrompt ? `PROMPT DO DONO PARA O VÍDEO (PRIORIDADE MÁXIMA: se conflitar com qualquer regra geral abaixo, o prompt do dono VENCE, exceto área segura, legibilidade e não escrever créditos nas fotos): ${profile.videoPrompt}\n` : '') +
       (stylePrompt ? stylePrompt + '\n' : '') +
       (direction && !stylePrompt ? `DIREÇÃO DE ARTE (se o exemplo for de outro universo, traduza a ideia para o nicho deste perfil): ${direction}\n` : '') +
       `\nTÍTULO: ${script.title}\nCENAS (narração e tempo em segundos):\n` +
       script.scenes.map((s, i) => `Cena ${i + 1} [${times[i].start}s → ${times[i].end}s]: "${s.text}"${s.visual ? ` (ideia: ${s.visual})` : ''}`).join('\n') +
       `\n\nFOTOS DISPONÍVEIS:\n${imgList || '(nenhuma — use só elementos desenhados)'}\n` +
-      (onlyAI ? IA_RULES : photos.some((im) => im.ai) ? MIX_RULES : '') +
+      (onlyAI ? IA_RULES : animstyles.bgOnly(profile.animStyle) ? '' : photos.some((im) => im.ai) ? MIX_RULES : '') +
       MOTION_RULES.replace('FONTES_AQUI', design.fontNames()) +
       '\nEntregue UM documento HTML completo: <style> no <head> e, no <body>, <div id="stage"> (720x1280, position:relative, overflow:hidden, fundo escuro) com todas as <section class="scene">. ' +
       'Responda SOMENTE com o HTML, começando em <!doctype html>.',
@@ -391,7 +393,8 @@ async function makeVideo({ dir, profile, script, audio, logo = null, refImages =
     }
     try {
       const hint = profile.videoMode === 'misto' ? animstyles.imageHint(profile.animStyle) : '';
-      aiPhotos = await aiimages.forContent(hint ? { ...profile, imagePrompt: [hint, profile.imagePrompt].filter(Boolean).join(', ') } : profile, items, path.join(dir, 'ia'), { width: W, height: H, max: 14, onStep });
+      const bg = hint && animstyles.bgOnly(profile.animStyle); // só cenário: o estilo do perfil (com personagens) não entra
+      aiPhotos = await aiimages.forContent(hint ? { ...profile, imagePrompt: bg ? hint : [hint, profile.imagePrompt].filter(Boolean).join(', ') } : profile, items, path.join(dir, 'ia'), { width: W, height: H, max: 14, onStep });
       if (profile.videoMode === 'ia' && !aiPhotos.length) throw new Error('nenhuma imagem gerada');
     } catch (e) {
       if (onlyAI) throw new Error('Imagens por IA: ' + e.message);
@@ -423,8 +426,9 @@ async function makeVideo({ dir, profile, script, audio, logo = null, refImages =
   const vivid = (hex) => { const h = hex.replace('#', ''); const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255); const mx = Math.max(r, g, b), mn = Math.min(r, g, b); return mx ? ((mx - mn) / mx) * mx : 0; };
   const pal = (profile.palette || []).filter((c) => /^#[0-9a-f]{6}$/i.test(c)).sort((a, b) => vivid(b) - vivid(a))[0];
   if (sub.auto !== false) sub.highlight = pal && vivid(pal) > 0.45 ? pal : '#E53935';
+  const stk = animstyles.bgOnly(profile.animStyle) || /class="stk[ "]/.test(html);
   const layer = overlay({ groups: captionGroups(words, 4), sub, endT: total + 0.1, endDur, logo, endText: profile.endCardText || 'Siga para mais', cover, coverEnd: cover ? coverEnd : 0 });
-  html = html.replace('<head>', `<head><style>${design.fontFaceCss()}\nhtml,body{margin:0;padding:0;background:#000;overflow:hidden}${KIT_CSS}</style>`).replace(/<\/body>/i, layer + '</body>');
+  html = html.replace('<head>', `<head><style>${design.fontFaceCss()}\nhtml,body{margin:0;padding:0;background:#000;overflow:hidden}${KIT_CSS}${stk ? stick.CSS : ''}</style>`).replace(/<\/body>/i, (stk ? `<script>${stick.SCRIPT}</script>` : '') + layer + '</body>');
   const htmlFile = path.join(dir, 'video.html');
   fs.writeFileSync(htmlFile, html);
   const vTotal = total + 0.1 + endDur;
@@ -443,4 +447,4 @@ async function makeVideo({ dir, profile, script, audio, logo = null, refImages =
   return { file: final, credit: design.creditLine(html, photos) };
 }
 
-module.exports = { overlay, overlayForTest: ({ groups, total }) => overlay({ groups, sub: { font: "Anton", highlight: "#E53935" }, endT: total + 0.1, endDur: 0, logo: null, endText: "" }), makeVideo, wordTimes, alignScript, sceneTimes, captionGroups, renderFrames, W, H };
+module.exports = { overlay, overlayForTest: ({ groups, total }) => overlay({ groups, sub: { font: "Anton", highlight: "#E53935" }, endT: total + 0.1, endDur: 0, logo: null, endText: "" }), KIT_CSS, makeVideo, wordTimes, alignScript, sceneTimes, captionGroups, renderFrames, W, H };

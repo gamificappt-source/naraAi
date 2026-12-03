@@ -30,6 +30,11 @@ function aiAsk(profile, n, unit) {
       (profile.imagePrompt ? ` (${profile.imagePrompt})` : '') +
       '; SEM nenhum texto, letra ou número escrito na imagem"}. Cada imagem mostra a ideia principal daquele trecho, com variedade de enquadramento (plano aberto, close, detalhe).\n' +
       (profile.imageRules ? `REGRAS DO DONO PARA ESCREVER CADA PROMPT DE IMAGEM (obrigatório, prioridade máxima): ${profile.imageRules}\n` : '') +
+      (unit === 'scene' && profile.videoMode !== 'ia' && require('../media/animstyles').bgOnly(profile.animStyle)
+        ? 'ATENÇÃO (vence qualquer regra acima sobre personagens): neste vídeo a IA faz SÓ O CENÁRIO; os personagens são bonequinhos animados por cima. ' +
+          'Cada prompt descreve APENAS o lugar vazio daquele trecho (ambiente, objetos fixos, hora do dia, luz, clima), plano aberto na altura dos olhos com chão livre na metade de baixo, ' +
+          'SEM pessoas, SEM personagens, SEM animais, SEM figuras. Um cenário por lugar da história (ex.: sala, rua, porta do apartamento), reaproveitado quando a história volta ao mesmo lugar.\n'
+        : '') +
       ((profile.styleAnalysis || profile.carouselStyleAnalysis) ? 'Os prompts de imagem também seguem a "Referência visual" acima (ambientação, luz, paleta, clima, acabamento).\n' : ''),
     json: `"ai_images": [{"${unit}": 1, "prompt": "..."}], `,
   };

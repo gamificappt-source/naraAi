@@ -7,6 +7,11 @@ const ORIG = require('./animstyles-original');
 const BASE = 'Traduza CADA elemento do roteiro (pessoas, objetos, lugares, dados) para este estilo, mantendo o assunto do vídeo. ';
 
 const STYLES = [
+  { id: 'stick', name: 'Bonequinho sobre Cenário', desc: 'Personagens 2D animados por cima de cenários feitos por IA', bgOnly: true,
+    prompt: 'BONEQUINHO SOBRE CENÁRIO: TODA cena = imagem IA do CENÁRIO (vazio, sem pessoas) em tela cheia como fundo, com leve movimento de câmera (k-cam bem sutil, --z:1.04) + os PERSONAGENS da história animados POR CIMA com o KIT DO BONEQUINHO (abaixo), como um desenho animado: andam, gesticulam, falam, reagem. ' +
+      'Os personagens ficam GRANDES e no chão do cenário (como no vídeo de referência: bonecos ocupando boa parte da altura, cenário atrás). Cada fala/ação da narração vira uma ação do boneco (entregar a mala, abraçar, apontar, comemorar). ' +
+      'Textos por cima só quando ajudam (títulos curtos em caixa arredondada branca com contorno preto, balões de fala curtos), estilo cartoon limpo e consistente. Objetos extras em SVG chapado com contorno preto grosso. ' +
+      'Nada de cenas só com texto em fundo liso: sempre cenário + personagem. Se houver mais cenas que imagens, reaproveite um cenário com outro enquadramento (zoom/posição diferente).' },
   { id: 'ascii', name: 'ASCII Art', desc: 'Letras de terminal verde em tela preta, efeito de monitor antigo',
     prompt: 'ASCII ART: fundo preto; cenários e objetos montados com caracteres monoespaçados (rampa de densidade . \' ` : - = + * c o x % # & @) em verde fósforo, os elementos principais quase brancos para se destacarem. Linhas de varredura de monitor CRT (repeating-linear-gradient), brilho suave (text-shadow verde), vinheta forte nas bordas e cortes de "glitch" horizontais (deslocar faixas com clip-path) nos momentos de impacto. Títulos em fonte mono limpa, sem ruído nas letras.' },
   { id: 'clay', name: 'Massinha (Claymation)', desc: 'Bonecos e cenário de massinha, cara de stop-motion',
@@ -42,7 +47,7 @@ const STYLES = [
 ];
 
 // dica de estilo (inglês) para as imagens IA quando o vídeo mescla o estilo com IA
-const IMG_HINT = {"ascii": "green phosphor monochrome terminal look, high contrast on black, CRT scanlines", "clay": "claymation stop-motion, matte plasticine figures and sets with fingerprint texture, warm soft light", "paper": "layered paper cutout diorama, pastel cardstock layers with soft drop shadows, paper fiber texture", "blueprint": "technical blueprint drawing, white line art on deep blue grid paper", "synthwave": "80s synthwave retrowave night, neon pink and cyan glow, purple sky, striped sunset", "kinetic": "bold graphic poster style, high contrast flat colors on near-black", "iso": "isometric low-poly diorama on a floating island, pastel flat shading, tilt-shift", "riso": "two-color risograph print, fluorescent pink and teal halftone on cream paper", "shadow": "shadow puppet theatre, black silhouettes on amber backlit fabric screen", "chrome": "Y2K liquid chrome, iridescent polished metal, pastel lilac and pink studio", "game": "open-world video game golden hour, pastel art-deco coastal city, teal and orange grade, bloom", "blocks": "glossy plastic toy brick world, bright primary colors, studs, tilt-shift miniature photo", "chalk": "chalk drawing on dark green chalkboard, grainy chalk lines", "comic": "bold comic book art, thick black ink outlines, Ben-Day halftone dots, flat primary colors", "pixel": "16-color retro pixel art, crisp large pixels, dithered sky", "flat": "clean flat vector illustration, solid colors, two-tone shading, modern palette"};
+const IMG_HINT = {"stick": "empty background scene only, absolutely no people, no characters, no animals, no figures, 2D cartoon background art like an animated TV series, clean bold black outlines, flat cel shading with soft gradients, bright clear colours, wide eye-level establishing shot with open empty floor space in the lower half", "ascii": "green phosphor monochrome terminal look, high contrast on black, CRT scanlines", "clay": "claymation stop-motion, matte plasticine figures and sets with fingerprint texture, warm soft light", "paper": "layered paper cutout diorama, pastel cardstock layers with soft drop shadows, paper fiber texture", "blueprint": "technical blueprint drawing, white line art on deep blue grid paper", "synthwave": "80s synthwave retrowave night, neon pink and cyan glow, purple sky, striped sunset", "kinetic": "bold graphic poster style, high contrast flat colors on near-black", "iso": "isometric low-poly diorama on a floating island, pastel flat shading, tilt-shift", "riso": "two-color risograph print, fluorescent pink and teal halftone on cream paper", "shadow": "shadow puppet theatre, black silhouettes on amber backlit fabric screen", "chrome": "Y2K liquid chrome, iridescent polished metal, pastel lilac and pink studio", "game": "open-world video game golden hour, pastel art-deco coastal city, teal and orange grade, bloom", "blocks": "glossy plastic toy brick world, bright primary colors, studs, tilt-shift miniature photo", "chalk": "chalk drawing on dark green chalkboard, grainy chalk lines", "comic": "bold comic book art, thick black ink outlines, Ben-Day halftone dots, flat primary colors", "pixel": "16-color retro pixel art, crisp large pixels, dithered sky", "flat": "clean flat vector illustration, solid colors, two-tone shading, modern palette"};
 const imageHint = (id) => IMG_HINT[id] || '';
 
 const byId = (id) => STYLES.find((s) => s.id === id) || null;
@@ -51,6 +56,7 @@ const byId = (id) => STYLES.find((s) => s.id === id) || null;
 function promptFor(id) {
   const s = byId(id);
   if (!s) return '';
+  if (s.bgOnly) return `ESTILO DE ANIMAÇÃO ESCOLHIDO PELO DONO — "${s.name}" (vale para TODAS as cenas; legenda, área segura e letras legíveis continuam valendo): ${s.prompt}\n${require('./stick').DOC}`;
   return `ESTILO DE ANIMAÇÃO ESCOLHIDO PELO DONO — "${s.name}" (vale para TODAS as cenas e define materiais, traço, paleta e efeitos; ` +
     'o prompt do dono continua acima de tudo; as referências guiam ritmo, composição e acabamento; legenda, área segura e letras legíveis continuam valendo): ' +
     BASE + s.prompt +
@@ -61,4 +67,7 @@ PROMPT ORIGINAL DO ESTILO (escolhido pelo dono — siga a linguagem visual dele 
 /** Lista para o painel (sem o prompt) */
 const list = () => STYLES.map(({ id, name, desc }) => ({ id, name, desc }));
 
-module.exports = { STYLES, list, byId, promptFor, imageHint };
+/** Estilo em que a IA faz só o CENÁRIO (personagens são animados em código por cima) */
+const bgOnly = (id) => !!(byId(id) && byId(id).bgOnly);
+
+module.exports = { STYLES, list, byId, promptFor, imageHint, bgOnly };

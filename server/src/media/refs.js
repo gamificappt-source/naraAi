@@ -11,7 +11,18 @@ const { ROOT, DATA_DIR, ensureDir, readJSON, writeJSON, logger } = require('../u
 const CACHE = path.join(DATA_DIR, 'refcache.json'); // análises já feitas
 const STATE = path.join(DATA_DIR, 'refstate.json'); // quando cada imagem foi usada
 const KINDS = { video: 'Video', carousel: 'Carrossel' };
-const IMG = /\.(jpe?g|png|webp)$/i;
+const IMG = /\.(jpe?g|png|webp|mp4|mov|webm|m4v)$/i;
+const VID = /\.(mp4|mov|webm|m4v)$/i;
+
+/** Vídeo de referência: junta 6 quadros numa folha (2x3) uma vez só e analisa essa folha */
+function videoSheet(abs) {
+  const out = path.join(ensureDir(path.join(DATA_DIR, 'refs-quadros')), require('crypto').createHash('md5').update(cacheKey(abs)).digest('hex').slice(0, 12) + '.jpg');
+  if (fs.existsSync(out)) return out;
+  const { execFileSync } = require('child_process');
+  const dur = parseFloat(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', abs], { windowsHide: true }).toString()) || 6;
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', abs, '-vf', `fps=${(6 / dur).toFixed(4)},scale=420:-2,tile=3x2`, '-frames:v', '1', '-q:v', '3', out], { windowsHide: true });
+  return out;
+}
 const OLD_REFS = path.join(DATA_DIR, 'refs');
 
 function baseDir() {
@@ -54,7 +65,8 @@ async function analysis(abs) {
   const cache = readJSON(CACHE, {});
   const key = cacheKey(abs);
   if (cache[key]) return cache[key];
-  const st = await llm.analyzeStyle(abs);
+  const isVid = VID.test(abs);
+  const st = await llm.analyzeStyle(isVid ? videoSheet(abs) : abs, isVid ? 'ATENÇÃO: é uma folha com 6 QUADROS EM SEQUÊNCIA de um VÍDEO de referência. Descreva o estilo da animação: como os personagens são desenhados, como o cenário é feito, se os personagens são animados por cima de um fundo, o traço, as cores e o tipo de movimento.' : '');
   const r = { style: (st.style_prompt || '') + (st.mood ? ` (clima: ${st.mood})` : ''), palette: Array.isArray(st.palette) ? st.palette : [] };
   cache[key] = r;
   writeJSON(CACHE, cache);
@@ -78,7 +90,7 @@ async function pick(p, kind) {
       state[p.id] = state[p.id] || {};
       state[p.id][kind] = { ...used, [f]: new Date().toISOString() };
       writeJSON(STATE, state);
-      return { file: f, abs, analysis: a.style, palette: a.palette };
+      return { file: f, abs: VID.test(abs) ? videoSheet(abs) : abs, analysis: a.style, palette: a.palette };
     } catch (e) {
       logger.warn(`Referência ${f} não pôde ser analisada:`, e.message.slice(0, 150));
     }
@@ -137,7 +149,11 @@ function open(p, kind) {
 /** Caminhos das imagens de referência (em ordem aleatória, para variar a cada post) */
 function listFiles(p, kind) {
   const dir = folders(p)[kind];
-  return files(dir).map((f) => path.join(dir, f)).sort(() => Math.random() - 0.5);
+  return files(dir).map((f) => path.join(dir, f))
+    .map((abs) => { if (!VID.test(abs)) return abs; try { return videoSheet(abs); } catch (_) { return null; } })
+    .filter(Boolean)
+    // vídeo de referência (folha de quadros) vem primeiro: mostra o movimento, vale mais que uma imagem solta
+    .sort((a, b) => (b.includes('refs-quadros') - a.includes('refs-quadros')) || Math.random() - 0.5);
 }
 
 module.exports = { pick, list, listFiles, add, remove, open, fileOf, folders, KINDS };
