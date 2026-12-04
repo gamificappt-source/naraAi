@@ -7,6 +7,8 @@ const ORIG = require('./animstyles-original');
 const BASE = 'Traduza CADA elemento do roteiro (pessoas, objetos, lugares, dados) para este estilo, mantendo o assunto do vídeo. ';
 
 const STYLES = [
+  { id: 'personagens', name: 'Personagens da Referência', desc: 'Cenas ilustradas com elenco fixo, no traço do vídeo de referência', cast: true,
+    prompt: 'PERSONAGENS DA REFERÊNCIA: cada cena é uma ilustração completa (cenário + personagens) no traço da referência, com elenco fixo; a animação é de série animada (câmera suave, troca de expressão, balões de fala).' },
   { id: 'stick', name: 'Bonequinho sobre Cenário', desc: 'Personagens 2D animados por cima de cenários feitos por IA', bgOnly: true,
     prompt: 'BONEQUINHO SOBRE CENÁRIO: TODA cena = imagem IA do CENÁRIO (vazio, sem pessoas) em tela cheia como fundo, com leve movimento de câmera (k-cam bem sutil, --z:1.04) + os PERSONAGENS da história animados POR CIMA com o KIT DO BONEQUINHO (abaixo), como um desenho animado: andam, gesticulam, falam, reagem. ' +
       'Os personagens ficam GRANDES e no chão do cenário (como no vídeo de referência: bonecos ocupando boa parte da altura, cenário atrás). Cada fala/ação da narração vira uma ação do boneco (entregar a mala, abraçar, apontar, comemorar). ' +
@@ -70,4 +72,7 @@ const list = () => STYLES.map(({ id, name, desc }) => ({ id, name, desc }));
 /** Estilo em que a IA faz só o CENÁRIO (personagens são animados em código por cima) */
 const bgOnly = (id) => !!(byId(id) && byId(id).bgOnly);
 
-module.exports = { STYLES, list, byId, promptFor, imageHint, bgOnly };
+/** Estilo em que a IA desenha as cenas inteiras com elenco fixo no traço da referência */
+const isCast = (id) => !!(byId(id) && byId(id).cast);
+
+module.exports = { STYLES, list, byId, promptFor, imageHint, bgOnly, isCast };

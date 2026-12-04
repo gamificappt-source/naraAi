@@ -15,6 +15,7 @@ const design = require('./design');
 const aiimages = require('./aiimages');
 const animstyles = require('./animstyles');
 const stick = require('./stick');
+const sound = require('./sound');
 const { run, fetchRetry, ensureDir, logger } = require('../util');
 const { dateLine, profileBrief } = require('../ai/writer');
 
@@ -109,7 +110,8 @@ function libsHead() {
   return `<script type="importmap">{"imports":{"three":"${three}/build/three.module.js","three/addons/":"${three}/examples/jsm/"}}</script>` +
     `<script src="${pathToFileURL(path.join(NM, 'gsap', 'dist', 'gsap.min.js')).href}"></script>`;
 }
-const usesWebGL = (html) => /renderFrame|from\s*["']three|getContext\(\s*["']webgl/i.test(html);
+// cena 3D de verdade: DEFINE window.renderFrame ou importa o Three.js (a camada do KatCod só CHAMA renderFrame; isso não conta)
+const usesWebGL = (html) => /window\.renderFrame\s*=(?!=)|function\s+renderFrame|from\s*["']three["'/]|getContext\(\s*["']webgl/i.test(html);
 const RULES_3D = `
 MOTOR 3D LIGADO (este computador tem placa de vídeo — capriche):
 - Você PODE usar Three.js (WebGL) e GSAP além do CSS. Use 3D quando a REFERÊNCIA pedir (personagens volumétricos, cenários com profundidade, câmera andando no espaço, objetos em 3D, materiais realistas); se a referência for 2D, faça 2D impecável.
@@ -120,6 +122,32 @@ MOTOR 3D LIGADO (este computador tem placa de vídeo — capriche):
 - Personagens 3D: montados com formas arredondadas (CapsuleGeometry, SphereGeometry, RoundedBoxGeometry, LatheGeometry), proporções de animação (cabeça grande, olhos expressivos), articulações animadas (andar, gesticular, piscar). Nada de cubos crus nem cena vazia.
 - Desempenho: até ~150 mil triângulos, no máximo 2 passes de pós-processamento, texturas geradas em CanvasTexture quando precisar.
 - Se precisar de detalhes técnicos, use as skills instaladas (threejs-fundamentals, threejs-lighting, threejs-materials, threejs-postprocessing, threejs-animation, gsap-timeline, hyperframes).
+`;
+
+// ---------- MODO PERSONAGENS (ilustrações completas no estilo da referência) ----------
+const CAST_RULES = `
+VÍDEO ILUSTRADO NO ESTILO DA REFERÊNCIA (as ilustrações já trazem cenário + personagens, desenhados no traço da referência, com elenco fixo):
+- TODA cena usa a SUA ilustração em tela cheia (object-fit:cover). NUNCA desenhe personagens, rostos ou corpos em código: eles já estão na imagem.
+- Movimento como na referência (animação limitada, de série animada): câmera lenta e suave (push-in de no máximo 6%, ou pan curto) apontada para quem fala/age; quando a ilustração tiver VARIAÇÃO (src2), corte para ela no momento da virada da fala (corte seco de 0,08 s, como troca de expressão), na mesma posição/escala da câmera.
+- Textos só como na referência: balão de fala curto (branco, contorno preto grosso, rabicho apontando para quem fala), título curto em caixa arredondada, e efeitos sonoros desenhados quando fizer sentido. Nada de diagramas, setas técnicas ou caixas de documentário.
+- Transições curtas e limpas entre cenas (corte ou fade de 0,2 s); a mesma ilustração pode voltar com outro enquadramento.
+`;
+// catálogo das skills instaladas (nome + para que serve), lido de ~/.claude/skills
+function skillCatalog() {
+  const base = path.join(require('os').homedir(), '.claude', 'skills');
+  let names = []; try { names = fs.readdirSync(base); } catch (_) {}
+  return names.map((n) => { let d = ''; try { d = (fs.readFileSync(path.join(base, n, 'SKILL.md'), 'utf8').match(/description:\s*(.+)/) || [])[1] || ''; } catch (_) {} return d ? `- ${n}: ${d.slice(0, 160)}` : ''; }).filter(Boolean).join('\n');
+}
+const AGENT_STEPS = (catalog, motor3d) => `
+SKILLS INSTALADAS NESTE COMPUTADOR:
+${catalog}
+
+COMO TRABALHAR (obrigatório, nesta ordem):
+1) Olhe a referência e o roteiro e ESCOLHA as skills que este vídeo precisa (uma ou mais; sempre inclua hyperframes e gsap-timeline; frontend-design para tipografia/composição; threejs-* só se fizer 3D${motor3d ? '' : ' — o motor 3D está DESLIGADO, então nada de threejs'}). Carregue cada uma com a ferramenta Skill. Aplique o que elas ensinam (coreografia, timing, easing, composição, hierarquia, acabamento). NÃO rode o CLI do HyperFrames, npx nem npm: o formato de entrega é o do KatCod (as regras de tempo do KatCod valem sobre as da skill: CSS @keyframes com --s, GSAP em window.__tl com tempos absolutos, 3D em window.renderFrame(t)).
+2) Abra com Read as imagens de referência desta pasta (imagem1.jpg, imagem2.jpg…) e, se houver, algumas ilustrações das cenas.
+3) Escreva o vídeo completo no arquivo video.html desta pasta (ferramenta Write).
+4) REVISE O QUE FEZ: rode  node snap.js T1 T2 T3 …  com 6 a 8 tempos (meio de cenas diferentes, uma troca de variação, o início e perto do fim) e abra os quadros com Read. Procure e corrija com Edit: personagem cortado ou coberto por texto/legenda, texto ilegível ou saindo da tela, cena vazia ou sem movimento, proporção ou escala estranha, elementos desalinhados, erros na página. Revise de novo depois de corrigir (no máximo 3 rodadas).
+5) Quando estiver no nível da referência, responda só: PRONTO | skills: nomes das skills que você carregou.
 `;
 
 // ---------- KIT de animação do KatCod ----------
@@ -218,13 +246,14 @@ COMO FAZER AS CENAS (obrigatório):
 - Sem imagens externas (http), sem emojis.
 ` + KIT_DOC;
 
-async function scenesHtml({ profile, script, times, photos, refImages = [], direction = '' }) {
+async function scenesHtml({ profile, script, times, photos, refImages = [], direction = '', compose = null, workDir = '' }) {
   const onlyAI = profile.videoMode === 'ia' && photos.some((im) => im.ai);
   const bible = require('./refs').bibleText(profile);
   // estilo pronto só quando NÃO há referência (a referência manda); o bonequinho é técnica e vale sempre
-  const stylePrompt = onlyAI || (refImages.length && !animstyles.bgOnly(profile.animStyle)) ? '' : animstyles.promptFor(profile.animStyle);
+  const cast = animstyles.isCast(profile.animStyle) && photos.some((im) => im.ai);
+  const stylePrompt = onlyAI || cast || (refImages.length && !animstyles.bgOnly(profile.animStyle)) ? '' : animstyles.promptFor(profile.animStyle);
   const motor3d = !!config.load().settings.motor3d;
-  const imgList = photos.map((im, i) => `${i + 1}. src="${pathToFileURL(im.file).href}" (${im.width}x${im.height}, arquivo/título: "${im.title || im.query}"${im.news ? `, foto de notícia` : ''}${im.ai ? ', IMAGEM GERADA POR IA no tamanho exato do palco: use como imagem PRINCIPAL em tela cheia (object-fit:cover) na cena indicada, com movimento lento de câmera (push-in/pan/parallax); os textos vão em caixas por cima, sem cobrir o centro da ação' : ''})`).join('\n');
+  const imgList = photos.map((im, i) => `${i + 1}. src="${pathToFileURL(im.file).href}" (${im.width}x${im.height}, arquivo/título: "${im.title || im.query}"${im.news ? `, foto de notícia` : ''}${im.file2 ? `, VARIAÇÃO (mesma imagem, só muda expressão/pose: ${im.variant || ''}) src2="${pathToFileURL(im.file2).href}"` : ''}${im.ai ? ', IMAGEM GERADA POR IA no tamanho exato do palco: use como imagem PRINCIPAL em tela cheia (object-fit:cover) na cena indicada, com movimento lento de câmera (push-in/pan/parallax); os textos vão em caixas por cima, sem cobrir o centro da ação' : ''})`).join('\n');
   const blocks = [];
   for (const r of refImages.slice(0, motor3d ? 4 : 3)) {
     let file = r;
@@ -248,14 +277,32 @@ async function scenesHtml({ profile, script, times, photos, refImages = [], dire
       `\nTÍTULO: ${script.title}\nCENAS (narração e tempo em segundos):\n` +
       script.scenes.map((s, i) => `Cena ${i + 1} [${times[i].start}s → ${times[i].end}s]: "${s.text}"${s.visual ? ` (ideia: ${s.visual})` : ''}`).join('\n') +
       `\n\nFOTOS DISPONÍVEIS:\n${imgList || '(nenhuma — use só elementos desenhados)'}\n` +
-      (onlyAI ? IA_RULES : animstyles.bgOnly(profile.animStyle) ? '' : photos.some((im) => im.ai) ? MIX_RULES : '') +
+      (cast ? CAST_RULES : onlyAI ? IA_RULES : animstyles.bgOnly(profile.animStyle) ? '' : photos.some((im) => im.ai) ? MIX_RULES : '') +
       MOTION_RULES.replace('FONTES_AQUI', design.fontNames()) + (motor3d ? RULES_3D : '') +
       '\nEntregue UM documento HTML completo: <style> no <head> e, no <body>, <div id="stage"> (720x1280, position:relative, overflow:hidden, fundo escuro) com todas as <section class="scene">. ' +
       'Responda SOMENTE com o HTML, começando em <!doctype html>.',
   });
   const st = config.load().settings;
+  const SYS = 'Você é diretor de animação e motion designer sênior (2D, 3D em Three.js, GSAP), com acabamento de estúdio. Recria fielmente o estilo das referências de cada perfil com qualidade de produção profissional.';
+  if (compose && workDir && !st.anthropicKey && st.sceneAgent !== false && llm.claudeLocalPath()) {
+    const wd = ensureDir(path.join(workDir, 'cenas'));
+    fs.writeFileSync(path.join(wd, 'compose.json'), JSON.stringify({ head: compose.head, tail: compose.tail, edge: design.EDGE, puppeteer: require.resolve('puppeteer-core') }));
+    fs.writeFileSync(path.join(wd, 'snap.js'), require('./snapjs'));
+    const last = blocks[blocks.length - 1];
+    last.text = last.text.replace(/\nEntregue UM documento HTML completo:[\s\S]*$/, '') +
+      '\nO arquivo video.html: <style> no <head> e, no <body>, <div id="stage"> (720x1280, position:relative, overflow:hidden) com todas as <section class="scene">. O KatCod injeta sozinho as fontes, o kit, o GSAP/Three.js, a legenda e o controle de tempo (o snap.js já faz isso para você ver o resultado final).' +
+      AGENT_STEPS(skillCatalog(), motor3d);
+    const t0 = Date.now();
+    const r = await llm.claudeLocalAsk(SYS, blocks, { model: st.claudeModel, effort: motor3d ? st.claudeScene3dEffort || 'medium' : st.claudeSceneEffort || 'medium',
+      agent: { dir: wd, tools: ['Skill', 'Read', 'Write', 'Edit', 'Bash'], allow: ['Skill', 'Read', 'Write', 'Edit', 'Bash(node snap.js:*)', 'Bash(node snap.js *)'], turns: 45 } });
+    const out = path.join(wd, 'video.html');
+    if (!fs.existsSync(out)) throw new Error('O animador não salvou o video.html (' + String(r.text || '').slice(0, 120) + ')');
+    const shots = fs.readdirSync(wd).filter((x) => /^quadro_/.test(x)).length;
+    logger.info(`Cenas pelo animador: ${r.turns} passos, ${shots} quadros revisados, ${Math.round((Date.now() - t0) / 1000)} s (${String(r.text || '').replace(/\s+/g, ' ').slice(0, 160)})`);
+    return fs.readFileSync(out, 'utf8');
+  }
   const html = await llm.claudeAsk(
-    'Você é diretor de animação e motion designer sênior (2D, 3D em Three.js, GSAP), com acabamento de estúdio. Recria fielmente o estilo das referências de cada perfil com qualidade de produção profissional.',
+    SYS,
     blocks, { maxTokens: 32000, effort: motor3d ? st.claudeScene3dEffort || 'medium' : st.claudeSceneEffort || 'low', skills: motor3d });
   const m = html.match(/<!doctype html>[\s\S]*<\/html>/i) || html.match(/<html[\s\S]*<\/html>/i);
   if (!m) throw new Error('A Claude não devolveu o HTML das cenas');
@@ -330,7 +377,8 @@ ${coverTag}<div id="nara-end">${logoTag}<div>${String(endText || '').replace(/</
 // Cada parte usa o SEU PRÓPRIO navegador com uma única aba (duas abas no mesmo navegador = a de trás para de desenhar).
 async function openPage(htmlFile) {
   const puppeteer = require('puppeteer-core');
-  const gpu = usesWebGL(fs.readFileSync(htmlFile, 'utf8'));
+  const webgl = usesWebGL(fs.readFileSync(htmlFile, 'utf8'));
+  const gpu = webgl || !!config.load().settings.motor3d; // PC com placa de vídeo: o navegador desenha pela GPU
   const browser = await puppeteer.launch({
     executablePath: design.EDGE,
     headless: true,
@@ -342,13 +390,22 @@ async function openPage(htmlFile) {
   await page.setViewport({ width: W, height: H, deviceScaleFactor: 1 });
   await page.goto(pathToFileURL(htmlFile).href, { waitUntil: 'load', timeout: 120000 });
   await page.evaluate(() => document.fonts.ready);
-  if (gpu) await page.waitForFunction(() => typeof window.renderFrame === 'function' || window.__tl, { timeout: 60000 }).catch(() => logger.warn('Cena 3D sem renderFrame'));
+  if (webgl) await page.waitForFunction(() => typeof window.renderFrame === 'function' || window.__tl, { timeout: 60000 }).catch(() => logger.warn('Cena 3D sem renderFrame'));
   return { browser, page };
 }
 
+// codificação: NVENC (chip de vídeo da placa NVIDIA) quando o motor 3D/GPU está ligado; senão x264 no processador
+let nvencOk = null;
+function encoderArgs() {
+  if (config.load().settings.motor3d) {
+    if (nvencOk === null) { try { require('child_process').execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc=size=720x1280:rate=24', '-t', '0.5', '-c:v', 'h264_nvenc', '-f', 'null', '-'], { windowsHide: true, timeout: 30000 }); nvencOk = true; /* teste real: driver antigo da NVIDIA falha aqui e o KatCod usa o processador */ } catch (_) { nvencOk = false; logger.warn('Codificação pela placa (NVENC) indisponível: atualize o driver da NVIDIA. Usando o processador.'); } }
+    if (nvencOk) return ['-c:v', 'h264_nvenc', '-preset', 'p5', '-rc', 'vbr', '-cq', '21', '-b:v', '3500k', '-maxrate', '4500k', '-bufsize', '9M'];
+  }
+  return ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22', '-maxrate', '3500k', '-bufsize', '7M'];
+}
 async function renderPart(htmlFile, from, to, fps, out, outW, outH, report) {
   const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
-    '-vf', `scale=${outW}:${outH}:flags=lanczos`, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22', '-maxrate', '3500k', '-bufsize', '7M', '-pix_fmt', 'yuv420p', '-profile:v', 'high', out], { windowsHide: true });
+    '-vf', `scale=${outW}:${outH}:flags=lanczos`, ...encoderArgs(), '-pix_fmt', 'yuv420p', '-profile:v', 'high', out], { windowsHide: true });
   let ffErr = '';
   ff.stderr.on('data', (d) => (ffErr += d));
   const done = new Promise((res, rej) => ff.on('close', (c) => (c === 0 ? res() : rej(new Error('ffmpeg: ' + ffErr.slice(-300))))));
@@ -416,9 +473,28 @@ async function makeVideo({ dir, profile, script, audio, logo = null, refImages =
   try { asr = await wordTimes(audio); } catch (e) { logger.warn('Tempos das palavras:', e.message); }
   const words = alignScript(script.scenes, asr, total);
   const times = sceneTimes(words, script.scenes.length, total);
+  // trilha e efeitos sonoros por IA (em paralelo com o resto; falha não derruba o vídeo)
+  const soundP = (async () => {
+    const r = { music, sfx: [] };
+    if (!aiimages.falKey()) return r;
+    const sd = path.join(dir, 'som');
+    try { if (!r.music && profile.musicAI !== false) { r.music = await sound.music(script.music || `background music matching: ${profile.niche || ''}`, total + 4, path.join(sd, 'trilha.wav')); logger.info('Trilha gerada por IA: ' + String(script.music || '').slice(0, 100)); } } catch (e) { logger.warn('Trilha:', e.message); }
+    try {
+      if (profile.sfx !== false && Array.isArray(script.sfx)) {
+        const list = script.sfx.map((x) => ({ at: ((times[(Number(x.scene) || 1) - 1] || {}).start || 0) + (Number(x.at) || 0), prompt: String(x.prompt || '').trim() })).filter((x) => x.prompt && x.at < total);
+        r.sfx = await sound.effects(list, sd);
+        logger.info(`Efeitos sonoros: ${r.sfx.length} (${r.sfx.map((x) => x.prompt).join(', ').slice(0, 160)})`);
+      }
+    } catch (e) { logger.warn('Efeitos sonoros:', e.message); }
+    return r;
+  })();
   let aiPhotos = [];
-  const onlyAI = profile.imageSource === 'ai' || profile.videoMode === 'ia';
-  if (aiimages.enabledFor(profile, 'scene')) {
+  const onlyAI = profile.imageSource === 'ai' || profile.videoMode === 'ia' || animstyles.isCast(profile.animStyle);
+  const castMode = animstyles.isCast(profile.animStyle) && aiimages.falKey() && (script.ai_images || []).length;
+  if (castMode) {
+    const frames = require('./refs').styleFrames(profile);
+    aiPhotos = await aiimages.castScenes(script, frames, path.join(dir, 'ia'), { onStep });
+  } else if (aiimages.enabledFor(profile, 'scene')) {
     let items = script.ai_images || [];
     if (!items.length) { // a IA esqueceu a lista: usa as ideias das cenas
       const step = Math.max(1, Math.round(script.scenes.length / 8));
@@ -453,27 +529,43 @@ async function makeVideo({ dir, profile, script, audio, logo = null, refImages =
   if (cover) times[0].start = +Math.min(coverEnd, Math.max(0, times[0].end - 0.8)).toFixed(2);
   const direction = design.pickDirection(profile.id + ':video', profile);
   onStep(`Criando as cenas animadas (${photos.length} fotos, ${direction.split(':')[0]})…`);
-  let html = await scenesHtml({ profile, script, times, photos, refImages, direction });
   const endDur = logo && profile.endCard !== false ? 2.6 : 0;
   const sub = { ...(profile.subtitle || {}) };
   const vivid = (hex) => { const h = hex.replace('#', ''); const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255); const mx = Math.max(r, g, b), mn = Math.min(r, g, b); return mx ? ((mx - mn) / mx) * mx : 0; };
   const pal = (profile.palette || []).filter((c) => /^#[0-9a-f]{6}$/i.test(c)).sort((a, b) => vivid(b) - vivid(a))[0];
   if (sub.auto !== false) sub.highlight = pal && vivid(pal) > 0.45 ? pal : '#E53935';
-  const stk = animstyles.bgOnly(profile.animStyle) || /class="stk[ "]/.test(html);
   const layer = overlay({ groups: captionGroups(words, 4), sub, endT: total + 0.1, endDur, logo, endText: profile.endCardText || 'Siga para mais', cover, coverEnd: cover ? coverEnd : 0 });
-  html = html.replace('<head>', `<head>${libsHead()}<style>${design.fontFaceCss()}\nhtml,body{margin:0;padding:0;background:#000;overflow:hidden}${KIT_CSS}${stk ? stick.CSS : ''}</style>`).replace(/<\/body>/i, (stk ? `<script>${stick.SCRIPT}</script>` : '') + layer + '</body>');
+  const compose = { head: `${libsHead()}<style>${design.fontFaceCss()}\nhtml,body{margin:0;padding:0;background:#000;overflow:hidden}${KIT_CSS}${stick.CSS}</style>`, tail: `<script>${stick.SCRIPT}</script>` + layer };
+  let html = await scenesHtml({ profile, script, times, photos, refImages, direction, compose, workDir: dir });
+  html = html.replace(/<head>/i, '<head>' + compose.head).replace(/<\/body>/i, compose.tail + '</body>');
   const htmlFile = path.join(dir, 'video.html');
   fs.writeFileSync(htmlFile, html);
   const vTotal = total + 0.1 + endDur;
   onStep(`Renderizando ${Math.ceil(vTotal * 24)} quadros (pode levar alguns minutos)…`);
   const visual = path.join(dir, 'animado.mp4');
   await renderFrames(htmlFile, vTotal, visual, 24, 1, 2); // 720x1280 (pedido do dono: mais leve para o Instagram)
-  onStep('Juntando voz e música…');
+  onStep('Juntando voz, trilha e efeitos sonoros…');
+  const snd = await soundP;
   const final = path.join(dir, 'final.mp4');
   const args = ['-y', '-loglevel', 'error', '-i', visual, '-i', audio];
-  let filter = `[1:a]apad=pad_dur=${(endDur + 0.5).toFixed(2)}[na]`;
-  let a = '[na]';
-  if (music) { args.push('-stream_loop', '-1', '-i', music); filter += `;[2:a]volume=0.09[m];[na][m]amix=inputs=2:duration=first:dropout_transition=0[a]`; a = '[a]'; }
+  const end = (vTotal).toFixed(2);
+  let filter = `[1:a]apad=pad_dur=${(endDur + 0.5).toFixed(2)},asplit=2[nv][vsc]`;
+  const mixIn = ['[nv]'];
+  let k = 2;
+  if (snd.music) {
+    // trilha: abaixa sozinha quando a voz fala (sidechain) e some no fim
+    args.push('-stream_loop', '-1', '-i', snd.music);
+    filter += `;[${k}:a]volume=0.22,afade=t=in:d=1.2,afade=t=out:st=${Math.max(0, vTotal - 2).toFixed(2)}:d=2[m0];[m0][vsc]sidechaincompress=threshold=0.04:ratio=6:attack=30:release=450[m]`;
+    mixIn.push('[m]'); k++;
+  } else filter += ';[vsc]anullsink';
+  for (const x of snd.sfx) {
+    args.push('-i', x.file);
+    const ms = Math.max(0, Math.round(x.at * 1000));
+    filter += `;[${k}:a]volume=0.6,adelay=${ms}|${ms}[s${k}]`;
+    mixIn.push(`[s${k}]`); k++;
+  }
+  let a = '[nv]';
+  if (mixIn.length > 1) { filter += `;${mixIn.join('')}amix=inputs=${mixIn.length}:duration=first:dropout_transition=0:normalize=0,atrim=0:${end}[a]`; a = '[a]'; }
   args.push('-filter_complex', filter, '-map', '0:v', '-map', a, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-ar', '44100', '-shortest', '-movflags', '+faststart', final);
   await run('ffmpeg', args);
   fs.rmSync(visual, { force: true });

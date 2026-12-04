@@ -192,4 +192,27 @@ async function analyzeAll(p) {
   return n;
 }
 
-module.exports = { bibleText, analyzeAll, pick, list, listFiles, add, remove, open, fileOf, folders, KINDS };
+/** Quadros de estilo para a IA de imagem copiar o traço: 2 quadros do 1º vídeo de referência (ou as 2 primeiras imagens) */
+function styleFrames(p) {
+  let dir; try { dir = folders(p).video; } catch (_) { return []; }
+  const list = files(dir);
+  const vid = list.find((f) => VID.test(f));
+  if (vid) {
+    const abs = path.join(dir, vid);
+    const out = [];
+    try {
+      const { execFileSync } = require('child_process');
+      const dur = parseFloat(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', abs], { windowsHide: true }).toString()) || 6;
+      const key = require('crypto').createHash('md5').update('sf|' + cacheKey(abs)).digest('hex').slice(0, 10);
+      for (const [i, t] of [[1, dur * 0.2], [2, dur * 0.6]]) {
+        const f = path.join(ensureDir(path.join(DATA_DIR, 'refs-quadros')), key + '_' + i + '.jpg');
+        if (!fs.existsSync(f)) execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', String(t.toFixed(2)), '-i', abs, '-frames:v', '1', '-vf', 'scale=720:-2', '-q:v', '3', f], { windowsHide: true });
+        out.push(f);
+      }
+      return out;
+    } catch (e) { logger.warn('Quadros da referência:', e.message); }
+  }
+  return list.filter((f) => !VID.test(f)).slice(0, 2).map((f) => path.join(dir, f));
+}
+
+module.exports = { styleFrames, bibleText, analyzeAll, pick, list, listFiles, add, remove, open, fileOf, folders, KINDS };

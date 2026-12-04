@@ -39,6 +39,20 @@ function aiAsk(profile, n, unit) {
     json: `"ai_images": [{"${unit}": 1, "prompt": "..."}], `,
   };
 }
+/** Modo PERSONAGENS (estilo da referência): elenco fixo + uma ilustração completa por cena, com variação de expressão */
+function castAsk(profile, scenes) {
+  if (!require('../media/animstyles').isCast(profile.animStyle) || !aiimages.falKey()) return null;
+  const n = Math.min(12, scenes);
+  return {
+    text: '\nILUSTRAÇÕES COM PERSONAGENS (o vídeo é desenhado no estilo do vídeo de referência do dono, por IA de imagem): ' +
+      '1) Em "cast" defina o ELENCO (no máximo 5 personagens fictícios da história): {"id": "apelido curto sem espaço", "look": "descrição visual em INGLÊS, fixa: idade, corpo, cabelo, roupa com CORES exatas, acessório marcante"}. ' +
+      'Cada personagem tem visual DIFERENTE dos outros (cores e cabelo bem distintos) e fica igual no vídeo todo. ' +
+      `2) Em "ai_images" liste ${n} ilustrações, cada uma {"scene": número da cena, "prompt": "descrição em INGLÊS da CENA COMPLETA: lugar, hora, luz, quem aparece (use os ids do elenco entre colchetes, ex.: [mae] [filho]), o que cada um faz, expressão, enquadramento (plano aberto, médio ou close) com corpo inteiro e proporções corretas", "variant": "OPCIONAL, em INGLÊS: só a mudança de expressão ou pose no meio da cena (ex.: the mother now smiles with tears), nas cenas de virada emocional (no máximo 5)"}. ` +
+      'Distribua as ilustrações pelas cenas na ordem da história (cada cena importante com a sua). SEM texto na imagem.\n' +
+      (profile.imageRules ? `REGRAS DO DONO PARA AS IMAGENS (valem, exceto o que pedir 3D/estilo diferente da referência): ${profile.imageRules}\n` : ''),
+    json: '"cast": [{"id": "...", "look": "..."}], "ai_images": [{"scene": 1, "prompt": "...", "variant": ""}], ',
+  };
+}
 const { nowInTz } = require('../util');
 
 const STYLE_LABEL = {
@@ -160,7 +174,7 @@ async function videoScript(profile, topic) {
   const scenes = Math.min(150, Math.max(4, Math.round(seconds / (seconds > 120 ? 7 : 5))));
   const style = STYLE_LABEL[profile.videoStyle] || profile.videoStyle;
   const long = profile.videoFormat === 'long';
-  const ai = aiAsk(profile, profile.videoMode === 'ia' ? Math.min(14, Math.max(Number(profile.aiImages) || 0, scenes)) : Number(profile.aiImages) || Math.min(12, Math.max(4, Math.round(scenes / 2.5))), 'scene');
+  const ai = castAsk(profile, scenes) || aiAsk(profile, profile.videoMode === 'ia' ? Math.min(14, Math.max(Number(profile.aiImages) || 0, scenes)) : Number(profile.aiImages) || Math.min(12, Math.max(4, Math.round(scenes / 2.5))), 'scene');
   return askContent(
     `Você é roteirista de vídeos ${long ? 'para YouTube' : 'curtos virais'} e diretor de arte. Escreve com fatos corretos, ganchos fortes e frases curtas fáceis de narrar, sempre no jeito do nicho e do público do perfil.`,
     `${profileBrief(profile)}\n${dateLine()}\n\nTEMA: ${topic}\nFormato: ${long ? 'vídeo horizontal para YouTube' : 'vídeo vertical (Shorts/Reels)'}\n` +
@@ -174,9 +188,11 @@ async function videoScript(profile, topic) {
       'Em "visual" descreva a CENA animada ideal em português, no universo do nicho (ex.: crimes: "ficha da vítima se preenchendo", "carimbo CONDENADO batendo"; ' +
       'ciência: "átomo girando com elétrons", "Terra inclinada girando em volta do Sol", "petróleo subindo pela torre de destilação"; história: "mapa com rota"). ' +
       'Em "image_queries" liste de 4 a 8 buscas de FOTOS REAIS (nomes próprios exatos de pessoas, lugares, construções, no idioma original e em inglês).\n' +
+      'SOM: em "music" descreva em INGLÊS a trilha de fundo ideal para este vídeo (gênero, instrumentos, clima, andamento; instrumental, sem voz), combinando com o nicho e a emoção da história. ' +
+      'Em "sfx" liste de 3 a 6 efeitos sonoros curtos que dão vida às ações (ex.: campainha, porta abrindo, passos, notificação de celular, risada de plateia, whoosh de transição), cada um {"scene": número da cena, "at": segundos depois do início da cena, "prompt": "som em INGLÊS"}; só sons que combinam com o tom (nada de exagero em história triste).\n' +
       ai.text +
       'JSON: {"title": "título chamativo (máx 90 caracteres)", "description": "descrição do YouTube com 2-3 frases", "caption": "legenda do Instagram", ' +
-      '"hashtags": ["#..."], "image_queries": ["..."], ' + ai.json +
+      '"hashtags": ["#..."], "image_queries": ["..."], "music": "...", "sfx": [{"scene": 1, "at": 0.5, "prompt": "..."}], ' + ai.json +
       '"cover": {"title": "CHAMADA da capa: 2 a 5 palavras fortes, no jeito do nicho (ex.: crimes: \\"ED GEIN: O VERDADEIRO PSICOPATA\\"; ciência: \\"O METAL QUE TE PROTEGE\\")", "highlight": "a palavra da chamada que fica na cor de destaque", "photo_query": "busca da foto principal do assunto (nome exato)"}, ' +
       '"scenes": [{"text": "...", "search": "...", "visual": "..."}]}',
     { temperature: 1.0, maxTokens: Math.min(32000, Math.max(6000, words * 6)) },

@@ -70,11 +70,12 @@ function claudeLocalPath() {
   return cliCache.path;
 }
 
-async function claudeLocalAsk(system, content, { web = false, model = '', effort = '', skills = false } = {}) {
+async function claudeLocalAsk(system, content, { web = false, model = '', effort = '', skills = false, agent = null } = {}) {
   const exe = claudeLocalPath();
   if (!exe) throw new Error('Claude Code não encontrado neste computador');
   const s = config.load().settings;
-  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'nara-claude-'));
+  // agent = trabalho em pasta própria (escreve arquivos, tira fotos dos quadros e se corrige); senão, conversa descartável
+  const work = agent ? agent.dir : fs.mkdtempSync(path.join(os.tmpdir(), 'nara-claude-'));
   try {
     let prompt = '';
     let hasImage = false;
@@ -93,7 +94,7 @@ async function claudeLocalAsk(system, content, { web = false, model = '', effort
       }
       nImages = names.length;
       hasImage = nImages > 0;
-      if (hasImage) {
+      if (hasImage && !agent) {
         // abre só as imagens de referência, todas de uma vez (economiza passos e tokens)
         prompt = `Primeiro abra, TODAS DE UMA VEZ (em paralelo, com a ferramenta Read), estas imagens de referência: ${names.join(', ')}. ` +
           'Não abra nenhum outro arquivo (as fotos citadas no pedido já estão descritas; use os endereços delas direto no HTML)' + (skills ? ', exceto as skills instaladas, se precisar de detalhe técnico. ' : '. ') +
@@ -104,12 +105,12 @@ async function claudeLocalAsk(system, content, { web = false, model = '', effort
     fs.writeFileSync(sysFile, system);
     // cada pedido é uma conversa NOVA e descartável (não acumula nada no Claude Code)
     // skills = pode abrir as skills instaladas (~/.claude/skills: threejs, gsap, hyperframes…) quando precisar
-    const tools = [(hasImage || skills) && 'Read', skills && 'Skill', web && 'WebSearch', web && 'WebFetch'].filter(Boolean);
+    const tools = agent ? agent.tools : [(hasImage || skills) && 'Read', skills && 'Skill', web && 'WebSearch', web && 'WebFetch'].filter(Boolean);
     const useModel = model || s.claudeModel || 'claude-opus-5-5';
     const args = ['-p', '--output-format', 'json', '--no-session-persistence', '--model', useModel,
       '--effort', effort || s.claudeEffort || 'medium', '--system-prompt-file', sysFile,
-      '--tools', tools.join(','), '--max-turns', String((web ? 14 : hasImage ? nImages + 8 : 3) + (skills ? 10 : 0))];
-    if (tools.length) args.push('--allowedTools', ...tools);
+      '--tools', tools.join(','), '--max-turns', String(agent ? agent.turns || 40 : (web ? 14 : hasImage ? nImages + 8 : 3) + (skills ? 10 : 0))];
+    if (tools.length) args.push('--allowedTools', ...(agent && agent.allow ? agent.allow : tools));
     // não herda o login de uma sessão do app (usa o login próprio do Claude Code)
     const env = {};
     for (const [k, v] of Object.entries(process.env)) if (!/^(CLAUDE|ANTHROPIC)/.test(k) && k !== 'CLAUDECODE') env[k] = v;
@@ -133,7 +134,7 @@ async function claudeLocalAsk(system, content, { web = false, model = '', effort
       if (/limit|usage|429/i.test(why)) throw new Error('limite de uso da assinatura Claude atingido, tente mais tarde');
       throw new Error('Claude local: ' + why.slice(0, 200));
     }
-    if (!data.result) throw new Error('Claude local não devolveu texto');
+    if (!data.result && !agent) throw new Error('Claude local não devolveu texto');
     // registra o gasto de cada chamada (para saber o que consome a assinatura)
     try {
       const u = data.usage || {};
@@ -143,9 +144,9 @@ async function claudeLocalAsk(system, content, { web = false, model = '', effort
       fs.appendFileSync(path.join(require('../util').DATA_DIR, 'claude-uso.jsonl'), JSON.stringify(rec) + '\n');
       logger.info(`Claude: ${rec.secs}s, ${rec.turns} passos, ~US$ ${Number(rec.usd || 0).toFixed(2)} equivalente (${rec.task.slice(0, 40)})`);
     } catch (_) {}
-    return data.result;
+    return agent ? { text: data.result || '', turns: data.num_turns, usd: data.total_cost_usd } : data.result;
   } finally {
-    fs.rmSync(work, { recursive: true, force: true });
+    if (!agent) fs.rmSync(work, { recursive: true, force: true });
   }
 }
 
@@ -412,4 +413,4 @@ function splitText(text, max) {
   return out;
 }
 
-module.exports = { voices, searchVoices, validVoice, fishKey, DEFAULT_VOICE, brain, engineJSON, claudeAsk, claudeAvailable, claudeLocalPath, deepseekChat, analyzeStyle, tts, pcmToWav, splitText, claudeErrorMessage };
+module.exports = { voices, searchVoices, validVoice, fishKey, DEFAULT_VOICE, brain, engineJSON, claudeAsk, claudeLocalAsk, claudeAvailable, claudeLocalPath, deepseekChat, analyzeStyle, tts, pcmToWav, splitText, claudeErrorMessage };
