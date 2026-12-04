@@ -118,6 +118,8 @@ function build() {
   for (const p of c.profiles) {
     if (p.tiktok && p.tiktok.refreshExpiresAt && new Date(p.tiktok.refreshExpiresAt).getTime() - Date.now() < 10 * 86400000) alerts.push({ level: 'warn', text: `TikTok de ${p.name}: reconecte nos próximos dias (a autorização vence)`, link: `#/perfil/${p.id}/redes` });
   }
+  // problemas do verificador automático (perfis e serviços)
+  try { for (const i of require('./health').status().issues || []) if (i.level !== 'info' && !alerts.some((a) => a.text === i.text)) alerts.push({ level: i.level, text: i.text, link: i.link }); } catch (_) {}
   if (!c.settings.groqKey) alerts.push({ level: 'warn', text: 'Falta a chave do Groq (sincronia das legendas e edição de vídeos)', link: '#/ajustes/integracoes' });
   if (!c.settings.fishKey) alerts.push({ level: 'warn', text: 'Falta a chave do Fish Audio (narração dos vídeos)', link: '#/ajustes/integracoes' });
 

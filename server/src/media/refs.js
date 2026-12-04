@@ -64,7 +64,8 @@ function cacheKey(abs) {
 async function analysis(abs) {
   const cache = readJSON(CACHE, {});
   const key = cacheKey(abs);
-  if (cache[key] && cache[key].bible) return cache[key];
+  // imagem já analisada antes (sem ficha) vale do jeito que está: não paga de novo; vídeo precisa da ficha
+  if (cache[key] && (cache[key].bible || (cache[key].style && !VID.test(abs)))) return cache[key];
   const isVid = VID.test(abs);
   const st = await llm.analyzeStyle(isVid ? videoSheet(abs) : abs, isVid ? 'ATENÇÃO: é uma folha com 9 QUADROS EM SEQUÊNCIA (esquerda→direita, cima→baixo) de um VÍDEO de referência. Descreva também a ANIMAÇÃO: como personagens e cenários são feitos, se os personagens são animados por cima de um fundo, câmera, transições e ritmo.' : '');
   const r = { style: (st.style_prompt || '') + (st.mood ? ` (clima: ${st.mood})` : ''), palette: Array.isArray(st.palette) ? st.palette : [],
@@ -109,7 +110,7 @@ function list(p) {
     let a = null;
     try { a = cache[cacheKey(abs)] || null; } catch (_) {}
     const lu = state[p.id] && state[p.id][kind] && state[p.id][kind][name];
-    return { name, video: VID.test(name), analysed: !!(a && a.bible), bible: (a && a.bible) || '', is3d: !!(a && a.is3d), palette: (a && a.palette) || [], lastUsed: lu || '' };
+    return { name, video: VID.test(name), analysed: !!(a && (a.bible || (a.style && !VID.test(name)))), bible: (a && (a.bible || a.style)) || '', is3d: !!(a && a.is3d), palette: (a && a.palette) || [], lastUsed: lu || '' };
   });
   const v = info('video'), c = info('carousel');
   // referência nova (ex.: jogada direto na pasta) ainda sem análise: a IA vê e refaz os prompts sozinha
@@ -167,7 +168,7 @@ function bibleText(p, kind = 'video') {
   const out = [];
   for (const f of files(dir)) {
     let a; try { a = cache[cacheKey(path.join(dir, f))]; } catch (_) {}
-    if (a && a.bible) out.push({ v: a.video, t: `- ${a.video ? 'VÍDEO' : 'IMAGEM'} "${f}": ${a.bible}` });
+    if (a && (a.bible || a.style)) out.push({ v: VID.test(f), t: `- ${VID.test(f) ? 'VÍDEO' : 'IMAGEM'} "${f}": ${a.bible || a.style}` });
   }
   return out.sort((a, b) => b.v - a.v).slice(0, 2).map((x) => x.t).join('\n');
 }
@@ -176,8 +177,17 @@ function bibleText(p, kind = 'video') {
 async function analyzeAll(p) {
   const f = folders(p);
   let n = 0;
-  for (const kind of Object.keys(KINDS)) for (const name of files(f[kind])) {
-    try { await analysis(path.join(f[kind], name)); n++; } catch (e) { logger.warn(`Referência ${name}:`, e.message.slice(0, 120)); }
+  // vídeos primeiro e, no máximo, 4 análises novas por tipo de cada vez (o resto fica para depois): rápido e barato
+  for (const kind of Object.keys(KINDS)) {
+    let fresh = 0;
+    const list = files(f[kind]).sort((a, b) => VID.test(b) - VID.test(a));
+    for (const name of list) {
+      const abs = path.join(f[kind], name);
+      const c = readJSON(CACHE, {})[cacheKey(abs)];
+      const done = c && (c.bible || (c.style && !VID.test(name)));
+      if (!done && fresh >= 30) continue; // trava de segurança (só referências NOVAS são analisadas)
+      try { await analysis(abs); n++; if (!done) fresh++; } catch (e) { logger.warn(`Referência ${name}:`, e.message.slice(0, 120)); }
+    }
   }
   return n;
 }

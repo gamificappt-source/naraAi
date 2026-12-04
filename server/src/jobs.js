@@ -36,11 +36,11 @@ function get(id) {
   return jobs.find((j) => j.id === id);
 }
 
-function enqueue({ profileId, type = 'video', topic = '', reason = 'agenda', slotKey = '', publishAt = '', source = '' }) {
+function enqueue({ profileId, type = 'video', topic = '', reason = 'agenda', slotKey = '', publishAt = '', source = '', test = false }) {
   const p = config.getProfile(profileId);
   if (!p) throw new Error('Perfil não encontrado');
   const job = {
-    id: uid('j_'), profileId, profileName: p.name, type, topic, reason, slotKey, publishAt: publishAt || undefined, source: source || undefined,
+    id: uid('j_'), profileId, profileName: p.name, type, topic, reason, slotKey, publishAt: publishAt || undefined, source: source || undefined, test: test || undefined,
     status: 'queued', createdAt: new Date().toISOString(), steps: [], files: [], results: {},
   };
   jobs.push(job);
@@ -401,7 +401,7 @@ async function runJob(job) {
   else await produceImages(job, P);
   topics.recordTitle(p.id, bankTopic ? bankTopic.topic : job.topic, job.title);
 
-  if (p.autoPost) {
+  if (p.autoPost && !job.test) {
     job.status = 'ready';
     if (!isDue(job)) step(job, `Pronto! Vai ser postado às ${job.publishAt.slice(11)}.`);
     setImmediate(publishDue);

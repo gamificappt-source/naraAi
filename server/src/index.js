@@ -302,6 +302,7 @@ async function route(req, res) {
   if (m === 'GET' && p === '/api/voices') {
     return send(res, 200, { narration: await llm.voices(), nara: voice.NARA_VOICES });
   }
+  if (m === 'GET' && p === '/api/health') return send(res, 200, require('./health').check());
   if (m === 'GET' && p === '/api/system') return send(res, 200, require('./system').info());
   if (m === 'GET' && p === '/api/anim-styles') return send(res, 200, { styles: require('./media/animstyles').list() });
   if (m === 'GET' && p === '/api/voices/search') {
@@ -352,7 +353,7 @@ async function route(req, res) {
   }
   if (m === 'POST' && p === '/api/jobs') {
     const b = await json(req);
-    return send(res, 200, { job: jobs.enqueue({ profileId: b.profileId, type: b.type || 'video', topic: b.topic || '', reason: 'manual (página)' }) });
+    return send(res, 200, { job: jobs.enqueue({ profileId: b.profileId, type: b.type || 'video', topic: b.topic || '', reason: b.test ? 'teste (não posta)' : 'manual (página)', test: !!b.test }) });
   }
   if ((mm = p.match(/^\/api\/jobs\/([\w-]+)\/cancel$/)) && m === 'POST') return send(res, 200, { job: jobs.cancel(mm[1]) });
   if ((mm = p.match(/^\/api\/jobs\/([\w-]+)\/time$/)) && m === 'POST') {
@@ -550,6 +551,7 @@ server.listen(PORT, '0.0.0.0', () => {
   logger.info('==============================================');
   scheduler.start();
   hotspot.start();
+  require('./health').start(); // verificador automático de todos os perfis
   xiaozhi.start();
   voice.startWorker().then(() => logger.info("Motor de voz ligado")).catch((e) => logger.warn("Motor de voz:", e.message));
   jobs.work();
