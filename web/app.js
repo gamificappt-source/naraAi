@@ -24,6 +24,7 @@ const fmtD = (d) => new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { day:
 
 /* ---------- ícones (SVG de traço) ---------- */
 const P = {
+  chev: '<path d="m9 6 6 6-6 6"/>',
   home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   layers: '<path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/>',
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
@@ -289,64 +290,61 @@ const likesPerPost = (pid) => { const r = ((S.dash || {}).byType || []).find((x)
 /* =====================================================================
    VISÃO GERAL
    ===================================================================== */
+const pn = (title, sub, body, act = '', cls = '') => `<section class="pn ${cls}"><header class="pn-h"><div class="grow"><h3>${title}</h3>${sub ? `<p>${sub}</p>` : ''}</div>${act}</header><div class="pn-b">${body}</div></section>`;
 function viewPainel() {
   const D = S.dash || {}, T = D.totals || {};
   const h = new Date().getHours();
   setHeader(h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite',
-    new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }) + ' · visão geral dos seus perfis',
-    `<button class="btn" id="bStats">${ic('refresh', 'sm')}Atualizar números</button><button class="btn pri" id="bNewContent">${ic('plus', 'sm')}Produzir agora</button>`);
+    new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }),
+    `<button class="btn sm" id="bStats">${ic('refresh', 'sm')}Atualizar</button><button class="btn sm pri" id="bNewContent">${ic('plus', 'sm')}Produzir agora</button>`);
   const A = S.ads || {};
-  const kpi = (icn, tone, label, val, foot, cls = '') => `<div class="card kpi ${cls}"><div class="k-top"><span class="k-ic ${tone}">${ic(icn, 'sm')}</span>${label}</div><div class="k-val num">${val}</div><div class="k-foot">${foot}</div></div>`;
-  const alerts = (D.alerts || []).map((a) => `<a class="note ${a.level === 'error' ? 'bad' : 'warn'}" href="${esc(a.link || '#')}">${ic(a.level === 'error' ? 'alert' : 'info')}<span>${esc(a.text)}</span></a>`).join('');
   const st = S.settings, anyNet = S.profiles.some((p) => p.instagram.accessToken || (p.tiktok || {}).refreshToken || p.youtube.refreshToken);
   const steps = [
-    [S.system.claude, 'Claude ligado (chave de API ou assinatura)', '#/ajustes/integracoes'],
-    [!!st.fishKey, 'Chave do Fish Audio (narração)', '#/ajustes/integracoes'],
-    [!!st.groqKey, 'Chave do Groq (legendas e edição)', '#/ajustes/integracoes'],
-    [S.profiles.length > 0, 'Criar o primeiro perfil', '#/perfis'],
-    [anyNet, 'Conectar uma rede (Instagram, TikTok ou YouTube)', S.profiles[0] ? `#/perfil/${S.profiles[0].id}/redes` : '#/perfis'],
+    [S.system.claude, 'Claude', '#/ajustes/integracoes'],
+    [!!st.fishKey, 'Fish Audio (narração)', '#/ajustes/integracoes'],
+    [!!st.groqKey, 'Groq (legendas)', '#/ajustes/integracoes'],
+    [S.profiles.length > 0, 'Primeiro perfil', '#/perfis'],
+    [anyNet, 'Conectar uma rede', S.profiles[0] ? `#/perfil/${S.profiles[0].id}/redes` : '#/perfis'],
   ];
-  const setup = steps.every((x) => x[0]) ? '' : `<div class="card glow-l mb-16"><div class="card-h"><div class="grow"><h3 class="h2">Primeiros passos</h3><p>${steps.filter((x) => x[0]).length} de ${steps.length} prontos</p></div></div><div class="card-b tight"><div class="list">${steps.map(([ok, t, href]) => `<a class="li" href="${href}"><span class="net ${ok ? 'okc' : ''}">${ic(ok ? 'check' : 'plus', 'sm')}</span><div class="grow"><div class="t" style="${ok ? 'color:var(--faint);text-decoration:line-through' : ''}">${t}</div></div></a>`).join('')}</div></div></div>`;
+  const todo = steps.filter((x) => !x[0]);
+  const alerts = (D.alerts || []).filter((a) => !/Groq|Fish/i.test(a.text) || !todo.length);
+  const chips = [
+    st.paused ? `<span class="hchip warn">${ic('pause', 'sm')}<b>Parado</b>nada é produzido até você clicar em Iniciar</span>` : `<span class="hchip ok"><i class="dot"></i><b>Ligado</b>${S.busy ? 'produzindo agora' : 'esperando a agenda'}</span>`,
+    todo.length ? `<span class="hchip"><b>Configuração ${steps.length - todo.length}/${steps.length}</b>${todo.map(([, t, href]) => `<a href="${href}">${t}</a>`).join('')}</span>` : '',
+    ...alerts.map((a) => `<a class="hchip ${a.level === 'error' ? 'bad' : 'warn'}" href="${esc(a.link || '#')}">${ic(a.level === 'error' ? 'alert' : 'info', 'sm')}${esc(a.text)}</a>`),
+  ].filter(Boolean).join('');
   const profs = D.profiles || [];
   const fSeries = profs.map((p, i) => ({ key: p.id, name: p.name, color: pcolor(i), total: p.total, delta7: p.delta7 }));
   const lSeries = profs.map((p, i) => ({ key: p.id, name: p.name, color: pcolor(i) }));
   const likes14 = (D.likesDaily || []).reduce((s, r) => s + lSeries.reduce((a, x) => a + (r[x.key] || 0), 0), 0);
+  const stat = (label, val, foot, cls = '') => `<div class="sb-c ${cls}"><span class="sb-l">${label}</span><b class="sb-v num">${val}</b><span class="sb-f">${foot}</span></div>`;
   $('#view').innerHTML = `
-    ${setup}
-    ${S.settings.paused ? `<div class="note warn mb-16">${ic('pause')}<span><b>O KatCod está parado.</b> Nada é produzido nem postado até você clicar em Iniciar.</span></div>` : ''}
-    ${alerts ? `<div class="stack mb-16" style="gap:8px">${alerts}</div>` : ''}
-    <div class="kpis">
-      ${kpi('users', 'v', 'Seguidores', compact(T.followers), `${delta(T.followers7)} em 7 dias`, 'hero')}
-      ${kpi('heart', 'l', 'Curtidas', compact(D.likes30), 'posts dos últimos 30 dias')}
-      ${kpi('check', '', 'Publicados hoje', `${nf(T.todayDone)}<small> / ${nf(T.todayTotal)}</small>`, 'da agenda de hoje')}
-      ${kpi('layers', '', 'Na esteira', nf(T.queue), S.busy ? 'produzindo agora' : 'fila livre')}
-      ${kpi('clock', '', 'Para aprovar', nf(T.waiting), T.waiting ? '<a href="#/esteira?f=awaiting_approval">aprovar agora</a>' : 'nada pendente')}
-      ${kpi('wallet', '', 'Anúncios no mês', brl(A.monthSpend || 0), A.monthlyCap ? `de ${brl(A.monthlyCap)} · ${nf(A.active || 0)} ativos` : '<a href="#/ajustes/anuncios">definir teto</a>')}
+    <div class="hstrip">${chips}</div>
+    <div class="statbar">
+      ${stat('Seguidores', compact(T.followers), `${delta(T.followers7)} em 7 dias`, 'hl')}
+      ${stat('Curtidas · 30 dias', compact(D.likes30), 'posts publicados')}
+      ${stat('Publicados hoje', `${nf(T.todayDone)}<small>/${nf(T.todayTotal)}</small>`, 'da agenda')}
+      ${stat('Na esteira', nf(T.queue), S.busy ? 'produzindo agora' : 'fila livre')}
+      ${stat('Para aprovar', nf(T.waiting), T.waiting ? '<a href="#/esteira?f=awaiting_approval">aprovar</a>' : 'nada pendente')}
+      ${stat('Anúncios no mês', brl(A.monthSpend || 0), A.monthlyCap ? `teto ${brl(A.monthlyCap)}` : '<a href="#/ajustes/anuncios">definir teto</a>')}
     </div>
-    <div class="grid dash-main mb-16">
-      <div class="card glow-v"><div class="card-h"><div class="grow"><h3 class="h2">Crescimento de seguidores</h3><p>Uma linha por perfil · todas as redes somadas · últimos 30 dias</p></div></div>
-        <div class="card-b">${legendHtml(fSeries, (s) => ` <b>${compact(s.total)}</b> ${delta(s.delta7)}`)}<div class="mt-12">${lineChart(D.followersByProfile || [], fSeries)}</div></div></div>
-      <div class="card"><div class="card-h"><div class="grow"><h3 class="h2">Agenda de hoje</h3><p>${nf(T.todayDone)} de ${nf(T.todayTotal)} publicados · horário = hora de postar</p></div><a class="btn sm ghost" href="#/esteira">Esteira</a></div>
-        <div class="card-b tight"><div class="list" style="max-height:330px;overflow:auto">${(S.today || []).map(slotRow).join('') || `<div class="empty">${ic('cal')}<div>Nada agendado para hoje.</div></div>`}</div></div></div>
-    </div>
-    <div class="grid dash-main mb-16">
-      <div class="card"><div class="card-h"><div class="grow"><h3 class="h2">Curtidas por dia</h3><p>Curtidas dos posts publicados em cada dia, por perfil · ${nf(likes14)} nos últimos 14 dias</p></div></div>
-        <div class="card-b">${legendHtml(lSeries)}<div class="mt-12">${likes14 ? groupedBars(D.likesDaily || [], lSeries) : `<div class="empty">${ic('heart')}<div>Sem curtidas medidas ainda. Os números chegam algumas horas depois de cada post.</div></div>`}</div></div></div>
-      <div class="card glow-l"><div class="card-h"><div class="grow"><h3 class="h2">O que faz sucesso</h3><p>Média de curtidas por post · vídeo x carrossel · 30 dias</p></div></div>
-        <div class="card-b">${typePerf(D.byType || [])}</div></div>
-    </div>
-    <div class="grid cols-2 mb-16">
-      <div class="card"><div class="card-h"><div class="grow"><h3 class="h2">Mais curtidos</h3><p>Os 5 melhores dos últimos 30 dias</p></div><a class="btn sm ghost" href="#/anuncios">${ic('megaphone', 'sm')}Impulsionar</a></div>
-        <div class="card-b tight"><div class="list">${(D.best || []).map((t, i) => postItem(t, i, 'best')).join('') || `<div class="empty">${ic('trend')}<div>Os números chegam depois das primeiras publicações.</div></div>`}</div></div></div>
-      <div class="card"><div class="card-h"><div class="grow"><h3 class="h2">Menos curtidos</h3><p>O que não funcionou: evite repetir o formato</p></div></div>
-        <div class="card-b tight"><div class="list">${(D.worst || []).map((t, i) => postItem(t, i, 'worst')).join('') || `<div class="empty">${ic('info')}<div>Aparece quando houver mais de 5 posts medidos.</div></div>`}</div></div></div>
-    </div>
-    <div class="card"><div class="card-h"><div class="grow"><h3 class="h2">Perfis</h3><p>Resumo de cada canal</p></div><a class="btn sm" href="#/perfis">Ver todos</a></div>
-      <div class="tablewrap"><table class="table"><thead><tr><th>Perfil</th><th>Redes</th><th class="r">Seguidores</th><th class="r">7 dias</th><th class="r hide-sm">Posts 7 dias</th><th class="r hide-sm">Curtidas por post</th><th class="hide-sm">Próximo post</th></tr></thead>
-      <tbody>${profs.map((p, i) => `<tr class="click" data-go="#/perfil/${esc(p.id)}"><td><div class="who"><span style="width:4px;height:30px;border-radius:3px;background:${pcolor(i)};flex:none"></span>${avatar(p)}<div class="ellip"><b>${esc(p.name)}</b><div class="xs muted ellip">${p.enabled ? esc(p.handle ? '@' + p.handle : p.niche || '') : 'Pausado'}</div></div></div></td>
-        <td>${netBadges(p.networks)}</td><td class="r num"><b>${compact(p.total)}</b></td><td class="r">${delta(p.delta7)}</td><td class="r num hide-sm">${nf(p.posts7)}</td><td class="r num hide-sm">${nf(likesPerPost(p.id))}</td>
-        <td class="hide-sm">${p.next ? `<span class="small">${esc(p.next.time)} · ${TYPE[p.next.type] || ''}</span>` : '<span class="faint small">—</span>'}</td></tr>`).join('') || `<tr><td colspan="7"><div class="empty">Nenhum perfil ainda. <a href="#/perfis">Criar o primeiro</a></div></td></tr>`}</tbody></table></div></div>`;
+    <div class="dgrid">
+      ${pn('Crescimento de seguidores', 'Todas as redes · 30 dias', `${legendHtml(fSeries, (s) => ` <b>${compact(s.total)}</b> ${delta(s.delta7)}`)}<div class="mt-8">${lineChart(D.followersByProfile || [], fSeries, 190)}</div>`, '', 's8')}
+      ${pn('Agenda de hoje', `${nf(T.todayDone)} de ${nf(T.todayTotal)} publicados`, `<div class="list dense">${(S.today || []).map(slotRow).join('') || `<div class="empty sm">${ic('cal')}Nada agendado hoje.</div>`}</div>`, `<a class="lnk" href="#/esteira">Esteira ${ic('chev', 'sm')}</a>`, 's4 scroll')}
+      ${pn('Perfis', `${profs.length} canais`, `<table class="table dense"><thead><tr><th>Perfil</th><th>Redes</th><th class="r">Seguidores</th><th class="r">7 dias</th><th class="r hide-sm">Posts 7d</th><th class="r hide-sm">Curt./post</th><th class="hide-sm">Próximo</th></tr></thead>
+        <tbody>${profs.map((p, i) => `<tr class="click" data-go="#/perfil/${esc(p.id)}"><td><div class="who"><i class="pdot" style="background:${pcolor(i)}"></i>${avatar(p, 'sm')}<div class="ellip"><b>${esc(p.name)}</b>${p.enabled ? '' : '<span class="xs warnc"> · pausado</span>'}</div></div></td>
+          <td>${netBadges(p.networks)}</td><td class="r num"><b>${compact(p.total)}</b></td><td class="r">${delta(p.delta7)}</td><td class="r num hide-sm">${nf(p.posts7)}</td><td class="r num hide-sm">${nf(likesPerPost(p.id))}</td>
+          <td class="hide-sm">${p.next ? `<span class="small">${esc(p.next.time)} · ${TYPE[p.next.type] || ''}</span>` : '<span class="faint small">—</span>'}</td></tr>`).join('') || `<tr><td colspan="7"><div class="empty sm">Nenhum perfil ainda. <a href="#/perfis">Criar o primeiro</a></div></td></tr>`}</tbody></table>`, `<a class="lnk" href="#/perfis">Ver todos ${ic('chev', 'sm')}</a>`, 's8 flush')}
+      ${pn('O que faz sucesso', 'Curtidas médias por post · 30 dias', typePerf(D.byType || []), '', 's4')}
+      ${pn('Curtidas por dia', `${nf(likes14)} nos últimos 14 dias`, `${legendHtml(lSeries)}<div class="mt-8">${likes14 ? groupedBars(D.likesDaily || [], lSeries, 170) : `<div class="empty sm">${ic('heart')}Os números chegam algumas horas depois de cada post.</div>`}</div>`, '', 's8')}
+      ${pn('Posts', 'Últimos 30 dias', `<div id="bestList" class="list dense">${(D.best || []).map((t, i) => postItem(t, i, 'best')).join('') || `<div class="empty sm">${ic('trend')}Aparece depois das primeiras publicações.</div>`}</div>`,
+        `<div class="seg xs" id="bwSeg"><button class="on" data-k="best">Mais curtidos</button><button data-k="worst">Menos</button></div>`, 's4')}
+    </div>`;
   bindRows();
+  $$('#bwSeg button').forEach((b) => (b.onclick = () => {
+    $$('#bwSeg button').forEach((x) => x.classList.remove('on')); b.classList.add('on');
+    const k = b.dataset.k; $('#bestList').innerHTML = (D[k] || []).map((t, i) => postItem(t, i, k)).join('') || `<div class="empty sm">${ic('info')}Aparece quando houver mais posts medidos.</div>`;
+  }));
   $('#bStats').onclick = (e) => busy(e.currentTarget, async () => { await api('/api/stats/refresh', { body: {} }); await refresh(); viewPainel(); toast('Números atualizados'); });
   $('#bNewContent').onclick = () => produceDialog();
 }
@@ -487,17 +485,24 @@ function viewEsteira() {
    PERFIS
    ===================================================================== */
 function viewPerfis() {
-  setHeader('Perfis', 'Cada perfil é um canal com o próprio estilo, voz, agenda, edição de vídeo e redes', `<button class="btn pri" id="bNew">${ic('plus', 'sm')}Novo perfil</button>`);
+  setHeader('Perfis', `${S.profiles.length} canais · cada um com estilo, voz, agenda e redes próprios`, `<button class="btn sm pri" id="bNew">${ic('plus', 'sm')}Novo perfil</button>`);
   const dp = Object.fromEntries(((S.dash || {}).profiles || []).map((p) => [p.id, p]));
-  $('#view').innerHTML = `<div class="pcards">${S.profiles.map((p) => {
-    const d = dp[p.id] || { networks: {}, total: null, delta7: null, posts7: 0 };
-    return `<div class="card pcard glow-v" data-go="#/perfil/${esc(p.id)}">
-      <div class="top">${avatar(p, 'lg')}<div class="grow ellip" style="flex:1"><b style="font-size:15px">${esc(p.name)}</b><div class="small muted ellip">${esc(p.niche || 'Sem nicho definido')}</div></div>${p.enabled ? '<span class="badge ok"><i class="dot"></i>Ativo</span>' : '<span class="badge warn"><i class="dot"></i>Pausado</span>'}</div>
-      <div class="stats"><div><b class="num">${compact(d.total)}</b><span>seguidores</span></div><div><b>${delta(d.delta7)}</b><span>em 7 dias</span></div><div><b class="num">${nf(likesPerPost(p.id))}</b><span>curtidas/post</span></div></div>
-      <div class="foot">${netBadges(d.networks)}<span class="grow" style="flex:1"></span><span>${nf(p.videosPerDay)} vídeo/dia · ${nf(p.carouselsPerDay)} carrossel/dia</span></div>
-    </div>`;
-  }).join('')}<button class="card pcard new" id="bNew2">${ic('plus', 'lg')}<b>Novo perfil</b><span class="small">Instagram, TikTok e YouTube</span></button></div>`;
-  bindRows();
+  $('#view').innerHTML = `<section class="pn flush"><div class="plist">
+    <div class="pl-h"><span>Perfil</span><span>Redes</span><span class="r">Seguidores</span><span class="r">7 dias</span><span class="r hide-sm">Curt./post</span><span class="hide-sm">Produção</span><span>Status</span><span></span></div>
+    ${S.profiles.map((p, i) => {
+    const d = dp[p.id] || { networks: {}, total: null, delta7: null };
+    return `<a class="pl-r" href="#/perfil/${esc(p.id)}">
+      <span class="who">${avatar(p)}<span class="ellip"><b>${esc(p.name)}</b><small class="ellip">${esc(p.niche || 'Sem nicho definido')}</small></span></span>
+      <span>${netBadges(d.networks)}</span>
+      <span class="r num"><b>${compact(d.total)}</b></span>
+      <span class="r">${delta(d.delta7)}</span>
+      <span class="r num hide-sm">${nf(likesPerPost(p.id))}</span>
+      <span class="hide-sm small muted">${nf(p.videosPerDay)} vídeo · ${nf(p.carouselsPerDay)} carrossel /dia</span>
+      <span>${p.enabled ? '<span class="badge ok"><i class="dot"></i>Ativo</span>' : '<span class="badge warn"><i class="dot"></i>Pausado</span>'}</span>
+      <span class="r faint">${ic('chev', 'sm')}</span></a>`;
+  }).join('') || '<div class="empty sm">Nenhum perfil ainda.</div>'}
+    <button class="pl-new" id="bNew2">${ic('plus', 'sm')}Novo perfil<small>Instagram, TikTok e YouTube</small></button>
+  </div></section>`;
   $('#bNew').onclick = newProfile; $('#bNew2').onclick = newProfile;
 }
 function newProfile() {
@@ -546,7 +551,7 @@ async function viewPerfil(id, tab = 'geral') {
     `<button class="btn" id="bOrg">${ic('spark', 'sm')}<span class="hide-sm">Organizar com IA</span></button><button class="btn pri" id="bMake">${ic('plus', 'sm')}Produzir agora</button>`);
   const d = ((S.dash || {}).profiles || []).find((x) => x.id === p.id) || { networks: {} };
   $('#view').innerHTML = `
-    <div class="card phero">${avatar(p, 'xl')}
+    <div class="card phero">${avatar(p, 'lg')}
       <div class="grow"><div class="row">${p.enabled ? '<span class="badge ok"><i class="dot"></i>Ativo</span>' : `<span class="badge warn"><i class="dot"></i>Pausado${p.pausedUntil ? ' até ' + esc(fmtD(p.pausedUntil)) : ''}</span>`}${netBadges(d.networks)}</div>
         <div class="small muted mt-8 clamp2" title="Clique para ver tudo" onclick="this.classList.toggle('open')">${esc(p.niche || 'Sem nicho definido')}${p.audience ? ' · ' + esc(p.audience) : ''}</div>
         <div class="stats"><div><b class="num">${compact(d.total)}</b><span>seguidores</span></div><div><b>${delta(d.delta7)}</b><span>em 7 dias</span></div><div><b class="num">${nf(d.posts7)}</b><span>posts em 7 dias</span></div><div><b class="num">${nf(likesPerPost(p.id))}</b><span>curtidas por post</span></div><div><b class="num">${nf(p.videosPerDay)} + ${nf(p.carouselsPerDay)}</b><span>vídeos + carrosséis/dia</span></div></div></div>
@@ -600,13 +605,16 @@ function pauseDialog(p) {
   $('#pauseGo').onclick = (ev) => busy(ev.currentTarget, async () => { const until = $('#pauseUntil').value || ''; await api('/api/profiles', { body: { id: p.id, enabled: false, pausedUntil: until } }); closeModal(); toast('Perfil pausado'); await refresh(); render(); });
 }
 function organizeDialog(p) {
-  modal(`<div class="card-h"><div class="grow"><h3 class="h2">Organizar com IA</h3><p>Descreva o perfil do seu jeito. A IA preenche nicho, público, tom, o que evitar, estilo das imagens e os prompts.</p></div><button class="btn icon sm ghost" data-close>${ic('x', 'sm')}</button></div>
-    <div class="card-b fields"><textarea id="orgText" rows="7" placeholder="Ex.: ciência para crianças, explicando fenômenos da natureza e elementos (o que é o zinco, como se faz a gasolina), tudo em LEGO 3D de qualidade, vídeos curtos que prendem a atenção">${esc(p.ownerBrief || '')}</textarea>
-      <div class="note">${ic('info')}<span>O que você escrever vale como regra principal. Os temas antigos são trocados por novos. Leva uns 20 segundos.</span></div></div>
+  const boxes = [['niche', 'Nicho'], ['audience', 'Público'], ['tone', 'Tom'], ['avoid', 'Evitar'], ['videoPrompt', 'Prompt do vídeo'], ['carouselPrompt', 'Prompt do carrossel'], ['imagePrompt', 'Estilo das imagens'], ['imageRules', 'Regras das imagens'], ['captionPrompt', 'Legenda']];
+  const src = dirty ? DRAFT : p;
+  modal(`<div class="card-h"><div class="grow"><h3 class="h2">Organizar com IA</h3><p>A IA lê tudo o que está escrito nas caixas do perfil e as referências, organiza, completa e reescreve os prompts mantendo o que você pediu.</p></div><button class="btn icon sm ghost" data-close>${ic('x', 'sm')}</button></div>
+    <div class="card-b fields"><div class="org-boxes">${boxes.map(([k, l]) => `<span class="org-b ${String(src[k] || '').trim() ? 'on' : ''}">${ic(String(src[k] || '').trim() ? 'check' : 'x', 'sm')}${l}</span>`).join('')}</div>
+      <label class="field"><span>Algo a mais? (opcional)</span><textarea id="orgText" rows="4" placeholder="Ex.: quero vídeos mais curtos e um tom mais engraçado"></textarea></label>
+      <div class="note">${ic('info')}<span>O que você escrever aqui vale como regra principal, junto com as caixas. Os temas antigos são trocados por novos. Leva de 20 a 60 segundos.</span></div></div>
     <div class="card-f"><button class="btn" data-close>Cancelar</button><button class="btn pri" id="orgGo">${ic('spark', 'sm')}Organizar</button></div>`, true);
   $('#orgGo').onclick = (ev) => busy(ev.currentTarget, async () => {
     const description = $('#orgText').value.trim();
-    if (description.length < 15) throw new Error('Escreva um pouco mais sobre o perfil');
+
     if (dirty) await saveProfile();
     const r = await api(`/api/profiles/${p.id}/organize`, { body: { description } });
     closeModal(); await refresh(); render(); toast('Perfil organizado: ' + (r.resumo || '').slice(0, 120));
@@ -622,10 +630,10 @@ function paneGeral(p, d) {
   const rows = Object.keys(hist).sort().slice(-30).map((date) => { const x = hist[date][p.id] || {}; return { date, total: (x.instagram ? x.instagram.followers : 0) + (x.tiktok ? x.tiktok.followers : 0) + (x.youtube ? x.youtube.followers : 0) }; }).filter((r) => r.total);
   const slots = (S.today || []).filter((s) => s.profileId === p.id);
   const jobs = S.jobs.filter((j) => j.profileId === p.id).slice(0, 8);
-  const kpi = (icn, label, val, foot) => `<div class="card kpi"><div class="k-top"><span class="k-ic">${ic(icn, 'sm')}</span>${label}</div><div class="k-val num">${val}</div><div class="k-foot">${foot}</div></div>`;
+  const kpi = (icn, label, val, foot) => `<div class="sb-c"><span class="sb-l">${ic(icn, 'sm')} ${label}</span><b class="sb-v num">${val}</b><span class="sb-f">${foot}</span></div>`;
   $('#pane').innerHTML = `
     ${(d.errors || []).map((e) => `<div class="note bad mb-16">${ic('alert')}<span>${esc(e.slice(0, 220))}</span></div>`).join('')}
-    <div class="kpis">
+    <div class="statbar s5">
       ${kpi('ig', 'Instagram', compact(ig.followers), ig.posts != null ? `${nf(ig.posts)} posts` : 'não conectado')}
       ${kpi('tt', 'TikTok', compact(tt.followers), tt.likes != null ? `${compact(tt.likes)} curtidas` : 'não conectado')}
       ${kpi('yt', 'YouTube', compact(yt.followers), yt.posts != null ? `${nf(yt.posts)} vídeos` : 'não conectado')}

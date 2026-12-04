@@ -8,7 +8,8 @@ const { logger } = require('./util');
 async function organizeProfile(id, description) {
   const prof = config.getProfile(id);
   if (!prof) throw new Error('Perfil não encontrado');
-  if (!String(description || '').trim()) throw new Error('Descreva o perfil em poucas palavras');
+  description = String(description || '').trim();
+  if (!description && !['niche', 'videoPrompt', 'carouselPrompt', 'ownerBrief'].some((k) => String(prof[k] || '').trim())) throw new Error('Escreva nas caixas do perfil (ou descreva aqui) o que você quer');
   const refs = require('./media/refs');
   try { await refs.analyzeAll(prof); } catch (e) { logger.warn('Referências:', e.message); }
   const bv = refs.bibleText(prof, 'video'), bc = refs.bibleText(prof, 'carousel');
@@ -23,7 +24,7 @@ async function organizeProfile(id, description) {
   if (['misto', 'animacao', 'ia'].includes(r.videoMode)) prof.videoMode = r.videoMode;
   if (Number(r.videoSeconds) >= 20 && Number(r.videoSeconds) <= 600) prof.videoSeconds = Math.round(Number(r.videoSeconds));
   if (Array.isArray(r.palette) && r.palette.filter((c) => /^#[0-9a-f]{6}$/i.test(c)).length === 3) prof.palette = r.palette;
-  prof.ownerBrief = String(description).slice(0, 3000);
+  if (description) prof.ownerBrief = description.slice(0, 3000);
   prof.organizedWithRefs = !!refsText;
   config.save();
   try { topics.clearBank(prof.id); } catch (_) {} // temas antigos podem não servir mais
@@ -42,8 +43,8 @@ function reorganizeWithRefs(id, { auto = false } = {}) {
   busy.add(id);
   setTimeout(async () => {
     try {
-      if (prof.ownerBrief) await organizeProfile(id, prof.ownerBrief);
-      else await require('./media/refs').analyzeAll(prof);
+      try { await organizeProfile(id, ''); } // lê as caixas do perfil + as referências
+      catch (e) { if (/Escreva nas caixas/.test(e.message)) await require('./media/refs').analyzeAll(prof); else throw e; }
       logger.info(`[${prof.name}] Referências analisadas e prompts refeitos com elas`);
     } catch (e) { logger.warn(`[${prof.name}] Reorganizar com referências:`, e.message); }
     finally { busy.delete(id); }

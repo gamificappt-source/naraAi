@@ -210,18 +210,23 @@ async function carouselContent(profile, topic, slides) {
  * preenche nicho, público, tom, o que evitar, estilo das imagens e os prompts de vídeo/carrossel.
  * Só devolve os campos; quem salva é a rota (e só os campos conhecidos).
  */
+/** Tudo o que está escrito nas caixas do perfil (vira o "prompt" do Organizar com IA) */
+function boxesText(p) {
+  const F = [['niche', 'Nicho / assunto', 2000], ['audience', 'Público', 500], ['tone', 'Tom', 500], ['avoid', 'Evitar', 1000], ['videoStyle', 'Resumo do estilo do vídeo', 300],
+    ['videoPrompt', 'Prompt do vídeo', 5000], ['carouselPrompt', 'Prompt do carrossel', 4000], ['imagePrompt', 'Estilo das imagens IA', 1000], ['imageRules', 'Regras dos prompts de imagem', 2500], ['captionPrompt', 'Legenda do post', 800]];
+  return F.filter(([k]) => String(p[k] || '').trim()).map(([k, l, max]) => `[${l}]\n${String(p[k]).trim().slice(0, max)}`).join('\n\n');
+}
+
 async function organizeProfile(profile, description, refsText = '') {
   const hasFal = !!String(config.load().settings.falKey || '').trim();
   return askJSON(
     'Você é diretor de criação de uma agência de conteúdo para redes sociais. Transforma o pedido do cliente em instruções claras e organizadas para a equipe de IA que produz os posts.',
     [
       `PERFIL: ${profile.name}`,
-      `PEDIDO DO DONO (siga à risca, é a palavra final): ${description}`,
-      profile.niche ? `Nicho atual: ${profile.niche}` : '',
+      description ? `PEDIDO DO DONO AGORA (siga à risca, é a palavra final): ${description}` : '',
+      boxesText(profile) ? `O QUE O DONO JÁ ESCREVEU NAS CAIXAS DO PERFIL (é a vontade dele: mantenha o sentido, as regras e os detalhes; organize, complete o que faltar e melhore a clareza, sem inventar outra coisa):\n${boxesText(profile)}` : '',
       refsText ? `REFERÊNCIAS VISUAIS QUE O DONO SUBIU (já analisadas — o estilo do vídeo e do carrossel tem de seguir ISSO; escreva videoPrompt, carouselPrompt, imagePrompt e imageRules para reproduzir este estilo com fidelidade):
 ${refsText}` : 'O dono AINDA NÃO subiu referências visuais: escreva prompts bons e genéricos; eles serão refeitos quando as referências chegarem.',
-      profile.videoPrompt ? `Prompt de vídeo atual (aproveite o que ainda servir): ${profile.videoPrompt.slice(0, 1500)}` : '',
-      profile.carouselPrompt ? `Prompt de carrossel atual: ${profile.carouselPrompt.slice(0, 1000)}` : '',
       '',
       'Como a produção funciona: (1) uma IA escolhe temas lendo niche/audience/tone/avoid; (2) escreve o roteiro; (3) imagens vêm de fotos reais da internet' +
         (hasFal ? ' e/ou são GERADAS POR IA (fal.ai, ótimas para 3D, LEGO, cartoon, ilustração; NUNCA usar IA para retratar pessoas reais de casos reais)' : '') +
