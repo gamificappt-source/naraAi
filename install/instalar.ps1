@@ -75,6 +75,20 @@ Push-Location (Join-Path $Dir 'server'); npm install --omit=dev --no-audit --no-
 Passo 'Instalando as skills de animação 2D/3D (motor de vídeo)'
 & (Join-Path $Dir 'install\instalar-skills.ps1')
 
+if ((Get-CimInstance Win32_VideoController).Name -match 'NVIDIA') {
+  Passo 'Placa NVIDIA encontrada: instalando o codificador de vídeo pela placa (NVENC)'
+  $tools = Join-Path $Dir 'server\tools'; $dl = Join-Path $tools 'ffmpeg-dl'
+  New-Item -ItemType Directory -Force $dl | Out-Null
+  winget download --id Gyan.FFmpeg --version 8.0.1 --download-directory $dl --accept-source-agreements --accept-package-agreements --skip-dependencies | Out-Null
+  $zip = Get-ChildItem $dl -Filter *.zip | Select-Object -First 1
+  if ($zip) {
+    Expand-Archive $zip.FullName (Join-Path $tools 'ffmpeg-x') -Force
+    New-Item -ItemType Directory -Force (Join-Path $tools 'ffmpeg-nvenc') | Out-Null
+    Get-ChildItem (Join-Path $tools 'ffmpeg-x') -Recurse -Filter ffmpeg.exe | Select-Object -First 1 | Copy-Item -Destination (Join-Path $tools 'ffmpeg-nvenc\ffmpeg.exe') -Force
+    Remove-Item -Recurse -Force (Join-Path $tools 'ffmpeg-x'), $dl -ErrorAction SilentlyContinue
+  }
+}
+
 Passo 'Instalando a voz grátis do KatCod (Edge TTS)'
 python -m pip install --upgrade --quiet edge-tts
 RefreshPath

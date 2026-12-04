@@ -400,16 +400,20 @@ async function openPage(htmlFile) {
 
 // codificação: NVENC (chip de vídeo da placa NVIDIA) quando o motor 3D/GPU está ligado; senão x264 no processador
 let nvencOk = null;
+// ffmpeg próprio para o NVENC (server/tools/ffmpeg-nvenc): placas antigas (ex.: GTX 1050 Ti, driver 581) não rodam o NVENC do ffmpeg 9
+const NVENC_FF = path.join(__dirname, '..', '..', 'tools', 'ffmpeg-nvenc', 'ffmpeg.exe');
+const encCmd = () => (nvencOk && fs.existsSync(NVENC_FF) ? NVENC_FF : 'ffmpeg');
 function encoderArgs() {
   if (config.load().settings.motor3d) {
-    if (nvencOk === null) { try { require('child_process').execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc=size=720x1280:rate=24', '-t', '0.5', '-c:v', 'h264_nvenc', '-f', 'null', '-'], { windowsHide: true, timeout: 30000 }); nvencOk = true; /* teste real: driver antigo da NVIDIA falha aqui e o KatCod usa o processador */ } catch (_) { nvencOk = false; logger.warn('Codificação pela placa (NVENC) indisponível: atualize o driver da NVIDIA. Usando o processador.'); } }
+    if (nvencOk === null) { try { require('child_process').execFileSync(fs.existsSync(NVENC_FF) ? NVENC_FF : 'ffmpeg', ['-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc=size=720x1280:rate=24', '-t', '0.5', '-c:v', 'h264_nvenc', '-f', 'null', '-'], { windowsHide: true, timeout: 30000 }); nvencOk = true; logger.info('Codificação de vídeo pela placa (NVENC) ligada'); /* teste real: driver antigo da NVIDIA falha aqui e o KatCod usa o processador */ } catch (_) { nvencOk = false; logger.warn('Codificação pela placa (NVENC) indisponível: atualize o driver da NVIDIA. Usando o processador.'); } }
     if (nvencOk) return ['-c:v', 'h264_nvenc', '-preset', 'p5', '-rc', 'vbr', '-cq', '21', '-b:v', '3500k', '-maxrate', '4500k', '-bufsize', '9M'];
   }
   return ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22', '-maxrate', '3500k', '-bufsize', '7M'];
 }
 async function renderPart(htmlFile, from, to, fps, out, outW, outH, report) {
-  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
-    '-vf', `scale=${outW}:${outH}:flags=lanczos`, ...encoderArgs(), '-pix_fmt', 'yuv420p', '-profile:v', 'high', out], { windowsHide: true });
+  const encArgs = encoderArgs();
+  const ff = spawn(encCmd(), ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
+    '-vf', `scale=${outW}:${outH}:flags=lanczos`, ...encArgs, '-pix_fmt', 'yuv420p', '-profile:v', 'high', out], { windowsHide: true });
   let ffErr = '';
   ff.stderr.on('data', (d) => (ffErr += d));
   const done = new Promise((res, rej) => ff.on('close', (c) => (c === 0 ? res() : rej(new Error('ffmpeg: ' + ffErr.slice(-300))))));
