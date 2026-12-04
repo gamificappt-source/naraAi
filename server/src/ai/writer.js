@@ -41,7 +41,7 @@ function aiAsk(profile, n, unit) {
 }
 /** Modo PERSONAGENS (estilo da referência): elenco fixo + uma ilustração completa por cena, com variação de expressão */
 function castAsk(profile, scenes) {
-  if (!require('../media/animstyles').isCast(profile.animStyle) || !aiimages.falKey()) return null;
+  if (config.load().settings.motor3d || !require('../media/animstyles').isCast(profile.animStyle) || !aiimages.falKey()) return null;
   const n = Math.min(12, scenes);
   return {
     text: '\nILUSTRAÇÕES COM PERSONAGENS (o vídeo é desenhado no estilo do vídeo de referência do dono, por IA de imagem): ' +
@@ -189,13 +189,16 @@ async function videoScript(profile, topic) {
       'ciência: "átomo girando com elétrons", "Terra inclinada girando em volta do Sol", "petróleo subindo pela torre de destilação"; história: "mapa com rota"). ' +
       'Em "image_queries" liste de 4 a 8 buscas de FOTOS REAIS (nomes próprios exatos de pessoas, lugares, construções, no idioma original e em inglês).\n' +
       'SOM: em "music" descreva em INGLÊS a trilha de fundo ideal para este vídeo (gênero, instrumentos, clima, andamento; instrumental, sem voz), combinando com o nicho e a emoção da história. ' +
-      'Em "sfx" liste de 3 a 6 efeitos sonoros curtos que dão vida às ações (ex.: campainha, porta abrindo, passos, notificação de celular, risada de plateia, whoosh de transição), cada um {"scene": número da cena, "at": segundos depois do início da cena, "prompt": "som em INGLÊS"}; só sons que combinam com o tom (nada de exagero em história triste).\n' +
+      'Em "sfx" liste ATÉ 3 efeitos sonoros REAIS e sutis do ambiente, só onde fazem diferença (ex.: porta batendo, passos, chuva na janela, carro passando, celular vibrando) — nada de efeito de desenho animado, risada de plateia ou whoosh; pode ser lista vazia; cada um {"scene": número da cena, "at": segundos depois do início da cena, "prompt": "som em INGLÊS"}; só sons que combinam com o tom (nada de exagero em história triste).\n' +
+      'QUALIDADE DO ROTEIRO (vale para todo perfil, acima do jeito de sempre): escreva para o público do perfil com maturidade (nunca infantil, a não ser que o público seja criança). ' +
+      'Nada de clichê nem final previsível: gancho que abre uma pergunta na cabeça; conflito real com detalhes concretos e específicos (nomes, lugares, horários, números, objetos); tensão que cresce; uma virada que o público não vê chegar mas que faz sentido; falas naturais do jeito que brasileiros falam; emoção pela situação, não por frases prontas; fecho que fica na cabeça. ' +
+      'PROIBIDO: moral explicada no fim, frase de cartão de mensagem, situação boba, explicar o óbvio, vocabulário de livro infantil, repetir a estrutura dos últimos vídeos.\n' +
       ai.text +
       'JSON: {"title": "título chamativo (máx 90 caracteres)", "description": "descrição do YouTube com 2-3 frases", "caption": "legenda do Instagram", ' +
       '"hashtags": ["#..."], "image_queries": ["..."], "music": "...", "sfx": [{"scene": 1, "at": 0.5, "prompt": "..."}], ' + ai.json +
       '"cover": {"title": "CHAMADA da capa: 2 a 5 palavras fortes, no jeito do nicho (ex.: crimes: \\"ED GEIN: O VERDADEIRO PSICOPATA\\"; ciência: \\"O METAL QUE TE PROTEGE\\")", "highlight": "a palavra da chamada que fica na cor de destaque", "photo_query": "busca da foto principal do assunto (nome exato)"}, ' +
       '"scenes": [{"text": "...", "search": "...", "visual": "..."}]}',
-    { temperature: 1.0, maxTokens: Math.min(32000, Math.max(6000, words * 6)) },
+    { temperature: 1.0, maxTokens: Math.min(32000, Math.max(6000, words * 6)), model: config.load().settings.claudeScriptModel || '' },
     'scenes'
   );
 }
@@ -246,7 +249,7 @@ ${refsText}` : 'O dono AINDA NÃO subiu referências visuais: escreva prompts bo
       '',
       'Como a produção funciona: (1) uma IA escolhe temas lendo niche/audience/tone/avoid; (2) escreve o roteiro; (3) imagens vêm de fotos reais da internet' +
         (hasFal ? ' e/ou são GERADAS POR IA (fal.ai, ótimas para 3D, LEGO, cartoon, ilustração; NUNCA usar IA para retratar pessoas reais de casos reais)' : '') +
-        '; (4) um designer de IA monta cenas animadas (HTML/CSS/SVG, GSAP e, se o motor 3D estiver ligado, Three.js) e carrosséis, recriando o estilo das referências; se as referências tiverem personagens animados, ele os anima (por imagem IA de fundo + personagem animado por cima, ou em 3D).',
+        '; (4) um animador de IA monta as cenas ' + (config.load().settings.motor3d ? 'EM 3D (Three.js/WebGL, personagens e cenários 3D estilizados, câmera cinematográfica; NÃO use imagens de IA para as cenas do vídeo, e escreva o videoPrompt para animação 3D que traduz o clima, as cores e os personagens da referência)' : '(HTML/CSS/SVG e GSAP)') + ' e carrosséis, recriando o estilo das referências; se as referências tiverem personagens animados, ele os anima (por imagem IA de fundo + personagem animado por cima, ou em 3D).',
       '',
       'Regras: niche = descrição completa do assunto COM 4 a 6 exemplos de temas; audience = para quem é; tone = jeito de falar; avoid = o que nunca fazer. ' +
         'videoPrompt e carouselPrompt = só o VISUAL e o RITMO (cenas, layout organizado, tipografia, cores, animação, o que é proibido), claros e em tópicos, sem repetir o nicho. ' +

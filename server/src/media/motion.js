@@ -113,15 +113,17 @@ function libsHead() {
 // cena 3D de verdade: DEFINE window.renderFrame ou importa o Three.js (a camada do KatCod só CHAMA renderFrame; isso não conta)
 const usesWebGL = (html) => /window\.renderFrame\s*=(?!=)|function\s+renderFrame|from\s*["']three["'/]|getContext\(\s*["']webgl/i.test(html);
 const RULES_3D = `
-MOTOR 3D LIGADO (este computador tem placa de vídeo — capriche):
-- Você PODE usar Three.js (WebGL) e GSAP além do CSS. Use 3D quando a REFERÊNCIA pedir (personagens volumétricos, cenários com profundidade, câmera andando no espaço, objetos em 3D, materiais realistas); se a referência for 2D, faça 2D impecável.
+MOTOR 3D LIGADO — O VÍDEO É FEITO EM 3D (Three.js/WebGL, desenhado pela placa de vídeo). Isto VENCE qualquer instrução do prompt do dono ou da referência sobre técnica 2D/imagens de IA (do prompt e da referência valem: história, clima, cores, figurino, jeito dos personagens, ritmo, textos).
+- TODAS as cenas acontecem num mundo 3D: UM renderer WebGL em tela cheia atrás das <section> (z-index baixo), com cenários 3D modelados (casa, rua, cozinha, igreja… com móveis e objetos), personagens 3D ESTILIZADOS (estilo animação de estúdio: cabeça grande e expressiva, olhos com brilho, sobrancelhas que atuam, roupas com cores fixas por personagem, proporções de desenho animado bem acabadas) e câmera cinematográfica (travelling, dolly, órbita lenta, cortes de plano).
+- Personagens ATUAM: andam com ciclo de passo, gesticulam, viram a cabeça, piscam, a boca mexe quando falam, reagem; cada personagem é uma função construtora reutilizada em todas as cenas (mesmo visual sempre). Nada de bonecos de cubos crus.
+- Textos, balões e títulos em HTML por cima, animados com GSAP.
 - Three.js: <script type="module"> com  import * as THREE from 'three';  e addons de 'three/addons/...' (o import map já existe; NUNCA use CDN/http). Canvas 720x1280 dentro de #stage (ou da cena), WebGLRenderer({antialias:true, preserveDrawingBuffer:true}), setPixelRatio(1).
 - OBRIGATÓRIO no 3D: exponha window.renderFrame = function(t){...} (t = segundos do vídeo INTEIRO) que posiciona TUDO para o tempo t e chama renderer.render (ou composer.render). Determinístico: nada de requestAnimationFrame, Date, performance.now nem Math.random sem semente. Cada cena 3D usa o seu intervalo [início, fim] da lista de cenas.
 - GSAP (já carregado como window.gsap): crie window.__tl = gsap.timeline({paused:true}) com posições em SEGUNDOS ABSOLUTOS do vídeo; o KatCod faz __tl.seek(t) a cada quadro. Ótimo para coreografia fina de textos/SVG (stagger, easing elástico).
 - Acabamento de render profissional: renderer.toneMapping = ACESFilmicToneMapping, outputColorSpace sRGB, sombras PCFSoft, ambiente com RoomEnvironment + PMREMGenerator, luz principal + preenchimento + contraluz, materiais MeshStandard/MeshPhysical (roughness/metalness coerentes), névoa para profundidade, câmera com movimento suave (easing), profundidade de campo/bloom leve com EffectComposer SÓ se combinar com a referência.
 - Personagens 3D: montados com formas arredondadas (CapsuleGeometry, SphereGeometry, RoundedBoxGeometry, LatheGeometry), proporções de animação (cabeça grande, olhos expressivos), articulações animadas (andar, gesticular, piscar). Nada de cubos crus nem cena vazia.
-- Desempenho: até ~150 mil triângulos, no máximo 2 passes de pós-processamento, texturas geradas em CanvasTexture quando precisar.
-- Se precisar de detalhes técnicos, use as skills instaladas (threejs-fundamentals, threejs-lighting, threejs-materials, threejs-postprocessing, threejs-animation, gsap-timeline, hyperframes).
+- Desempenho: até ~300 mil triângulos (a placa aguenta), no máximo 3 passes de pós-processamento (bloom, SMAA, vinheta/cor), sombras suaves, texturas geradas em CanvasTexture.
+- O snap.js desenha os quadros pela placa de vídeo: use-o para conferir o 3D.
 `;
 
 // ---------- MODO PERSONAGENS (ilustrações completas no estilo da referência) ----------
@@ -143,7 +145,7 @@ SKILLS INSTALADAS NESTE COMPUTADOR:
 ${catalog}
 
 COMO TRABALHAR (obrigatório, nesta ordem):
-1) Olhe a referência e o roteiro e ESCOLHA as skills que este vídeo precisa (uma ou mais; sempre inclua hyperframes e gsap-timeline; frontend-design para tipografia/composição; threejs-* só se fizer 3D${motor3d ? '' : ' — o motor 3D está DESLIGADO, então nada de threejs'}). Carregue cada uma com a ferramenta Skill. Aplique o que elas ensinam (coreografia, timing, easing, composição, hierarquia, acabamento). NÃO rode o CLI do HyperFrames, npx nem npm: o formato de entrega é o do KatCod (as regras de tempo do KatCod valem sobre as da skill: CSS @keyframes com --s, GSAP em window.__tl com tempos absolutos, 3D em window.renderFrame(t)).
+1) Olhe a referência e o roteiro e ESCOLHA as skills que este vídeo precisa (uma ou mais; sempre inclua hyperframes e gsap-timeline; frontend-design para tipografia/composição${motor3d ? '; o vídeo é 3D, então carregue OBRIGATORIAMENTE threejs-fundamentals, threejs-geometry, threejs-materials, threejs-lighting e threejs-animation, e threejs-postprocessing para o acabamento' : ' — o motor 3D está DESLIGADO, então nada de threejs'}). Carregue cada uma com a ferramenta Skill. Aplique o que elas ensinam (coreografia, timing, easing, composição, hierarquia, acabamento). NÃO rode o CLI do HyperFrames, npx nem npm: o formato de entrega é o do KatCod (as regras de tempo do KatCod valem sobre as da skill: CSS @keyframes com --s, GSAP em window.__tl com tempos absolutos, 3D em window.renderFrame(t)).
 2) Abra com Read as imagens de referência desta pasta (imagem1.jpg, imagem2.jpg…) e, se houver, algumas ilustrações das cenas.
 3) Escreva o vídeo completo no arquivo video.html desta pasta (ferramenta Write).
 4) REVISE O QUE FEZ: rode  node snap.js T1 T2 T3 …  com 6 a 8 tempos (meio de cenas diferentes, uma troca de variação, o início e perto do fim) e abra os quadros com Read. Procure e corrija com Edit: personagem cortado ou coberto por texto/legenda, texto ilegível ou saindo da tela, cena vazia ou sem movimento, proporção ou escala estranha, elementos desalinhados, erros na página. Revise de novo depois de corrigir (no máximo 3 rodadas).
@@ -294,11 +296,13 @@ async function scenesHtml({ profile, script, times, photos, refImages = [], dire
       AGENT_STEPS(skillCatalog(), motor3d);
     const t0 = Date.now();
     const r = await llm.claudeLocalAsk(SYS, blocks, { model: st.claudeModel, effort: motor3d ? st.claudeScene3dEffort || 'medium' : st.claudeSceneEffort || 'medium',
-      agent: { dir: wd, tools: ['Skill', 'Read', 'Write', 'Edit', 'Bash'], allow: ['Skill', 'Read', 'Write', 'Edit', 'Bash(node snap.js:*)', 'Bash(node snap.js *)'], turns: 45 } });
+      agent: { dir: wd, tools: ['Skill', 'Read', 'Write', 'Edit', 'Bash'], allow: ['Skill', 'Read', 'Write', 'Edit', 'Bash(node snap.js:*)', 'Bash(node snap.js *)'], turns: motor3d ? 80 : 45 } });
+    fs.writeFileSync(path.join(workDir, 'skills-usadas.json'), JSON.stringify({ skills: r.skills, tools: r.tools, turns: r.turns }, null, 2));
     const out = path.join(wd, 'video.html');
     if (!fs.existsSync(out)) throw new Error('O animador não salvou o video.html (' + String(r.text || '').slice(0, 120) + ')');
     const shots = fs.readdirSync(wd).filter((x) => /^quadro_/.test(x)).length;
-    logger.info(`Cenas pelo animador: ${r.turns} passos, ${shots} quadros revisados, ${Math.round((Date.now() - t0) / 1000)} s (${String(r.text || '').replace(/\s+/g, ' ').slice(0, 160)})`);
+    logger.info(`Cenas pelo animador: ${r.turns} passos, ${shots} quadros revisados, ${Math.round((Date.now() - t0) / 1000)} s · SKILLS USADAS: ${r.skills.length ? r.skills.join(', ') : 'NENHUMA'} · ferramentas: ${Object.entries(r.tools).map(([k, v]) => k + ' ' + v).join(', ')}`);
+    if (!r.skills.length) logger.warn('O animador não abriu nenhuma skill neste vídeo');
     return fs.readFileSync(out, 'utf8');
   }
   const html = await llm.claudeAsk(
@@ -489,12 +493,13 @@ async function makeVideo({ dir, profile, script, audio, logo = null, refImages =
     return r;
   })();
   let aiPhotos = [];
-  const onlyAI = profile.imageSource === 'ai' || profile.videoMode === 'ia' || animstyles.isCast(profile.animStyle);
-  const castMode = animstyles.isCast(profile.animStyle) && aiimages.falKey() && (script.ai_images || []).length;
+  const onlyAI = profile.imageSource === 'ai' || profile.videoMode === 'ia' || animstyles.isCast(profile.animStyle) || (!!config.load().settings.motor3d && profile.imageSource !== 'web');
+  const motor3dOn = !!config.load().settings.motor3d;
+  const castMode = !motor3dOn && animstyles.isCast(profile.animStyle) && aiimages.falKey() && (script.ai_images || []).length;
   if (castMode) {
     const frames = require('./refs').styleFrames(profile);
     aiPhotos = await aiimages.castScenes(script, frames, path.join(dir, 'ia'), { onStep });
-  } else if (aiimages.enabledFor(profile, 'scene')) {
+  } else if (!motor3dOn && aiimages.enabledFor(profile, 'scene')) {
     let items = script.ai_images || [];
     if (!items.length) { // a IA esqueceu a lista: usa as ideias das cenas
       const step = Math.max(1, Math.round(script.scenes.length / 8));
@@ -561,7 +566,7 @@ async function makeVideo({ dir, profile, script, audio, logo = null, refImages =
   for (const x of snd.sfx) {
     args.push('-i', x.file);
     const ms = Math.max(0, Math.round(x.at * 1000));
-    filter += `;[${k}:a]volume=0.6,adelay=${ms}|${ms}[s${k}]`;
+    filter += `;[${k}:a]volume=0.32,adelay=${ms}|${ms}[s${k}]`;
     mixIn.push(`[s${k}]`); k++;
   }
   let a = '[nv]';

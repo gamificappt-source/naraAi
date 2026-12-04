@@ -107,7 +107,8 @@ async function claudeLocalAsk(system, content, { web = false, model = '', effort
     // skills = pode abrir as skills instaladas (~/.claude/skills: threejs, gsap, hyperframes…) quando precisar
     const tools = agent ? agent.tools : [(hasImage || skills) && 'Read', skills && 'Skill', web && 'WebSearch', web && 'WebFetch'].filter(Boolean);
     const useModel = model || s.claudeModel || 'claude-opus-5-5';
-    const args = ['-p', '--output-format', 'json', '--no-session-persistence', '--model', useModel,
+    // agente: saída passo a passo (stream-json) para registrar QUAIS skills e ferramentas ele usou de verdade
+    const args = ['-p', '--output-format', agent ? 'stream-json' : 'json', ...(agent ? ['--verbose'] : []), '--no-session-persistence', '--model', useModel,
       '--effort', effort || s.claudeEffort || 'medium', '--system-prompt-file', sysFile,
       '--tools', tools.join(','), '--max-turns', String(agent ? agent.turns || 40 : (web ? 14 : hasImage ? nImages + 8 : 3) + (skills ? 10 : 0))];
     if (tools.length) args.push('--allowedTools', ...(agent && agent.allow ? agent.allow : tools));
@@ -144,7 +145,19 @@ async function claudeLocalAsk(system, content, { web = false, model = '', effort
       fs.appendFileSync(path.join(require('../util').DATA_DIR, 'claude-uso.jsonl'), JSON.stringify(rec) + '\n');
       logger.info(`Claude: ${rec.secs}s, ${rec.turns} passos, ~US$ ${Number(rec.usd || 0).toFixed(2)} equivalente (${rec.task.slice(0, 40)})`);
     } catch (_) {}
-    return agent ? { text: data.result || '', turns: data.num_turns, usd: data.total_cost_usd } : data.result;
+    if (agent) {
+      const used = { skills: [], tools: {} };
+      for (const line of out.so.split('\n')) {
+        let ev; try { ev = JSON.parse(line); } catch (_) { continue; }
+        for (const c of (ev.type === 'assistant' && ev.message && ev.message.content) || []) {
+          if (c.type !== 'tool_use') continue;
+          used.tools[c.name] = (used.tools[c.name] || 0) + 1;
+          if (c.name === 'Skill' && c.input) used.skills.push(c.input.skill || c.input.name || c.input.command || JSON.stringify(c.input).slice(0, 40));
+        }
+      }
+      return { text: data.result || '', turns: data.num_turns, usd: data.total_cost_usd, ...used };
+    }
+    return data.result;
   } finally {
     if (!agent) fs.rmSync(work, { recursive: true, force: true });
   }
@@ -206,12 +219,12 @@ async function brain(system, user, { json = false, maxTokens = 1500, temperature
 }
 
 /** MOTOR de TEXTO (temas, roteiros, carrosséis) — Claude no modelo da escrita (Sonnet, mais econômico), com DeepSeek de reserva */
-async function engineJSON(system, user, { maxTokens = 16000, web = false } = {}) {
+async function engineJSON(system, user, { maxTokens = 16000, web = false, model = '' } = {}) {
   const s = config.load().settings;
   const sys = system + '\nResponda SOMENTE com um objeto JSON válido, sem texto antes ou depois e sem ```.';
   if (claudeAvailable()) {
     try {
-      return extractJSON(await claudeAsk(sys, user, { maxTokens, web, model: s.claudeWriterModel || s.claudeModel }));
+      return extractJSON(await claudeAsk(sys, user, { maxTokens, web, model: model || s.claudeWriterModel || s.claudeModel }));
     } catch (e) {
       const msg = claudeErrorMessage(e);
       logger.warn('Claude falhou:', msg);

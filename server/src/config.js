@@ -13,6 +13,7 @@ const DEFAULT_SETTINGS = {
   deepseekModel: 'deepseek-chat',
   anthropicKey: '', // MOTOR: roteiros, carrosséis, temas, análise de estilo
   claudeModel: 'claude-opus-5-5', // design: carrossel, capa e cenas animadas
+  claudeScriptModel: 'claude-opus-5-5', // roteiro dos vídeos (o dono pediu roteiro melhor: usa o modelo mais forte)
   claudeWriterModel: 'claude-sonnet-5-5', // escrita: temas, roteiros e textos (mais econômico)
   claudeEffort: 'medium', // low | medium | high (mais alto = melhor e mais caro)
   motor3d: false, // motor 3D (Three.js + GSAP, desenhado pela placa de vídeo): só em PCs com placa de vídeo dedicada

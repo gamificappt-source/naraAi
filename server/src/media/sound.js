@@ -33,9 +33,9 @@ async function music(prompt, seconds, file) {
 async function effects(list, dir) {
   const s = config.load().settings;
   const out = [];
-  await Promise.all(list.slice(0, 6).map(async (x, i) => {
+  await Promise.all(list.slice(0, 3).map(async (x, i) => {
     try {
-      const f = await fal(s.falSfxModel || 'cassetteai/sound-effects-generator', { prompt: x.prompt, duration: 3 }, path.join(dir, `sfx_${i + 1}.wav`));
+      const f = await fal(s.falSfxModel || 'cassetteai/sound-effects-generator', { prompt: `${x.prompt}, realistic foley recording, natural, clean, subtle, no music, no cartoon effect`, duration: 3 }, path.join(dir, `sfx_${i + 1}.wav`));
       // corta o silêncio do começo para o som bater no segundo certo
       const t = f.replace(/\.wav$/, '_c.wav');
       await run('ffmpeg', ['-y', '-loglevel', 'error', '-i', f, '-af', 'silenceremove=start_periods=1:start_threshold=-45dB,afade=t=out:st=2.2:d=0.6', t]);
