@@ -101,6 +101,27 @@ function captionGroups(words, per = 4) {
 }
 
 
+// ---------- MOTOR 3D (opcional, para PCs com placa de vídeo) ----------
+// Liga em Ajustes/aba Vídeo (settings.motor3d). A Claude pode usar Three.js (WebGL) e GSAP; o Edge desenha com a GPU.
+const NM = path.join(__dirname, '..', '..', 'node_modules');
+function libsHead() {
+  const three = pathToFileURL(path.join(NM, 'three')).href;
+  return `<script type="importmap">{"imports":{"three":"${three}/build/three.module.js","three/addons/":"${three}/examples/jsm/"}}</script>` +
+    `<script src="${pathToFileURL(path.join(NM, 'gsap', 'dist', 'gsap.min.js')).href}"></script>`;
+}
+const usesWebGL = (html) => /renderFrame|from\s*["']three|getContext\(\s*["']webgl/i.test(html);
+const RULES_3D = `
+MOTOR 3D LIGADO (este computador tem placa de vídeo — capriche):
+- Você PODE usar Three.js (WebGL) e GSAP além do CSS. Use 3D quando a REFERÊNCIA pedir (personagens volumétricos, cenários com profundidade, câmera andando no espaço, objetos em 3D, materiais realistas); se a referência for 2D, faça 2D impecável.
+- Three.js: <script type="module"> com  import * as THREE from 'three';  e addons de 'three/addons/...' (o import map já existe; NUNCA use CDN/http). Canvas 720x1280 dentro de #stage (ou da cena), WebGLRenderer({antialias:true, preserveDrawingBuffer:true}), setPixelRatio(1).
+- OBRIGATÓRIO no 3D: exponha window.renderFrame = function(t){...} (t = segundos do vídeo INTEIRO) que posiciona TUDO para o tempo t e chama renderer.render (ou composer.render). Determinístico: nada de requestAnimationFrame, Date, performance.now nem Math.random sem semente. Cada cena 3D usa o seu intervalo [início, fim] da lista de cenas.
+- GSAP (já carregado como window.gsap): crie window.__tl = gsap.timeline({paused:true}) com posições em SEGUNDOS ABSOLUTOS do vídeo; o KatCod faz __tl.seek(t) a cada quadro. Ótimo para coreografia fina de textos/SVG (stagger, easing elástico).
+- Acabamento de render profissional: renderer.toneMapping = ACESFilmicToneMapping, outputColorSpace sRGB, sombras PCFSoft, ambiente com RoomEnvironment + PMREMGenerator, luz principal + preenchimento + contraluz, materiais MeshStandard/MeshPhysical (roughness/metalness coerentes), névoa para profundidade, câmera com movimento suave (easing), profundidade de campo/bloom leve com EffectComposer SÓ se combinar com a referência.
+- Personagens 3D: montados com formas arredondadas (CapsuleGeometry, SphereGeometry, RoundedBoxGeometry, LatheGeometry), proporções de animação (cabeça grande, olhos expressivos), articulações animadas (andar, gesticular, piscar). Nada de cubos crus nem cena vazia.
+- Desempenho: até ~150 mil triângulos, no máximo 2 passes de pós-processamento, texturas geradas em CanvasTexture quando precisar.
+- Se precisar de detalhes técnicos, use as skills instaladas (threejs-fundamentals, threejs-lighting, threejs-materials, threejs-postprocessing, threejs-animation, gsap-timeline, hyperframes).
+`;
+
 // ---------- KIT de animação do KatCod ----------
 // Movimentos prontos que o KatCod injeta no vídeo. A Claude só usa as classes (em vez de escrever @keyframes
 // a cada vídeo): o HTML gerado fica bem menor e a etapa mais cara gasta muito menos da assinatura.
@@ -199,10 +220,13 @@ COMO FAZER AS CENAS (obrigatório):
 
 async function scenesHtml({ profile, script, times, photos, refImages = [], direction = '' }) {
   const onlyAI = profile.videoMode === 'ia' && photos.some((im) => im.ai);
-  const stylePrompt = onlyAI ? '' : animstyles.promptFor(profile.animStyle);
+  const bible = require('./refs').bibleText(profile);
+  // estilo pronto só quando NÃO há referência (a referência manda); o bonequinho é técnica e vale sempre
+  const stylePrompt = onlyAI || (refImages.length && !animstyles.bgOnly(profile.animStyle)) ? '' : animstyles.promptFor(profile.animStyle);
+  const motor3d = !!config.load().settings.motor3d;
   const imgList = photos.map((im, i) => `${i + 1}. src="${pathToFileURL(im.file).href}" (${im.width}x${im.height}, arquivo/título: "${im.title || im.query}"${im.news ? `, foto de notícia` : ''}${im.ai ? ', IMAGEM GERADA POR IA no tamanho exato do palco: use como imagem PRINCIPAL em tela cheia (object-fit:cover) na cena indicada, com movimento lento de câmera (push-in/pan/parallax); os textos vão em caixas por cima, sem cobrir o centro da ação' : ''})`).join('\n');
   const blocks = [];
-  for (const r of refImages.slice(0, 3)) {
+  for (const r of refImages.slice(0, motor3d ? 4 : 3)) {
     let file = r;
     try {
       const small = path.join(require('os').tmpdir(), `nara-ref-${require('crypto').createHash('md5').update(r).digest('hex').slice(0, 10)}.jpg`);
@@ -215,8 +239,9 @@ async function scenesHtml({ profile, script, times, photos, refImages = [], dire
     type: 'text',
     text:
       `${profileBrief(profile)}\n${dateLine()}\n\n` +
-      (refImages.length ? 'As imagens acima são REFERÊNCIAS visuais do perfil: copie o nível de acabamento, o clima e a paleta.\n' : '') +
-      (refImages.some((r) => r.includes('refs-quadros')) ? 'A 1ª referência é uma folha com 6 QUADROS EM SEQUÊNCIA do VÍDEO de referência do dono: copie o tipo de animação, o jeito dos personagens e a composição (tamanho dos personagens, cenário atrás).\n' : '') +
+      (refImages.length ? 'As imagens acima são as REFERÊNCIAS do dono. A REFERÊNCIA MANDA: o vídeo tem de parecer feito pelo mesmo estúdio — mesma técnica (2D/3D/recorte/stop-motion…), mesmo jeito de personagens e cenários, mesma câmera, ritmo, tipografia, paleta e NÍVEL DE ACABAMENTO. Nada amador: se não der para fazer igual, chegue o mais perto possível com capricho.\n' : '') +
+      (refImages.some((r) => r.includes('refs-quadros')) ? 'Folhas com QUADROS EM SEQUÊNCIA são de um VÍDEO de referência (ordem: esquerda→direita, cima→baixo): copie o tipo de animação, o jeito dos personagens e a composição.\n' : '') +
+      (bible ? `ANÁLISE DAS REFERÊNCIAS (siga à risca):\n${bible}\n` : '') +
       (profile.videoPrompt ? `PROMPT DO DONO PARA O VÍDEO (PRIORIDADE MÁXIMA: se conflitar com qualquer regra geral abaixo, o prompt do dono VENCE, exceto área segura, legibilidade e não escrever créditos nas fotos): ${profile.videoPrompt}\n` : '') +
       (stylePrompt ? stylePrompt + '\n' : '') +
       (direction && !stylePrompt ? `DIREÇÃO DE ARTE (se o exemplo for de outro universo, traduza a ideia para o nicho deste perfil): ${direction}\n` : '') +
@@ -224,11 +249,14 @@ async function scenesHtml({ profile, script, times, photos, refImages = [], dire
       script.scenes.map((s, i) => `Cena ${i + 1} [${times[i].start}s → ${times[i].end}s]: "${s.text}"${s.visual ? ` (ideia: ${s.visual})` : ''}`).join('\n') +
       `\n\nFOTOS DISPONÍVEIS:\n${imgList || '(nenhuma — use só elementos desenhados)'}\n` +
       (onlyAI ? IA_RULES : animstyles.bgOnly(profile.animStyle) ? '' : photos.some((im) => im.ai) ? MIX_RULES : '') +
-      MOTION_RULES.replace('FONTES_AQUI', design.fontNames()) +
+      MOTION_RULES.replace('FONTES_AQUI', design.fontNames()) + (motor3d ? RULES_3D : '') +
       '\nEntregue UM documento HTML completo: <style> no <head> e, no <body>, <div id="stage"> (720x1280, position:relative, overflow:hidden, fundo escuro) com todas as <section class="scene">. ' +
       'Responda SOMENTE com o HTML, começando em <!doctype html>.',
   });
-  const html = await llm.claudeAsk('Você é motion designer sênior de vídeos virais com acabamento de documentário de streaming. Cria cenas animadas em HTML/CSS e adapta o visual ao nicho e às referências de cada perfil.', blocks, { maxTokens: 32000, effort: config.load().settings.claudeSceneEffort || 'low' });
+  const st = config.load().settings;
+  const html = await llm.claudeAsk(
+    'Você é diretor de animação e motion designer sênior (2D, 3D em Three.js, GSAP), com acabamento de estúdio. Recria fielmente o estilo das referências de cada perfil com qualidade de produção profissional.',
+    blocks, { maxTokens: 32000, effort: motor3d ? st.claudeScene3dEffort || 'medium' : st.claudeSceneEffort || 'low', skills: motor3d });
   const m = html.match(/<!doctype html>[\s\S]*<\/html>/i) || html.match(/<html[\s\S]*<\/html>/i);
   if (!m) throw new Error('A Claude não devolveu o HTML das cenas');
   return m[0];
@@ -288,6 +316,9 @@ ${coverTag}<div id="nara-end">${logoTag}<div>${String(endText || '').replace(/</
     // chamada final
     end.style.display = endDur>0 && t>=endT ? 'flex' : 'none';
     end.style.opacity = endDur>0 && t>=endT ? Math.min(1,(t-endT)/0.4) : 0;
+    if(window.__tl && window.__tl.seek){ try{ window.__tl.seek(t,false); }catch(e){} }
+    if(typeof window.renderFrame==='function'){ try{ var r3=window.renderFrame(t); if(r3&&r3.then) return r3.then(function(){return null;}); }catch(e){} }
+    return null;
   };
 })();
 </script>`;
@@ -299,17 +330,19 @@ ${coverTag}<div id="nara-end">${logoTag}<div>${String(endText || '').replace(/</
 // Cada parte usa o SEU PRÓPRIO navegador com uma única aba (duas abas no mesmo navegador = a de trás para de desenhar).
 async function openPage(htmlFile) {
   const puppeteer = require('puppeteer-core');
+  const gpu = usesWebGL(fs.readFileSync(htmlFile, 'utf8'));
   const browser = await puppeteer.launch({
     executablePath: design.EDGE,
     headless: true,
     protocolTimeout: 120000,
-    args: ['--disable-gpu', '--no-sandbox', '--allow-file-access-from-files', '--hide-scrollbars', '--force-color-profile=srgb',
+    args: [...(gpu ? ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=d3d11', '--enable-webgl'] : ['--disable-gpu']), '--no-sandbox', '--allow-file-access-from-files', '--hide-scrollbars', '--force-color-profile=srgb',
       '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'],
   });
   const page = (await browser.pages())[0] || (await browser.newPage());
   await page.setViewport({ width: W, height: H, deviceScaleFactor: 1 });
   await page.goto(pathToFileURL(htmlFile).href, { waitUntil: 'load', timeout: 120000 });
   await page.evaluate(() => document.fonts.ready);
+  if (gpu) await page.waitForFunction(() => typeof window.renderFrame === 'function' || window.__tl, { timeout: 60000 }).catch(() => logger.warn('Cena 3D sem renderFrame'));
   return { browser, page };
 }
 
@@ -428,7 +461,7 @@ async function makeVideo({ dir, profile, script, audio, logo = null, refImages =
   if (sub.auto !== false) sub.highlight = pal && vivid(pal) > 0.45 ? pal : '#E53935';
   const stk = animstyles.bgOnly(profile.animStyle) || /class="stk[ "]/.test(html);
   const layer = overlay({ groups: captionGroups(words, 4), sub, endT: total + 0.1, endDur, logo, endText: profile.endCardText || 'Siga para mais', cover, coverEnd: cover ? coverEnd : 0 });
-  html = html.replace('<head>', `<head><style>${design.fontFaceCss()}\nhtml,body{margin:0;padding:0;background:#000;overflow:hidden}${KIT_CSS}${stk ? stick.CSS : ''}</style>`).replace(/<\/body>/i, (stk ? `<script>${stick.SCRIPT}</script>` : '') + layer + '</body>');
+  html = html.replace('<head>', `<head>${libsHead()}<style>${design.fontFaceCss()}\nhtml,body{margin:0;padding:0;background:#000;overflow:hidden}${KIT_CSS}${stk ? stick.CSS : ''}</style>`).replace(/<\/body>/i, (stk ? `<script>${stick.SCRIPT}</script>` : '') + layer + '</body>');
   const htmlFile = path.join(dir, 'video.html');
   fs.writeFileSync(htmlFile, html);
   const vTotal = total + 0.1 + endDur;

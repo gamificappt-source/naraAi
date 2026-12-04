@@ -72,6 +72,9 @@ if (-not (Test-Path (Join-Path $Dir 'server\src\index.js'))) { Write-Host 'Nao c
 Passo 'Instalando as dependências do servidor'
 Push-Location (Join-Path $Dir 'server'); npm install --omit=dev --no-audit --no-fund; Pop-Location
 
+Passo 'Instalando as skills de animação 2D/3D (motor de vídeo)'
+& (Join-Path $Dir 'install\instalar-skills.ps1')
+
 Passo 'Instalando a voz grátis do KatCod (Edge TTS)'
 python -m pip install --upgrade --quiet edge-tts
 RefreshPath

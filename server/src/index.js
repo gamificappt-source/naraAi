@@ -28,7 +28,7 @@ const dashboard = require('./dashboard');
 
 const PORT = Number(process.env.PORT) || 8080;
 let lastDevice = null; // última vez que o Atom S3R falou com o KatCod
-const MIME = { '.ttf': 'font/ttf', '.otf': 'font/otf', '.woff2': 'font/woff2', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.mp4': 'video/mp4', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
+const MIME = { '.ttf': 'font/ttf', '.otf': 'font/otf', '.woff2': 'font/woff2', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.mp4': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm', '.m4v': 'video/mp4', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
 
 function send(res, code, body, headers = {}) {
   const isBuf = Buffer.isBuffer(body);
@@ -38,7 +38,7 @@ function send(res, code, body, headers = {}) {
   res.end(data);
 }
 
-function readBody(req, limit = 25 * 1024 * 1024) {
+function readBody(req, limit = 120 * 1024 * 1024) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
@@ -269,16 +269,18 @@ async function route(req, res) {
     }
   }
   // ---------- pastas de referências do perfil ----------
-  if ((mm = p.match(/^\/api\/profiles\/([\w-]+)\/refs(?:\/(open|clear))?$/))) {
+  if ((mm = p.match(/^\/api\/profiles\/([\w-]+)\/refs(?:\/(open|clear|reorganize))?$/))) {
     const prof = config.getProfile(mm[1]);
     if (!prof) return send(res, 404, { error: 'perfil não encontrado' });
     if (m === 'GET' && !mm[2]) return send(res, 200, refs.list(prof));
     const b = await json(req);
+    if (m === 'POST' && mm[2] === 'reorganize') return send(res, 200, { started: require('./profileSetup').reorganizeWithRefs(prof.id) });
     if (m === 'POST' && mm[2] === 'open') return send(res, 200, { dir: refs.open(prof, b.kind) });
     if (m === 'POST' && !mm[2]) {
       const names = [];
       for (const it of b.items || [b]) names.push(refs.add(prof, b.kind, it.dataUrl, it.name));
-      return send(res, 200, { added: names, ...refs.list(prof) });
+      const re = require('./profileSetup').reorganizeWithRefs(prof.id); // a IA vê as referências e refaz os prompts
+      return send(res, 200, { added: names, reorganizing: re, ...refs.list(prof) });
     }
   }
   if ((mm = p.match(/^\/api\/profiles\/([\w-]+)\/refs\/(video|carousel)\/([^/]+)$/)) && m === 'DELETE') {
@@ -300,6 +302,7 @@ async function route(req, res) {
   if (m === 'GET' && p === '/api/voices') {
     return send(res, 200, { narration: await llm.voices(), nara: voice.NARA_VOICES });
   }
+  if (m === 'GET' && p === '/api/system') return send(res, 200, require('./system').info());
   if (m === 'GET' && p === '/api/anim-styles') return send(res, 200, { styles: require('./media/animstyles').list() });
   if (m === 'GET' && p === '/api/voices/search') {
     try { return send(res, 200, await llm.searchVoices(String(url.searchParams.get("q") || '').slice(0, 60), url.searchParams.get("lang") || "", Number(url.searchParams.get("page")) || 1)); } catch (e) { return send(res, 400, { error: e.message }); }

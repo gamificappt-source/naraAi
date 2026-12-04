@@ -14,13 +14,13 @@ const KINDS = { video: 'Video', carousel: 'Carrossel' };
 const IMG = /\.(jpe?g|png|webp|mp4|mov|webm|m4v)$/i;
 const VID = /\.(mp4|mov|webm|m4v)$/i;
 
-/** Vídeo de referência: junta 6 quadros numa folha (2x3) uma vez só e analisa essa folha */
+/** Vídeo de referência: junta 9 quadros numa folha (3x3) uma vez só e analisa essa folha */
 function videoSheet(abs) {
-  const out = path.join(ensureDir(path.join(DATA_DIR, 'refs-quadros')), require('crypto').createHash('md5').update(cacheKey(abs)).digest('hex').slice(0, 12) + '.jpg');
+  const out = path.join(ensureDir(path.join(DATA_DIR, 'refs-quadros')), require('crypto').createHash('md5').update('v9|' + cacheKey(abs)).digest('hex').slice(0, 12) + '.jpg');
   if (fs.existsSync(out)) return out;
   const { execFileSync } = require('child_process');
   const dur = parseFloat(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', abs], { windowsHide: true }).toString()) || 6;
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', abs, '-vf', `fps=${(6 / dur).toFixed(4)},scale=420:-2,tile=3x2`, '-frames:v', '1', '-q:v', '3', out], { windowsHide: true });
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', abs, '-vf', `fps=${(9 / dur).toFixed(4)},scale=360:-2,tile=3x3`, '-frames:v', '1', '-q:v', '3', out], { windowsHide: true });
   return out;
 }
 const OLD_REFS = path.join(DATA_DIR, 'refs');
@@ -64,10 +64,11 @@ function cacheKey(abs) {
 async function analysis(abs) {
   const cache = readJSON(CACHE, {});
   const key = cacheKey(abs);
-  if (cache[key]) return cache[key];
+  if (cache[key] && cache[key].bible) return cache[key];
   const isVid = VID.test(abs);
-  const st = await llm.analyzeStyle(isVid ? videoSheet(abs) : abs, isVid ? 'ATENÇÃO: é uma folha com 6 QUADROS EM SEQUÊNCIA de um VÍDEO de referência. Descreva o estilo da animação: como os personagens são desenhados, como o cenário é feito, se os personagens são animados por cima de um fundo, o traço, as cores e o tipo de movimento.' : '');
-  const r = { style: (st.style_prompt || '') + (st.mood ? ` (clima: ${st.mood})` : ''), palette: Array.isArray(st.palette) ? st.palette : [] };
+  const st = await llm.analyzeStyle(isVid ? videoSheet(abs) : abs, isVid ? 'ATENÇÃO: é uma folha com 9 QUADROS EM SEQUÊNCIA (esquerda→direita, cima→baixo) de um VÍDEO de referência. Descreva também a ANIMAÇÃO: como personagens e cenários são feitos, se os personagens são animados por cima de um fundo, câmera, transições e ritmo.' : '');
+  const r = { style: (st.style_prompt || '') + (st.mood ? ` (clima: ${st.mood})` : ''), palette: Array.isArray(st.palette) ? st.palette : [],
+    bible: String(st.bible || '').slice(0, 2500), is3d: !!st.is_3d, video: isVid };
   cache[key] = r;
   writeJSON(CACHE, cache);
   return r;
@@ -105,12 +106,15 @@ function list(p) {
   const state = readJSON(STATE, {});
   const info = (kind) => files(f[kind]).map((name) => {
     const abs = path.join(f[kind], name);
-    let analysed = false;
-    try { analysed = !!cache[cacheKey(abs)]; } catch (_) {}
+    let a = null;
+    try { a = cache[cacheKey(abs)] || null; } catch (_) {}
     const lu = state[p.id] && state[p.id][kind] && state[p.id][kind][name];
-    return { name, analysed, lastUsed: lu || '' };
+    return { name, video: VID.test(name), analysed: !!(a && a.bible), bible: (a && a.bible) || '', is3d: !!(a && a.is3d), palette: (a && a.palette) || [], lastUsed: lu || '' };
   });
-  return { root: f.root, video: { dir: f.video, files: info('video') }, carousel: { dir: f.carousel, files: info('carousel') } };
+  const v = info('video'), c = info('carousel');
+  // referência nova (ex.: jogada direto na pasta) ainda sem análise: a IA vê e refaz os prompts sozinha
+  if ([...v, ...c].some((x) => !x.analysed)) require('../profileSetup').reorganizeWithRefs(p.id, { auto: true });
+  return { reorganizing: require('../profileSetup').reorganizing(p.id), root: f.root, video: { dir: f.video, files: v }, carousel: { dir: f.carousel, files: c } };
 }
 
 function fileOf(p, kind, name) {
@@ -122,9 +126,9 @@ function fileOf(p, kind, name) {
 }
 
 function add(p, kind, dataUrl, name) {
-  const m = String(dataUrl).match(/^data:image\/(png|jpe?g|webp);base64,(.+)$/);
-  if (!m) throw new Error('Envie imagens PNG, JPG ou WEBP');
-  const ext = '.' + m[1].replace('jpeg', 'jpg');
+  const m = String(dataUrl).match(/^data:(?:image|video)\/(png|jpe?g|webp|mp4|quicktime|webm);base64,(.+)$/);
+  if (!m) throw new Error('Envie imagens (PNG, JPG, WEBP) ou vídeos (MP4, MOV, WEBM)');
+  const ext = '.' + m[1].replace('jpeg', 'jpg').replace('quicktime', 'mov');
   const dir = folders(p)[kind];
   let base = path.basename(String(name || 'referencia'), path.extname(String(name || ''))).replace(/[^\w\- ]/g, '').trim() || 'referencia';
   let out = path.join(dir, base + ext);
@@ -156,4 +160,26 @@ function listFiles(p, kind) {
     .sort((a, b) => (b.includes('refs-quadros') - a.includes('refs-quadros')) || Math.random() - 0.5);
 }
 
-module.exports = { pick, list, listFiles, add, remove, open, fileOf, folders, KINDS };
+/** Ficha de estilo das referências de vídeo já analisadas (sem chamar a Claude) */
+function bibleText(p, kind = 'video') {
+  let dir; try { dir = folders(p)[kind]; } catch (_) { return ''; }
+  const cache = readJSON(CACHE, {});
+  const out = [];
+  for (const f of files(dir)) {
+    let a; try { a = cache[cacheKey(path.join(dir, f))]; } catch (_) {}
+    if (a && a.bible) out.push({ v: a.video, t: `- ${a.video ? 'VÍDEO' : 'IMAGEM'} "${f}": ${a.bible}` });
+  }
+  return out.sort((a, b) => b.v - a.v).slice(0, 2).map((x) => x.t).join('\n');
+}
+
+/** Analisa (uma vez) todas as referências do perfil — chamado quando o dono sobe referências */
+async function analyzeAll(p) {
+  const f = folders(p);
+  let n = 0;
+  for (const kind of Object.keys(KINDS)) for (const name of files(f[kind])) {
+    try { await analysis(path.join(f[kind], name)); n++; } catch (e) { logger.warn(`Referência ${name}:`, e.message.slice(0, 120)); }
+  }
+  return n;
+}
+
+module.exports = { bibleText, analyzeAll, pick, list, listFiles, add, remove, open, fileOf, folders, KINDS };

@@ -15,6 +15,8 @@ const DEFAULT_SETTINGS = {
   claudeModel: 'claude-opus-5-5', // design: carrossel, capa e cenas animadas
   claudeWriterModel: 'claude-sonnet-5-5', // escrita: temas, roteiros e textos (mais econômico)
   claudeEffort: 'medium', // low | medium | high (mais alto = melhor e mais caro)
+  motor3d: false, // motor 3D (Three.js + GSAP, desenhado pela placa de vídeo): só em PCs com placa de vídeo dedicada
+  claudeScene3dEffort: 'medium', // raciocínio das cenas quando o motor 3D está ligado (qualidade máxima sem estourar o gasto)
   claudeSceneEffort: 'low', // raciocínio da etapa das cenas animadas (a mais cara): low economiza ~60% sem perder o padrão, porque as regras e o kit de animação já guiam tudo
   fishKey: '', // Fish Audio: narração dos vídeos
   fishModel: 's2.1-pro', // s1 será desligado em 31/12/2026

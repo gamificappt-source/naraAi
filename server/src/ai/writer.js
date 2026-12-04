@@ -210,7 +210,7 @@ async function carouselContent(profile, topic, slides) {
  * preenche nicho, público, tom, o que evitar, estilo das imagens e os prompts de vídeo/carrossel.
  * Só devolve os campos; quem salva é a rota (e só os campos conhecidos).
  */
-async function organizeProfile(profile, description) {
+async function organizeProfile(profile, description, refsText = '') {
   const hasFal = !!String(config.load().settings.falKey || '').trim();
   return askJSON(
     'Você é diretor de criação de uma agência de conteúdo para redes sociais. Transforma o pedido do cliente em instruções claras e organizadas para a equipe de IA que produz os posts.',
@@ -218,12 +218,14 @@ async function organizeProfile(profile, description) {
       `PERFIL: ${profile.name}`,
       `PEDIDO DO DONO (siga à risca, é a palavra final): ${description}`,
       profile.niche ? `Nicho atual: ${profile.niche}` : '',
+      refsText ? `REFERÊNCIAS VISUAIS QUE O DONO SUBIU (já analisadas — o estilo do vídeo e do carrossel tem de seguir ISSO; escreva videoPrompt, carouselPrompt, imagePrompt e imageRules para reproduzir este estilo com fidelidade):
+${refsText}` : 'O dono AINDA NÃO subiu referências visuais: escreva prompts bons e genéricos; eles serão refeitos quando as referências chegarem.',
       profile.videoPrompt ? `Prompt de vídeo atual (aproveite o que ainda servir): ${profile.videoPrompt.slice(0, 1500)}` : '',
       profile.carouselPrompt ? `Prompt de carrossel atual: ${profile.carouselPrompt.slice(0, 1000)}` : '',
       '',
       'Como a produção funciona: (1) uma IA escolhe temas lendo niche/audience/tone/avoid; (2) escreve o roteiro; (3) imagens vêm de fotos reais da internet' +
         (hasFal ? ' e/ou são GERADAS POR IA (fal.ai, ótimas para 3D, LEGO, cartoon, ilustração; NUNCA usar IA para retratar pessoas reais de casos reais)' : '') +
-        '; (4) um designer de IA monta cenas animadas em HTML/CSS e carrosséis por cima das imagens (ele faz textos, caixas, setas, gráficos, mas desenha mal personagens: personagens só por imagem).',
+        '; (4) um designer de IA monta cenas animadas (HTML/CSS/SVG, GSAP e, se o motor 3D estiver ligado, Three.js) e carrosséis, recriando o estilo das referências; se as referências tiverem personagens animados, ele os anima (por imagem IA de fundo + personagem animado por cima, ou em 3D).',
       '',
       'Regras: niche = descrição completa do assunto COM 4 a 6 exemplos de temas; audience = para quem é; tone = jeito de falar; avoid = o que nunca fazer. ' +
         'videoPrompt e carouselPrompt = só o VISUAL e o RITMO (cenas, layout organizado, tipografia, cores, animação, o que é proibido), claros e em tópicos, sem repetir o nicho. ' +

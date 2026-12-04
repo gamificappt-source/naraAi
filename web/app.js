@@ -546,9 +546,9 @@ async function viewPerfil(id, tab = 'geral') {
     `<button class="btn" id="bOrg">${ic('spark', 'sm')}<span class="hide-sm">Organizar com IA</span></button><button class="btn pri" id="bMake">${ic('plus', 'sm')}Produzir agora</button>`);
   const d = ((S.dash || {}).profiles || []).find((x) => x.id === p.id) || { networks: {} };
   $('#view').innerHTML = `
-    <div class="card phero glow-v">${avatar(p, 'xl')}
+    <div class="card phero">${avatar(p, 'xl')}
       <div class="grow"><div class="row">${p.enabled ? '<span class="badge ok"><i class="dot"></i>Ativo</span>' : `<span class="badge warn"><i class="dot"></i>Pausado${p.pausedUntil ? ' até ' + esc(fmtD(p.pausedUntil)) : ''}</span>`}${netBadges(d.networks)}</div>
-        <div class="small muted mt-8">${esc(p.niche || 'Sem nicho definido')}${p.audience ? ' · ' + esc(p.audience) : ''}</div>
+        <div class="small muted mt-8 clamp2" title="Clique para ver tudo" onclick="this.classList.toggle('open')">${esc(p.niche || 'Sem nicho definido')}${p.audience ? ' · ' + esc(p.audience) : ''}</div>
         <div class="stats"><div><b class="num">${compact(d.total)}</b><span>seguidores</span></div><div><b>${delta(d.delta7)}</b><span>em 7 dias</span></div><div><b class="num">${nf(d.posts7)}</b><span>posts em 7 dias</span></div><div><b class="num">${nf(likesPerPost(p.id))}</b><span>curtidas por post</span></div><div><b class="num">${nf(p.videosPerDay)} + ${nf(p.carouselsPerDay)}</b><span>vídeos + carrosséis/dia</span></div></div></div>
       <div class="acts"><button class="btn ${p.enabled ? '' : 'pri'}" id="bPause">${ic(p.enabled ? 'pause' : 'play', 'sm')}${p.enabled ? 'Pausar perfil' : 'Retomar perfil'}</button><button class="btn icon danger" id="bDel" title="Excluir perfil">${ic('trash', 'sm')}</button></div></div>
     <nav class="tabs">${PTABS.map(([k, t, i]) => `<a href="#/perfil/${esc(p.id)}/${k}" class="${tab === k ? 'on' : ''}">${ic(i, 'sm')}${t}</a>`).join('')}</nav>
@@ -725,81 +725,88 @@ function bindFontPickers() {
     setPath(DRAFT, g.dataset.fp, b.dataset.font); setDirty(true, saveProfile);
   }));
 }
-let ANIMSTYLES = null;
-const STYLE_FREE = { id: '', name: 'Livre', desc: 'Sem estilo pronto: segue o seu prompt, as referências e o nicho do perfil.' };
+let ANIMSTYLES = null, SYSINFO = null;
+const STYLE_FREE = { id: '', name: 'Livre', desc: 'Segue o seu prompt e o nicho do perfil.' };
 const styleInfo = (id) => (ANIMSTYLES || []).find((x) => x.id === id) || STYLE_FREE;
-function styleTile(x, cur) {
-  const media = x.id ? `<img src="/estilos/${x.id}.jpg" alt="">` : `<span class="st-free">${ic('spark')}</span>`;
-  return `<button type="button" class="st-tile ${cur === x.id ? 'on' : ''}" data-st="${esc(x.id)}" title="${esc(x.desc)}"><span class="st-media">${media}<i class="st-check">${ic('check', 'sm')}</i></span><span class="st-name">${esc(x.name)}</span></button>`;
-}
-function stylePicker(p) {
-  const x = styleInfo(p.animStyle || ''), only = p.videoMode === 'ia', mix = p.videoMode === 'misto' && p.imageSource !== 'web';
-  return `<div class="st-wrap">
-    <aside class="st-preview">
-      <div class="st-stage">${x.id ? `<video id="stImg" src="/estilos/${x.id}.mp4" poster="/estilos/${x.id}.jpg" autoplay muted loop playsinline></video>` : `<div id="stImg" class="st-free big">${ic('spark')}<small>Do seu jeito</small></div>`}<span class="st-badge" id="stBadge" ${only ? '' : 'hidden'}>Só imagens IA</span></div>
-      <div class="st-info"><div class="eyebrow">Estilo escolhido</div><h4 id="stName">${esc(x.name)}</h4><p id="stDesc">${esc(x.desc)}</p></div>
-      <div class="st-modes">
-        <label class="st-mode"><input type="checkbox" class="tgl" id="swMix" ${mix ? 'checked' : ''}><span><b>Mesclar com IA</b><small>Estilo + imagens de IA no mesmo visual</small></span></label>
-        <label class="st-mode"><input type="checkbox" class="tgl" id="swOnly" ${only ? 'checked' : ''}><span><b>Só IA</b><small>Imagens de IA com textos e movimento por cima</small></span></label>
-      </div>
-    </aside>
-    <div class="st-gallery">
-      <div class="st-head"><div class="eyebrow">${(ANIMSTYLES || []).length} estilos prontos</div><button type="button" class="st-freebtn ${p.animStyle ? '' : 'on'}" data-st="">${ic('spark', 'sm')}Livre: sem estilo pronto</button></div>
-      <div class="st-grid" id="stGrid">${(ANIMSTYLES || []).map((y) => styleTile(y, p.animStyle || '')).join('')}</div>
-      <p class="st-hint">${ic('info', 'sm')}Passe o mouse para ver cada estilo em movimento. As prévias mostram o visual do estilo; o vídeo de verdade segue o assunto, o roteiro e as referências do perfil. Imagens de IA precisam da chave da fal.ai e nunca retratam pessoas reais de casos reais.</p>
-    </div>
-  </div>`;
-}
+const sw = (id, title, sub, on, extra = '') => `<label class="vx-sw ${extra}"><span class="grow"><b>${title}</b><small>${sub}</small></span><input type="checkbox" class="tgl" id="${id}" ${on ? 'checked' : ''}></label>`;
+const vxHead = (n, title, sub, act = '') => `<div class="vx-h"><span class="vx-n">${n}</span><div class="grow"><h3>${title}</h3>${sub ? `<p>${sub}</p>` : ''}</div>${act}</div>`;
+
 async function paneVideo(p) {
   await loadFonts();
   if (!ANIMSTYLES) ANIMSTYLES = (await api('/api/anim-styles').catch(() => ({ styles: [] }))).styles;
-  $('#pane').innerHTML = `<div class="grid cols-2">
-    ${card('Estilo da animação', 'Clique num estilo e o KatCod já sabe o que fazer. O seu prompt e as referências continuam valendo.', stylePicker(p), 'full')}
-    ${card('Prompt do vídeo (opcional)', 'Escreva do seu jeito o que quer. Ele vale junto com o estilo e tem prioridade.', fld('', 'videoPrompt', 'textarea', { code: true, ph: 'Ex.: estilo investigação, narrador em suspense, começa com uma pergunta…' }), 'full')}
-    ${card('Formato e duração', '', `<div class="fields">
-      <div class="field"><span>Duração de cada vídeo</span><div class="row nowrap"><input type="number" id="durMin" min="0" max="60" value="${Math.floor((p.videoSeconds || 0) / 60)}" style="max-width:90px"><span class="muted small">min</span><input type="number" id="durSec" min="0" max="59" value="${(p.videoSeconds || 0) % 60}" style="max-width:90px"><span class="muted small">seg</span></div><small>Reels e TikTok rendem mais entre 45 s e 1 min (e gastam menos).</small></div>
-      ${fld('Estilo visual', 'videoStyle', 'text', { ph: 'Ex.: documentário, fotos reais, mapas, recortes de jornal' })}
-      ${fld('Música de fundo', 'music', 'switch', { help: 'Coloque MP3 sem direitos autorais em server\\data\\music' })}</div>`)}
-    ${card('Referências do vídeo', 'Uma imagem diferente a cada vídeo (rodízio)', '<div class="refbox" data-refkind="video">Carregando…</div>')}
-    ${card('Fonte das legendas', 'Cores, tamanho e posição seguem a referência', fontPicker('subtitle.font'), 'full')}
+  if (!SYSINFO) SYSINFO = await api('/api/system').catch(() => ({}));
+  const only = p.videoMode === 'ia', mix = p.videoMode === 'misto' && p.imageSource !== 'web';
+  const m3d = !!(S.settings || {}).motor3d, gpuOk = !!SYSINFO.recommend3d;
+  $('#pane').innerHTML = `<div class="vx">
+    <section class="vx-card vx-ref">
+      ${vxHead('1', 'Referência visual', 'Suba vídeos (MP4/MOV) ou imagens do estilo que você quer. A IA assiste, monta a ficha de estilo e refaz os prompts do perfil sozinha. O vídeo segue a referência acima de tudo.',
+        `<div class="row nowrap"><button class="btn sm ghost" id="bRefOpen">${ic('folder', 'sm')}Pasta</button><button class="btn sm" id="bRefRedo">${ic('spark', 'sm')}Refazer prompts</button></div>`)}
+      <div class="vx-refbody"><div class="vx-refs" id="vxRefs"><div class="vx-skel"></div></div><aside class="vx-bible" id="vxBible"><div class="vx-skel"></div></aside></div>
+    </section>
+    <div class="vx-row">
+      <section class="vx-card">
+        ${vxHead('2', 'Motor de render', 'Vale para este computador.')}
+        <div class="vx-gpu ${gpuOk ? 'ok' : ''}">${ic(gpuOk ? 'check' : 'alert', 'sm')}<div class="grow"><b>${esc(SYSINFO.gpu || 'Placa de vídeo desconhecida')}</b><small>${esc((SYSINFO.cpu || '').replace(/\(R\)|\(TM\)|CPU|@.*$/g, '').trim())} · ${nf(SYSINFO.ramGB)} GB de memória</small></div><span class="badge ${gpuOk ? 'ok' : 'warn'}">${gpuOk ? 'Recomendado ligar' : 'Melhor deixar desligado'}</span></div>
+        ${sw('sw3d', 'Motor 3D', 'Cenas em 3D (Three.js) e animação fina (GSAP), desenhadas pela placa de vídeo. Mais qualidade; gasta um pouco mais da Claude.', m3d)}
+      </section>
+      <section class="vx-card">
+        ${vxHead('3', 'Imagens por IA no vídeo', 'Precisa da chave da fal.ai. Nunca retrata pessoas reais de casos reais.')}
+        ${sw('swMix', 'Mesclar com IA', 'Animação + imagens de IA no mesmo visual (cenários, objetos).', mix)}
+        ${sw('swOnly', 'Só IA', 'Todas as cenas com imagem de IA em tela cheia e textos por cima.', only)}
+      </section>
+    </div>
+    <section class="vx-card" id="vxStyles">
+      ${vxHead('4', 'Estilo sem referência', 'Só vale quando o perfil não tem referência visual. Com referência, quem manda é ela.')}
+      <div class="vx-chips">${[STYLE_FREE, ...(ANIMSTYLES || [])].map((x) => `<button type="button" class="vx-chip ${(p.animStyle || '') === x.id ? 'on' : ''}" data-st="${esc(x.id)}" title="${esc(x.desc)}">${esc(x.name)}</button>`).join('')}</div>
+    </section>
+    <section class="vx-card">
+      ${vxHead('5', 'Prompt do vídeo', 'Suas regras, com prioridade máxima. A IA reescreve sozinha quando você sobe referências.')}
+      ${fld('', 'videoPrompt', 'textarea', { code: true, rows: 9, ph: 'Ex.: narrador em suspense, começa com uma pergunta, cortes rápidos…' })}
+    </section>
+    <div class="vx-row">
+      <section class="vx-card">
+        ${vxHead('6', 'Formato e duração', '')}
+        <div class="fields">
+          <div class="field"><span>Duração de cada vídeo</span><div class="row nowrap"><input type="number" id="durMin" min="0" max="60" value="${Math.floor((p.videoSeconds || 0) / 60)}" style="max-width:90px"><span class="muted small">min</span><input type="number" id="durSec" min="0" max="59" value="${(p.videoSeconds || 0) % 60}" style="max-width:90px"><span class="muted small">seg</span></div><small>Reels e TikTok rendem mais entre 45 s e 1 min (e gastam menos).</small></div>
+          ${fld('Resumo do estilo', 'videoStyle', 'text', { ph: 'Ex.: cartoon 2D, cenários coloridos, personagens animados' })}
+          ${fld('Música de fundo', 'music', 'switch', { help: 'MP3 sem direitos autorais em server\\data\\music' })}</div>
+      </section>
+      <section class="vx-card">
+        ${vxHead('7', 'Fonte das legendas', 'Cores e posição seguem a referência.')}
+        ${fontPicker('subtitle.font')}
+      </section>
+    </div>
   </div>`;
   bindFontPickers(); loadRefs(p);
-  const grid = $('#stGrid'), gal = $('.st-gallery'), swMix = $('#swMix'), swOnly = $('#swOnly');
-  const paint = () => {
-    const x = styleInfo(DRAFT.animStyle || ''), stage = $('.st-stage');
-    $('#stName').textContent = x.name; $('#stDesc').textContent = x.desc;
-    const cur = $('#stImg');
-    const want = x.id ? `/estilos/${x.id}.mp4` : '';
-    if (x.id && (cur.tagName !== 'VIDEO' || !cur.src.endsWith(want))) cur.outerHTML = `<video id="stImg" src="${want}" poster="/estilos/${x.id}.jpg" autoplay muted loop playsinline></video>`;
-    if (!x.id && cur.tagName === 'VIDEO') cur.outerHTML = `<div id="stImg" class="st-free big">${ic('spark')}<small>Do seu jeito</small></div>`;
-    $('#stBadge').hidden = !swOnly.checked;
-    stage.classList.toggle('dim', swOnly.checked); grid.classList.toggle('dim', swOnly.checked);
-  };
-  // passar o mouse: a miniatura vira o vídeo da prévia
-  grid.addEventListener('mouseover', (e) => {
-    const t = e.target.closest('.st-tile'); if (!t || !t.dataset.st || t.querySelector('video')) return;
-    const m = t.querySelector('.st-media'); const v = document.createElement('video');
-    Object.assign(v, { src: `/estilos/${t.dataset.st}.mp4`, muted: true, loop: true, autoplay: true, playsInline: true }); v.className = 'st-hover'; m.appendChild(v);
+  $('#bRefOpen').onclick = (e) => busy(e.currentTarget, () => api(`/api/profiles/${p.id}/refs/open`, { body: { kind: 'video' } }));
+  $('#bRefRedo').onclick = (e) => busy(e.currentTarget, async () => {
+    if (dirty) await saveProfile();
+    await api(`/api/profiles/${p.id}/refs/reorganize`, { body: {} });
+    toast('A IA está vendo as referências e refazendo os prompts (1 a 3 min)'); setTimeout(() => loadRefs(p), 1500);
   });
-  grid.addEventListener('mouseout', (e) => { const t = e.target.closest('.st-tile'); if (!t || t.contains(e.relatedTarget)) return; const v = t.querySelector('video'); if (v) v.remove(); });
-  gal.onclick = (e) => {
-    const b = e.target.closest('[data-st]'); if (!b) return;
-    $$('[data-st]', gal).forEach((x) => x.classList.remove('on')); b.classList.add('on');
-    DRAFT.animStyle = b.dataset.st;
-    if (swOnly.checked) { swOnly.checked = false; DRAFT.videoMode = swMix.checked ? 'misto' : 'animacao'; }
-    paint(); setDirty(true, saveProfile);
+  $('#sw3d').onchange = async (e) => {
+    const on = e.target.checked;
+    if (on && !gpuOk && !(await ask('Ligar o motor 3D neste computador?', 'Ligar mesmo assim', 'Cancelar', false, 'Não achamos uma placa de vídeo dedicada. Sem ela o 3D fica muito lento.'))) { e.target.checked = false; return; }
+    try { await api('/api/settings', { body: { motor3d: on } }); S.settings.motor3d = on; toast(on ? 'Motor 3D ligado' : 'Motor 3D desligado'); } catch (err) { e.target.checked = !on; toast(err.message, true); }
   };
+  const swMix = $('#swMix'), swOnly = $('#swOnly');
   swMix.onchange = () => {
     if (swMix.checked) { swOnly.checked = false; DRAFT.videoMode = 'misto'; if ((DRAFT.imageSource || 'web') === 'web') { DRAFT.imageSource = 'mix'; toast('Fonte das imagens mudou para "Fotos reais + IA"'); } }
     else DRAFT.videoMode = swOnly.checked ? 'ia' : 'animacao';
-    paint(); setDirty(true, saveProfile);
+    setDirty(true, saveProfile);
   };
   swOnly.onchange = () => {
     if (swOnly.checked) { swMix.checked = false; DRAFT.videoMode = 'ia'; }
     else DRAFT.videoMode = swMix.checked ? 'misto' : 'animacao';
-    paint(); setDirty(true, saveProfile);
+    setDirty(true, saveProfile);
+  };
+  $('#vxStyles').onclick = (e) => {
+    const b = e.target.closest('[data-st]'); if (!b) return;
+    $$('[data-st]', $('#vxStyles')).forEach((x) => x.classList.remove('on')); b.classList.add('on');
+    DRAFT.animStyle = b.dataset.st; setDirty(true, saveProfile);
   };
 }
+
 async function paneImagens(p) {
   $('#pane').innerHTML = `<div class="grid cols-2">
     ${card('De onde vêm as imagens', '', `<div class="fields">
@@ -863,29 +870,70 @@ async function paneCarrossel(p) {
   </div>`;
   bindFontPickers(); loadRefs(p);
 }
+const refSrc = (p, kind, f) => `/api/profiles/${esc(p.id)}/refimg/${kind}/${encodeURIComponent(f.name)}?t=${encodeURIComponent(TOKEN)}`;
+function bibleHtml(t) {
+  const lines = String(t || '').split(/\n|(?:^|\s)[-•]\s+/).map((x) => x.trim()).filter((x) => x.length > 3).slice(0, 12);
+  return lines.map((l) => { const m = l.match(/^([^:]{2,32}):\s*(.+)$/); return `<li>${m ? `<b>${esc(m[1])}</b>${esc(m[2])}` : esc(l)}</li>`; }).join('');
+}
+let refTimer = null;
 async function loadRefs(p) {
+  clearTimeout(refTimer);
   let r;
-  try { r = await api(`/api/profiles/${p.id}/refs`); } catch (e) { $$('.refbox').forEach((b) => (b.textContent = e.message)); return; }
+  try { r = await api(`/api/profiles/${p.id}/refs`); } catch (e) { $$('.refbox,#vxRefs').forEach((b) => (b.textContent = e.message)); return; }
+  // aba Vídeo (novo quadro)
+  const vx = $('#vxRefs');
+  if (vx) {
+    const info = r.video, first = info.files.find((f) => f.video && f.bible) || info.files.find((f) => f.bible);
+    vx.innerHTML = `${info.files.map((f) => `<div class="vx-tile ${f.video ? 'is-vid' : ''}" title="${esc(f.name)}">
+        ${f.video ? `<video src="${refSrc(p, 'video', f)}" muted loop playsinline preload="metadata"></video>` : `<img loading="lazy" src="${refSrc(p, 'video', f)}" alt="">`}
+        <span class="vx-st ${f.analysed ? 'ok' : ''}">${f.analysed ? `${ic('check', 'sm')}Estilo lido` : 'Lendo…'}</span>${f.video ? `<span class="vx-play">${ic('play', 'sm')}</span>` : ''}
+        <button type="button" class="vx-rm" data-rm="${esc(f.name)}" title="Remover">${ic('x', 'sm')}</button></div>`).join('')}
+      <label class="vx-add"><input type="file" accept="video/mp4,video/quicktime,video/webm,image/png,image/jpeg,image/webp" multiple hidden>${ic('upload')}<b>Adicionar referência</b><small>Arraste vídeo ou imagem</small></label>`;
+    $('#vxBible').innerHTML = r.reorganizing || (info.files.length && !first)
+      ? `<div class="vx-wait"><span class="spin"></span><b>A IA está vendo as referências</b><small>Montando a ficha de estilo e refazendo os prompts do perfil…</small></div>`
+      : first ? `<div class="eyebrow">Ficha de estilo</div><div class="vx-pal">${(first.palette || []).map((c) => `<i style="background:${esc(c)}" title="${esc(c)}"></i>`).join('')}${first.is3d ? '<span class="badge">3D</span>' : '<span class="badge">2D</span>'}</div><ul>${bibleHtml(first.bible)}</ul>`
+      : `<div class="vx-empty">${ic('film')}<b>Sem referência ainda</b><small>Suba um vídeo do estilo que você quer. Sem referência, vale o estilo escolhido no item 4.</small></div>`;
+    $$('.vx-tile.is-vid', vx).forEach((t) => { const v = $('video', t); t.onmouseenter = () => v.play().catch(() => {}); t.onmouseleave = () => { v.pause(); }; });
+    const inp = $('.vx-add input', vx);
+    inp.onchange = () => uploadRefs(p, 'video', [...inp.files]);
+    vx.ondragover = (e) => { e.preventDefault(); vx.classList.add('over'); };
+    vx.ondragleave = () => vx.classList.remove('over');
+    vx.ondrop = (e) => { e.preventDefault(); vx.classList.remove('over'); uploadRefs(p, 'video', [...e.dataTransfer.files]); };
+    $$('[data-rm]', vx).forEach((b) => (b.onclick = async () => { if (!(await ask('Tirar esta referência?', 'Remover', 'Cancelar', true))) return; await api(`/api/profiles/${p.id}/refs/video/${encodeURIComponent(b.dataset.rm)}`, { method: 'DELETE' }); loadRefs(p); }));
+    if (r.reorganizing || info.files.some((f) => !f.analysed)) refTimer = setTimeout(() => { if ($('#vxRefs')) loadRefs(p); }, 6000);
+  }
+  // aba Carrossel (quadro simples)
   $$('.refbox').forEach((box) => {
     const kind = box.dataset.refkind, info = r[kind];
     box.innerHTML = `<div class="path"><code title="${esc(info.dir)}">${esc(info.dir)}</code><button type="button" class="btn sm" data-open>${ic('folder', 'sm')}Abrir</button></div>
-      <div class="thumbs">${info.files.map((f) => `<div class="tile" title="${esc(f.name)}"><img loading="lazy" src="/api/profiles/${esc(p.id)}/refimg/${kind}/${encodeURIComponent(f.name)}?t=${encodeURIComponent(TOKEN)}" alt="">${f.analysed ? `<span class="okmark" title="Estilo já analisado">${ic('check', 'sm')}</span>` : ''}<button type="button" class="rm" data-rm="${esc(f.name)}" title="Remover">${ic('x', 'sm')}</button></div>`).join('')}
+      <div class="thumbs">${info.files.map((f) => `<div class="tile" title="${esc(f.name)}">${f.video ? `<video src="${refSrc(p, kind, f)}" muted preload="metadata"></video>` : `<img loading="lazy" src="${refSrc(p, kind, f)}" alt="">`}${f.analysed ? `<span class="okmark" title="Estilo já analisado">${ic('check', 'sm')}</span>` : ''}<button type="button" class="rm" data-rm="${esc(f.name)}" title="Remover">${ic('x', 'sm')}</button></div>`).join('')}
       <label class="tile add" title="Adicionar">${ic('plus')}<input type="file" accept="image/png,image/jpeg,image/webp" multiple hidden></label></div>
-      <div class="xs muted mt-8">${info.files.length ? `${info.files.length} imagem(ns). Cada uma é analisada só uma vez.` : 'Vazia: arraste imagens de estilos que você gosta.'}</div>`;
+      <div class="xs muted mt-8">${info.files.length ? `${info.files.length} referência(s). Cada uma é analisada só uma vez.` : 'Vazia: arraste imagens de estilos que você gosta.'}</div>`;
     $('[data-open]', box).onclick = (e) => busy(e.currentTarget, () => api(`/api/profiles/${p.id}/refs/open`, { body: { kind } }));
     const inp = $('.add input', box);
     inp.onchange = () => uploadRefs(p, kind, [...inp.files]);
     box.ondragover = (e) => { e.preventDefault(); };
-    box.ondrop = (e) => { e.preventDefault(); uploadRefs(p, kind, [...e.dataTransfer.files].filter((f) => /^image\//.test(f.type))); };
+    box.ondrop = (e) => { e.preventDefault(); uploadRefs(p, kind, [...e.dataTransfer.files]); };
     $$('[data-rm]', box).forEach((b) => (b.onclick = async () => { if (!(await ask('Tirar esta referência?', 'Remover', 'Cancelar', true))) return; await api(`/api/profiles/${p.id}/refs/${kind}/${encodeURIComponent(b.dataset.rm)}`, { method: 'DELETE' }); loadRefs(p); }));
   });
 }
+const fileData = (f) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); });
 async function uploadRefs(p, kind, files) {
+  files = files.filter((f) => /^image\//.test(f.type) || /^video\//.test(f.type));
   if (!files.length) return;
-  toast(`Enviando ${files.length} imagem(ns)…`);
-  try { const items = []; for (const f of files.slice(0, 30)) items.push({ name: f.name, dataUrl: await shrink(f, 'ref') }); await api(`/api/profiles/${p.id}/refs`, { body: { kind, items } }); toast('Referências adicionadas'); } catch (e) { toast(e.message, true); }
+  const big = files.find((f) => /^video\//.test(f.type) && f.size > 80 * 1024 * 1024);
+  if (big) return toast(`O vídeo ${big.name} passa de 80 MB. Corte um trecho de até 1 minuto.`, true);
+  toast(`Enviando ${files.length} referência(s)…`);
+  try {
+    for (const f of files.slice(0, 20)) {
+      const dataUrl = /^video\//.test(f.type) ? await fileData(f) : await shrink(f, 'ref');
+      await api(`/api/profiles/${p.id}/refs`, { body: { kind, items: [{ name: f.name, dataUrl }] } });
+    }
+    toast('Referências adicionadas. A IA vai assistir e ajustar o perfil.');
+  } catch (e) { toast(e.message, true); }
   loadRefs(p);
 }
+
 async function paneEdicao(p) {
   let r = { files: [], refs: [], dir: '', refDir: '' };
   try { r = await api('/api/edits/' + p.id); } catch (e) { toast(e.message, true); }

@@ -70,7 +70,7 @@ function claudeLocalPath() {
   return cliCache.path;
 }
 
-async function claudeLocalAsk(system, content, { web = false, model = '', effort = '' } = {}) {
+async function claudeLocalAsk(system, content, { web = false, model = '', effort = '', skills = false } = {}) {
   const exe = claudeLocalPath();
   if (!exe) throw new Error('Claude Code não encontrado neste computador');
   const s = config.load().settings;
@@ -96,18 +96,19 @@ async function claudeLocalAsk(system, content, { web = false, model = '', effort
       if (hasImage) {
         // abre só as imagens de referência, todas de uma vez (economiza passos e tokens)
         prompt = `Primeiro abra, TODAS DE UMA VEZ (em paralelo, com a ferramenta Read), estas imagens de referência: ${names.join(', ')}. ` +
-          'Não abra nenhum outro arquivo (as fotos citadas no pedido já estão descritas; use os endereços delas direto no HTML). ' +
+          'Não abra nenhum outro arquivo (as fotos citadas no pedido já estão descritas; use os endereços delas direto no HTML)' + (skills ? ', exceto as skills instaladas, se precisar de detalhe técnico. ' : '. ') +
           'Depois responda direto com o resultado.\n\n' + prompt;
       }
     }
     const sysFile = path.join(work, 'system.txt');
     fs.writeFileSync(sysFile, system);
     // cada pedido é uma conversa NOVA e descartável (não acumula nada no Claude Code)
-    const tools = [hasImage && 'Read', web && 'WebSearch', web && 'WebFetch'].filter(Boolean);
+    // skills = pode abrir as skills instaladas (~/.claude/skills: threejs, gsap, hyperframes…) quando precisar
+    const tools = [(hasImage || skills) && 'Read', skills && 'Skill', web && 'WebSearch', web && 'WebFetch'].filter(Boolean);
     const useModel = model || s.claudeModel || 'claude-opus-5-5';
     const args = ['-p', '--output-format', 'json', '--no-session-persistence', '--model', useModel,
       '--effort', effort || s.claudeEffort || 'medium', '--system-prompt-file', sysFile,
-      '--tools', tools.join(','), '--max-turns', String(web ? 14 : hasImage ? nImages + 8 : 3)];
+      '--tools', tools.join(','), '--max-turns', String((web ? 14 : hasImage ? nImages + 8 : 3) + (skills ? 10 : 0))];
     if (tools.length) args.push('--allowedTools', ...tools);
     // não herda o login de uma sessão do app (usa o login próprio do Claude Code)
     const env = {};
@@ -155,9 +156,9 @@ function claudeAvailable() {
 
 // ---------------- Claude (API) ----------------
 /** content: string ou blocos (texto/imagem). Devolve só o texto final. */
-async function claudeAsk(system, content, { maxTokens = 16000, web = false, model = '', effort = '' } = {}) {
+async function claudeAsk(system, content, { maxTokens = 16000, web = false, model = '', effort = '', skills = false } = {}) {
   const s = config.load().settings;
-  if (!s.anthropicKey) return claudeLocalAsk(system, content, { web, model, effort });
+  if (!s.anthropicKey) return claudeLocalAsk(system, content, { web, model, effort, skills });
   const stream = claude().beta.messages.stream({
     model: model || s.claudeModel || 'claude-opus-5-5',
     max_tokens: maxTokens,
@@ -232,7 +233,8 @@ async function analyzeStyle(imagePath, note = '') {
         text:
           (note ? note + ' ' : '') + 'Analise esta imagem de referência e responda em JSON: ' +
           '{"style_prompt": "descrição em INGLÊS, 1 parágrafo, do estilo visual para usar como prompt de geração de imagens (técnica, traço, iluminação, textura, enquadramento, clima)", ' +
-          '"palette": ["#hex1","#hex2","#hex3","#hex4"], "mood": "clima em português", "is_2d": true}',
+          '"palette": ["#hex1","#hex2","#hex3","#hex4"], "mood": "clima em português", "is_2d": true, "is_3d": false, ' +
+          '"bible": "FICHA DE ESTILO em português, em tópicos curtos, para um animador recriar IGUAL: técnica (2D vetorial, cartoon, 3D render, stop-motion, colagem, foto…), personagens (proporção, traço, contorno, olhos/rosto, roupas), cenários (como são feitos, profundidade, detalhe), luz e cor, câmera e movimento, textos na tela (fonte, caixas, posição), ritmo/transições, nível de acabamento, e o que NÃO fazer para não ficar amador"}',
       },
     ],
     { maxTokens: 4000 }
