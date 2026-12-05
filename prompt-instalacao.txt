@@ -1,0 +1,26 @@
+Instale e configure o KatCod (sistema que cria e posta conteúdo sozinho) neste computador Windows. Faça TUDO você mesmo, falando comigo em português simples, e só me peça o que depender de mim (cliques em "Sim", logins e as chaves). Siga as etapas na ordem e me diga em uma linha o que está fazendo em cada uma.
+
+1) INSTALAR: me peça a CHAVE DE INSTALAÇÃO do KatCod (está no manual) e, no PowerShell, rode  $env:KATCOD_CHAVE = "<chave>"; irm https://gamificappt-source.github.io/naraAi/instalar.ps1 | iex  e acompanhe até aparecer "PRONTO" (leva de 5 a 15 minutos; rode em segundo plano se precisar). Se o Windows pedir permissão de administrador, me avise para eu clicar em Sim. Se faltar winget, Git, Node.js ou ffmpeg, resolva e rode de novo. No fim, confira se http://localhost:8080/api/ping responde "KatCod".
+
+2) ENTENDER: leia C:\NARA\naraAi\CLAUDE.md (explica o sistema). Os ajustes são feitos SEMPRE com o ajudante:
+   powershell -ep bypass -File C:\NARA\naraAi\install\configurar.ps1 ...
+
+3) SENHA DO PAINEL: me pergunte qual senha eu quero para entrar no painel (mínimo 4 caracteres) e salve com  -Senha "<senha>".
+
+4) MOTOR DA IA (Claude): pergunte se eu vou usar a ASSINATURA Claude deste computador (Pro/Max, a mesma deste chat) ou uma CHAVE DE API (console.anthropic.com). Se for assinatura: confirme que o Claude Code funciona e está logado (rode "claude auth status"; se não estiver, me peça para fazer o login com "claude auth login"). Se for chave: peça e salve com  -Chave anthropicKey -Valor "<chave>".
+
+5) CHAVES: me peça UMA POR VEZ, dizendo em uma linha onde eu pego cada uma, e salve assim que eu colar com  -Chave <campo> -Valor "<chave>". Se eu disser "pular", siga para a próxima.
+   - fishKey: fish.audio → API Keys (OBRIGATÓRIA: narração dos vídeos)
+   - groqKey: console.groq.com → API Keys, grátis (OBRIGATÓRIA: legenda sincronizada)
+   - falKey: fal.ai → Keys (opcional: imagens por IA)
+   - pexelsKey: pexels.com/api (opcional: fotos de banco)
+   - deepseekKey: platform.deepseek.com (opcional: assistente de conversa, barato)
+   - youtubeClientId e youtubeClientSecret: as credenciais do app do Google do fornecedor do KatCod (opcional; o fornecedor passa)
+   - tiktokClientKey e tiktokClientSecret: as credenciais do app do TikTok do fornecedor do KatCod (opcional; o fornecedor passa)
+   - metaAppId e metaAppSecret: app da Meta (opcional; o guia explica)
+
+6) CONFERIR: rode  -Verificar  e me mostre o resumo (o que está ok e o que falta).
+
+7) ENTREGAR: abra http://localhost:8080 no navegador, me lembre a senha e explique em poucas linhas os próximos passos: criar o primeiro perfil (Perfis → Novo perfil, descrevendo com minhas palavras), escolher o estilo do vídeo (Perfil → Vídeo) e conectar Instagram, YouTube e TikTok (Perfil → Redes → Conectar). O passo a passo completo está no guia: https://gamificappt-source.github.io/naraAi/Guia-KatCod-Instalacao.pdf
+
+REGRAS: nunca envie chaves para o GitHub nem para nenhum site (elas ficam só neste computador, em C:\NARA\naraAi\server\data); nunca repita uma chave inteira no chat (no máximo os 4 últimos caracteres); não apague nada sem me perguntar. Se preferir, eu também posso colar as chaves direto no painel em Ajustes → Integrações.
