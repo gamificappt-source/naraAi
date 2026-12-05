@@ -65,7 +65,7 @@ $sshDir = Join-Path $env:USERPROFILE '.ssh'
 New-Item -ItemType Directory -Force $sshDir | Out-Null
 $keyFile = Join-Path $sshDir 'katcod_deploy'
 try {
-  $blob = [Convert]::FromBase64String(((Invoke-WebRequest "$Site/acesso.bin" -UseBasicParsing).Content | Out-String).Trim())
+  $blob = [Convert]::FromBase64String((New-Object Net.WebClient).DownloadString("$Site/acesso.bin").Trim())
   $salt = [byte[]]$blob[0..15]; $data = [byte[]]$blob[16..($blob.Length - 1)]
   $kdf = New-Object Security.Cryptography.Rfc2898DeriveBytes($chave, $salt, 100000)
   $aes = [Security.Cryptography.Aes]::Create(); $aes.Key = $kdf.GetBytes(32); $aes.IV = $kdf.GetBytes(16)
